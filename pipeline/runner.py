@@ -153,9 +153,9 @@ class Runner:
             user_tok = len(ag.user_message(j["window"])) // 4 + 50
             out_tok = int((EST_OUT_PER_UNIT[j["agent"]] * len(j["window"]["targets"]) + 40)
                           * EFFORT_OUT_FACTOR.get(ag.card.get("effort") or "low", 1.0))
-            # Assume half the calls read the cached system prompt and half write it (batches don't
-            # guarantee cache hits); a pessimistic but simple rule.
-            usage = {"input": user_tok, "output": out_tok, "cache_read": sys_tok // 2, "cache_write": sys_tok // 2}
+            # Assume one call in ten has to write the cached system prompt. In the John run it was 1 to 2 in 100;
+            # batches don't guarantee cache hits, so this stays on the careful side.
+            usage = {"input": user_tok, "output": out_tok, "cache_read": sys_tok * 9 // 10, "cache_write": sys_tok // 10}
             c = cost_usd(usage, ag.model, mode, self.prices)
             usd += c
             calls += 1

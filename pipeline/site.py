@@ -31,6 +31,56 @@ MAX_STATEMENT = 60_000  # bytes; D1 refuses statements over 100 KB
 MAX_ROW = 95_000
 
 
+def matched(path: str, tid: str, passages: dict[str, tuple[int, str]], whole: dict[int, str]) -> tuple[list[tuple], list[tuple]]:
+    """Read a chapter translation that was cut up and matched to the original's passages.
+
+    The file is refused if it changes, loses or repeats any of the translator's words without saying so. A piece that
+    comes from another work needs `from` and a note; a sentence that stands beside two passages needs a note on both.
+    """
+    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    squash = lambda s: re.sub(r"\s+", " ", s).strip()  # noqa: E731
+    used: dict[int, list[tuple[int, int, dict]]] = {}
+    rows, notes, foreign = [], [], set()
+    for p in data["passages"]:
+        if p["id"] not in passages or passages[p["id"]][1] != p["original"]:
+            sys.exit(f"{path}: {p['ref']} was matched to a different original.")
+        chapter = passages[p["id"]][0]
+        if p.get("from"):
+            if not p.get("note"):
+                sys.exit(f"{path}: {p['ref']} comes from another work and needs a note.")
+            foreign.add(chapter)
+        else:
+            _place(path, used.setdefault(chapter, []), squash(whole.get(chapter, "")), p["text"].split("[…]"), p)
+        rows.append((p["id"], tid, p["text"], ""))
+        if p.get("note"):
+            notes.append((p["id"], tid, p["note"]))
+    for x in data.get("unplaced", []):
+        _place(path, used.setdefault(x["chapter"], []), squash(whole.get(x["chapter"], "")), [x["text"]], x)
+    for chapter, english in whole.items():
+        if chapter in foreign:
+            continue
+        end = 0
+        for a, b, p in sorted(used.get(chapter, []), key=lambda u: u[:2]):
+            if english[end:a].strip():
+                sys.exit(f"{path}: chapter {chapter} loses “{english[end:a].strip()}”.")
+            if a < end and not p.get("note"):
+                sys.exit(f"{path}: chapter {chapter} repeats words without a note.")
+            end = max(end, b)
+        if english and english[end:].strip():
+            sys.exit(f"{path}: chapter {chapter} loses “{english[end:].strip()}”.")
+    return rows, notes
+
+
+def _place(path: str, used: list[tuple[int, int, dict]], english: str, pieces: list[str], entry: dict) -> None:
+    for piece in (x.strip() for x in pieces):
+        # The first copy nobody has taken yet; failing that, one that is shared.
+        found = [m.start() for m in re.finditer(re.escape(piece), english)] if piece else []
+        if not found:
+            sys.exit(f"{path}: “{piece[:60]}” is not in the translation.")
+        a = next((x for x in found if all(x >= u[1] or x + len(piece) <= u[0] for u in used)), found[0])
+        used.append((a, a + len(piece), entry))
+
+
 def _u16(s: str) -> int:
     return len(s.encode("utf-16-le")) // 2
 
@@ -58,7 +108,7 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     db.row_factory = sqlite3.Row
     have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
-    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "chapter_texts", "labels", "findings", *readings.TABLES)}
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
                          book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse")))
     text, labels = {}, {}
@@ -73,13 +123,17 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
         if t["status"] == "checked" and not t.get("checked_by"):
             sys.exit(f"{tid}: a checked translation needs checked_by and checked_on.")
         out["translators"].append((tid, k, t["name"], t["licence"], t["status"], t.get("checked_by", ""), str(t.get("checked_on", ""))))
-        if t.get("chapters"):  # divided into chapters only; the file is the pipeline's sentences.jsonl
+        if t.get("chapters"):  # divided into chapters; the file is the pipeline's sentences.jsonl
             whole = {}
             for line in pathlib.Path(t["chapters"]).read_text(encoding="utf-8").splitlines():
                 u = json.loads(line)
                 if u["book"] == book["id"] and u.get("chapter_english"):
                     whole.setdefault(u["chapter"], u["chapter_english"])
             out["chapter_texts"] += [(book["id"], c, tid, s) for c, s in sorted(whole.items())]
+            if t.get("passages"):  # the same English, cut up and matched to the passages
+                rows_, notes = matched(t["passages"], tid, {v["id"]: (v["chapter"], text[v["id"]]) for v in verses}, whole)
+                out["translations"] += rows_
+                out["translation_notes"] += notes
         elif t.get("file"):  # our own, with notes; listed after the translations it is compared with
             beside = {x[0]: {p: s for p, x_id, s, _ in out["translations"] if x_id == x[0]} for x in out["translators"][:-1]}
             for table, found in readings.read(t["file"], tid, {v["ref"]: (v["id"], text[v["id"]]) for v in verses}, beside).items():

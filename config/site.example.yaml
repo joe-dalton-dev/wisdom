@@ -33,8 +33,8 @@ books:
     edition: Greek text of Schenkl, 1916
     licence: CC BY-SA 4.0
     published: false
-    translations:                     # chapters: = an English that is divided into chapters only
-      higginson: {name: "T. W. Higginson, 1890", licence: CC BY-SA 4.0, status: published, chapters: ./data/stoics/sentences.jsonl}
+    translations:                     # chapters: = an English divided into chapters; passages: = the same English matched to the passages
+      higginson: {name: "T. W. Higginson, 1890", licence: CC BY-SA 4.0, status: published, chapters: ./data/stoics/sentences.jsonl, passages: ./data/stoics/higginson.json}
     credits:
       - {about: Greek and English of the Enchiridion, text: "Perseus Digital Library", url: "https://github.com/PerseusDL/canonical-greekLit", licence: CC BY-SA 4.0, licence_url: "https://creativecommons.org/licenses/by-sa/4.0/"}
 

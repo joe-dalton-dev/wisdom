@@ -26,6 +26,11 @@ INSERT INTO findings VALUES (9,'gen.001.003','theme','T0301','Ultimate reality',
 INSERT INTO passages VALUES ('ench.001.001','ench',0,1,1,'1.1a','ἐφʼ ἡμῖν','final','','none','','',0);
 INSERT INTO translators VALUES ('ench.h',0,'Higginson','PD','published','','');
 INSERT INTO chapter_texts VALUES ('ench',1,'ench.h','Within <our> power');
+INSERT INTO passages VALUES ('ench.002.001','ench',1,2,1,'2.1','ὄρεξις','final','','none','','',0);
+INSERT INTO chapter_texts VALUES ('ench',2,'ench.h','All of <two>');
+INSERT INTO translations VALUES ('ench.002.001','ench.h','of <two>','');
+INSERT INTO translation_notes VALUES ('ench.002.001','ench.h','Not <exact>');
+INSERT INTO findings VALUES (21,'ench.002.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'ὄρεξις',0,6);
 INSERT INTO findings VALUES (20,'ench.001.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'ἡμῖν',5,4);
 INSERT INTO labels VALUES ('T0301','theme','Ultimate reality','Spirit','Def'),('T0302','theme','HIDDEN label','HIDDEN group','HIDDEN def');
 INSERT INTO findings VALUES (1,'gen.001.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'אֱלֹהִים',7,8),(2,'john.001.001','theme','T0301','Ultimate reality','Spirit',3,'low',0,'λόγος',7,5),(3,'john.001.001','theme','T0302','HIDDEN label','',3,'low',0,'λόγος',7,5);
@@ -160,7 +165,7 @@ test("a book cut into passages shows their numbers and its English by chapter", 
   assert.match(t, /<h1>Ench 1\.1a<\/h1>/);
   assert.match(t, /Within &lt;our&gt; power/);
   assert.match(await page("/ideas/T0301"), /href="\/wisdom\/ench\/1">chapter 1 in English/);
-  assert.match(await page("/progress"), /of 1 passages labelled/);
+  assert.match(await page("/progress"), /of 2 passages labelled/);
 });
 
 test("the first page offers every labelled book people may see", async () => {
@@ -189,4 +194,16 @@ test("odd addresses are handled", async () => {
   assert.equal((await get("/gen/1/")).status, 200);
   const post = await worker.fetch(new Request("https://example.com/wisdom", { method: "POST" }), { DB, SITE_MODE: "public" }, {});
   assert.equal(post.status, 405);
+});
+
+test("an English matched to the passages stands beside each one, with a note where it is not exact", async () => {
+  for (const path of ["/ench/2", "/ench/2/1"]) {
+    const t = await page(path);
+    assert.match(t, /<p class="tr">of &lt;two&gt;<\/p>/);
+    assert.match(t, /Not &lt;exact&gt;/);
+    assert.match(t, /no person has checked the matches/);
+  }
+  assert.match(await page("/ench/2"), /<details class="whole"><summary>The whole chapter as printed/);
+  assert.match(await page("/ideas/T0301"), /of &lt;two&gt;<\/p><p class="src">Not &lt;exact&gt;/);
+  assert.doesNotMatch(await page("/ench/1"), /no person has checked the matches/);
 });

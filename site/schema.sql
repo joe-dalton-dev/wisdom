@@ -15,6 +15,7 @@ DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
 DROP TABLE IF EXISTS chapter_texts;
+DROP TABLE IF EXISTS translation_notes;
 DROP TABLE IF EXISTS translations;
 DROP TABLE IF EXISTS translators;
 DROP TABLE IF EXISTS passages;
@@ -52,6 +53,10 @@ CREATE TABLE translations (
   ref TEXT NOT NULL,                            -- the verse's number in this translation, where it differs
   PRIMARY KEY (passage, translator)
 ) WITHOUT ROWID;
+CREATE TABLE translation_notes (                -- where a piece of a translation doesn't match its passage exactly
+  passage TEXT NOT NULL REFERENCES passages(id), translator TEXT NOT NULL REFERENCES translators(id), note TEXT NOT NULL,
+  PRIMARY KEY (passage, translator)
+) WITHOUT ROWID;
 -- Verses we translated closely ourselves (pipeline/readings.py). The translation itself is in translations.
 CREATE TABLE readings (
   passage TEXT PRIMARY KEY REFERENCES passages(id),
@@ -64,7 +69,7 @@ CREATE TABLE reading_marks (                    -- where the versions part, or t
 ) WITHOUT ROWID;
 CREATE TABLE reading_words (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, original TEXT NOT NULL, gloss TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
-CREATE TABLE chapter_texts (                    -- a translation that is only divided into chapters
+CREATE TABLE chapter_texts (                    -- a translation that its publisher divides into chapters
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
   PRIMARY KEY (book, chapter, translator)
 ) WITHOUT ROWID;

@@ -80,6 +80,25 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(db.execute("SELECT unit FROM books").fetchone()[0], "passage")
         db.close()
 
+    def test_english_matched_to_passages(self):
+        chapter = {1: "One two. Three four. Editor."}
+        greek = {"a": (1, "α"), "b": (1, "β")}
+        f = self.tmp / "matched.json"
+
+        def read(a, b, **more):
+            f.write_text(json.dumps({"passages": [{"id": "a", "ref": "1a", "original": "α", "text": a}, {"id": "b", "ref": "1b", "original": "β", "text": b, **more}],
+                                     "unplaced": [{"chapter": 1, "text": "Editor.", "why": "x"}]}), encoding="utf-8")
+            return site.matched(str(f), "t", greek, chapter)
+
+        rows, notes = read("One two.", "Three four.")
+        self.assertEqual((rows, notes), ([("a", "t", "One two.", ""), ("b", "t", "Three four.", "")], []))
+        self.assertEqual(read("One two. Three four.", "Three four.", note="Shared")[1], [("b", "t", "Shared")])
+        for bad in (("One two.", "Three."), ("One too.", "Three four."), ("One two. Three four.", "Three four.")):
+            with self.assertRaises(SystemExit):
+                read(*bad)
+        with self.assertRaises(SystemExit):
+            read("One two.", "Three four.", original="γ")
+
     def test_history_keeps_one_line_a_day(self):
         site.build(self.cfg, "2026-12-22")
         site.build(self.cfg, "2026-12-22")

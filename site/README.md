@@ -46,7 +46,7 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 
 ## Add a book
 
-Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`. For a text that is not cut into verses, set `unit: passage`; an English that is only divided into chapters goes in with `chapters:`.
+Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`. For a text that is not cut into verses, set `unit: passage`; an English that is only divided into chapters goes in with `chapters:`. To show it beside each passage, add `passages:`, a file of `{passages: [{id, ref, original, text, note, from}], unplaced: [{chapter, text, why}]}`. It is refused if the original differs, or if any of the translator's words are changed, lost, or repeated without a note. Say in `note` where a match is not exact.
 
 ## Add our own translation
 

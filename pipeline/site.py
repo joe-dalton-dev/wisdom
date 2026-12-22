@@ -1,0 +1,170 @@
+"""Build the website's graph from results.sqlite: python -m pipeline.site
+
+Writes graph.sql (to load into Cloudflare D1), graph.sqlite (the same, for looking at) and history.json, which gets one
+line per book and day. Only what config/site.yaml names is exported: MorphGNT's word forms stay out because their
+licence is share-alike, and so do translations that are not listed.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import pathlib
+import re
+import sqlite3
+import sys
+import unicodedata
+
+import yaml
+
+from .assemble import ROOT, Codebook
+from .verify import _norm
+
+SCHEMA = ROOT / "site" / "schema.sql"
+PANEL = "two readers and a judge"
+RULES = {"obligation": "Must", "prohibition": "Must not", "permission": "May", "recommendation": "Should", "exemption": "Need not"}
+MAX_STATEMENT = 60_000  # bytes; D1 refuses statements over 100 KB
+
+
+def _u16(s: str) -> int:
+    return len(s.encode("utf-16-le")) // 2
+
+
+def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
+    """Where the span's words stand in the text, as whole words. Accents, vowel marks, case and punctuation are ignored."""
+    want = _norm(span).split()
+    words = [(m.start(), m.end(), _norm(m[0])) for m in re.finditer(r"\S+", text)]
+    words = [w for w in words if w[2]]  # a lone dash is not a word
+    n = len(want)
+    for i in range(len(words) - n + 1 if n else 0):
+        if [w[2] for w in words[i:i + n]] == want:
+            a, b = words[i][0], words[i + n - 1][1]
+            while unicodedata.category(text[b - 1])[0] not in "LMN":
+                b -= 1  # closing punctuation is not part of the words
+            return _u16(text[:a]), _u16(text[a:b])
+    return None, None
+
+
+def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list[tuple]]:
+    path = pathlib.Path(book["results"])
+    if not path.exists():
+        sys.exit(f"{path} not found. Run `python -m pipeline.local publish` first.")
+    db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "labels", "findings")}
+    out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
+                         book["licence"], book["missing_note"], int(book["published"] is True)))
+    text, labels = {}, {}
+    verses = sorted((v for v in rows("verses") if v["book"] == book["id"]), key=lambda v: (v["chapter"], v["verse"]))
+    for k, v in enumerate(verses):
+        text[v["id"]] = v["greek"] or ""
+        state = {"labelled": "final" if v["model"] == PANEL else "draft", "partly labelled": "partly"}.get(v["status"], "")
+        out["passages"].append((v["id"], book["id"], k, v["chapter"], v["verse"], v["ref"], text[v["id"]], state, v["speaker"] or "",
+                                v["speaker_confidence"] or "none", v["addressee"] or "", v["flag"] or "", int(v["needs_review"] or 0)))
+    for k, (col, t) in enumerate(book["translations"].items()):
+        tid = f"{book['id']}.{col}"
+        if t["status"] == "checked" and not t.get("checked_by"):
+            sys.exit(f"{tid}: a checked translation needs checked_by and checked_on.")
+        out["translators"].append((tid, k, t["name"], t["licence"], t["status"], t.get("checked_by", ""), str(t.get("checked_on", ""))))
+        out["translations"] += [(v["id"], tid, v[col], "") for v in verses if v[col]]
+
+    def add(v, kind, label, name, detail, weight, confidence, passing, words):
+        if v in text:
+            out["findings"].append((None, v, kind, label, name, detail or "", weight, confidence or "none", passing, words or "",
+                                    *locate(words or "", text[v])))
+
+    for t in rows("themes"):
+        labels[t["theme_id"]] = (t["theme_id"], "theme", t["theme"], t["domain"], defs.get(t["theme_id"], ""))
+        add(t["verse_id"], "theme", t["theme_id"], t["theme"], t["domain"], t["salience"], t["confidence"], t.get("in_passing") or 0, t["greek_words"])
+    for t in rows("topics"):
+        labels[t["topic_id"]] = (t["topic_id"], "topic", t["topic"], t["topic_group"], defs.get(t["topic_id"], ""))
+        add(t["verse_id"], "topic", t["topic_id"], t["topic"], t["topic_group"], t["salience"], t["confidence"], t.get("in_passing") or 0, t["greek_words"])
+    for n in rows("norms"):
+        add(n["verse_id"], "rule", None, f"{RULES.get(n['modality'], n['modality'])}: {n['action']}",
+            f"For: {n['addressee']}" if n["addressee"] else "", 2, n["confidence"], 0, n["greek_words"])
+    for s in rows("social"):
+        add(s["verse_id"], "social", None, s["category"], s["role"], 2, s["confidence"], 0, s["greek_words"])
+    for m in rows("mentions"):
+        if m["name"]:
+            add(m["verse_id"], "mention", None, m["name"], m["type"], 1, "none", 0, m["greek_words"])
+    out["labels"] = list(labels.values())
+    db.close()
+    return out
+
+
+def _sql(v) -> str:
+    return "NULL" if v is None else str(v) if isinstance(v, int) else "'" + str(v).replace("'", "''") + "'"
+
+
+def statements(tables: dict[str, list[tuple]]):
+    for t, rows in tables.items():
+        batch, size = [], 0
+        for r in rows:
+            s = "(" + ",".join(map(_sql, r)) + ")"
+            n = len(s.encode()) + 2
+            if batch and size + n > MAX_STATEMENT:
+                yield f"INSERT INTO {t} VALUES\n" + ",\n".join(batch) + ";"
+                batch, size = [], 0
+            batch.append(s)
+            size += n
+        if batch:
+            yield f"INSERT INTO {t} VALUES\n" + ",\n".join(batch) + ";"
+
+
+def build(cfg: dict, today: str | None = None) -> dict:
+    today = today or datetime.date.today().isoformat()
+    out = pathlib.Path(cfg["out_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    cb = Codebook()
+    defs = {t["id"]: t.get("definition", "") for t in cb.themes["themes"] + cb.topics["topics"]}
+    tables: dict[str, list[tuple]] = {}
+    for k, b in enumerate(cfg["books"]):
+        for t, rows in read_book(b, k, defs).items():
+            tables.setdefault(t, []).extend(rows)
+    tables["labels"] = list({r[0]: r for r in tables["labels"]}.values())
+    tables["findings"] = [(i, *r[1:]) for i, r in enumerate(tables["findings"], start=1)]
+
+    past = out / "history.json"
+    hist = {(h[0], h[1]): h for h in (json.loads(past.read_text(encoding="utf-8")) if past.exists() else [])}
+    for b in cfg["books"]:
+        ps = [p for p in tables["passages"] if p[1] == b["id"] and p[6]]
+        hist[today, b["id"]] = [today, b["id"], len(ps), sum(p[7] in ("draft", "final") for p in ps), sum(p[12] for p in ps)]
+    history = [hist[k] for k in sorted(hist)]
+
+    tables["history"] = [tuple(h) for h in history]
+    credits = [(b["id"], c["about"], c["text"], c["url"], c["licence"], c["licence_url"]) for b in cfg["books"] for c in b["credits"]]
+    tables["credits"] = [(i, *c) for i, c in enumerate(credits)]
+    tables["plan"] = [(i, p["title"], p["status"], p["note"]) for i, p in enumerate(cfg["plan"])]
+    f = cfg.get("featured") or {}
+    tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or ""),
+                      ("featured_passage", f.get("passage", "")), ("featured_label", f.get("label", ""))]
+
+    sql = SCHEMA.read_text(encoding="utf-8") + "\n" + "\n".join(statements(tables)) + "\n"
+    tmp = out / "graph.tmp"
+    tmp.unlink(missing_ok=True)
+    db = sqlite3.connect(tmp)
+    db.execute("PRAGMA foreign_keys = ON")
+    db.executescript(sql)  # the same file D1 will load, so a mistake shows here first
+    counts = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
+    lost = db.execute("SELECT COUNT(*) FROM findings WHERE words <> '' AND start IS NULL").fetchone()[0]
+    db.close()
+    tmp.replace(out / "graph.sqlite")
+    (out / "graph.sql").write_text(sql, encoding="utf-8")
+    past.write_text(json.dumps(history), encoding="utf-8")
+    return {**counts, "findings_without_a_place": lost}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m pipeline.site", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", default="config/site.yaml")
+    a = ap.parse_args(argv)
+    p = pathlib.Path(a.config)
+    if not p.exists():
+        sys.exit(f"{p} not found. Copy config/site.example.yaml to config/site.yaml.")
+    print(json.dumps(build(yaml.safe_load(p.read_text(encoding="utf-8"))), indent=1))
+
+
+if __name__ == "__main__":
+    main()

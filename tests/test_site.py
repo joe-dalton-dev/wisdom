@@ -1,0 +1,81 @@
+"""The website's graph export. Run: python -m unittest tests.test_site"""
+from __future__ import annotations
+
+import pathlib
+import sqlite3
+import tempfile
+import unittest
+
+from pipeline import export, site
+
+
+class LocateTest(unittest.TestCase):
+    def cut(self, span, text):
+        a, n = site.locate(span, text)
+        return None if a is None else text.encode("utf-16-le")[2 * a:2 * (a + n)].decode("utf-16-le")
+
+    def test_greek(self):
+        t = "ἀλλʼ ἔχῃ ζωὴν αἰώνιον."
+        self.assertEqual(self.cut("εχῃ ζωην", t), "ἔχῃ ζωὴν")
+        self.assertEqual(self.cut("αἰώνιον", t), "αἰώνιον")  # without the full stop
+        self.assertIsNone(self.cut("ζω", t))  # part of a word is not a match
+        self.assertIsNone(self.cut("", t))
+        self.assertIsNone(self.cut("—", "λόγος — ἦν"))
+
+    def test_right_to_left_keeps_vowel_marks(self):
+        self.assertEqual(self.cut("אלהים", "בָּרָא אֱלֹהִים אֵת"), "אֱלֹהִים")
+        self.assertEqual(self.cut("احد", "قُلْ هُوَ ٱللَّهُ أَحَدٌ"), "أَحَدٌ")
+        self.assertEqual(self.cut("הארץ", "וְאֵת הָאָרֶץ׃"), "הָאָרֶץ")
+
+    def test_counts_like_javascript(self):
+        self.assertEqual(site.locate("λόγος", "𝄞 λόγος"), (3, 5))
+
+
+class BuildTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        base = {"book": "john", "chapter": 1, "asv": "SECRET ASV", "kjv": "", "status": "labelled", "speaker": "", "speaker_level": "none",
+                "speaker_inferred": False, "addressee": "", "speech_act": "", "force": "", "confidence": "high", "review": True, "flag": "",
+                "proposal": "", "model": "two readers and a judge", "card": "", "topics": [], "norms": [], "mentions": [], "themes": []}
+        theme = {"id": "T0302", "label": "Liberation & salvation", "group": "D03", "salience": 3, "level": "high", "span": "λόγος"}
+        rows = [{**base, "id": "john.001.001", "verse": 1, "ref": "1:1", "text": "ἦν ὁ λόγος,", "web": "It's the Word; DROP", "themes": [theme],
+                 "passing": [{**theme, "id": "T0304", "label": "Devotion & prayer", "kind": "themes", "salience": 1}],
+                 "norms": [{"modality": "prohibition", "action": "fear", "addressee": "", "target": "", "condition": "", "sanction": "",
+                            "topic": "none", "level": "low", "span": "ἦν"}],
+                 "words": [{"word": "ἦν", "lemma": "SECRETLEMMA", "pos": "V-", "parse": "x"}]},
+                {**base, "id": "john.001.002", "verse": 2, "ref": "1:2", "text": "", "web": "x", "status": "not in Greek text", "review": False}]
+        export.build(self.tmp / "results.sqlite", {"john": rows}, {"D03": "Transcendence & Spirituality"})
+        self.cfg = {"out_dir": str(self.tmp / "site"), "featured": {"passage": "john.001.001", "label": "T0302"},
+                    "plan": [{"title": "John", "status": "Done", "note": ""}],
+                    "books": [{"id": "john", "title": "Gospel of John", "short": "John", "results": str(self.tmp / "results.sqlite"), "language": "grc",
+                               "direction": "ltr", "edition": "E", "licence": "L", "missing_note": "M", "published": False, "credits": [],
+                               "translations": {"web": {"name": "WEB", "licence": "public domain", "status": "published"}}}]}
+
+    def test_build(self):
+        c = site.build(self.cfg, "2026-12-22")
+        self.assertEqual((c["passages"], c["translations"], c["findings"], c["findings_without_a_place"]), (2, 2, 3, 0))
+        db = sqlite3.connect(self.tmp / "site/graph.sqlite")
+        self.assertEqual(db.execute("SELECT kind, name, in_passing, start, length FROM findings ORDER BY id").fetchall(),
+                         [("theme", "Liberation & salvation", 0, 5, 5), ("theme", "Devotion & prayer", 1, 5, 5), ("rule", "Must not: fear", 0, 0, 2)])
+        self.assertEqual(db.execute("SELECT labels FROM passages ORDER BY position").fetchall(), [("final",), ("",)])
+        self.assertEqual(db.execute("SELECT text FROM translations LIMIT 1").fetchone()[0], "It's the Word; DROP")
+        self.assertEqual(db.execute("SELECT published FROM books").fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT * FROM history").fetchall(), [("2026-12-22", "john", 1, 1, 1)])
+        db.close()
+        # Nothing leaves the PC that the config does not name.
+        sql = (self.tmp / "site/graph.sql").read_text(encoding="utf-8")
+        self.assertNotIn("SECRET", sql)
+
+    def test_history_keeps_one_line_a_day(self):
+        site.build(self.cfg, "2026-12-22")
+        site.build(self.cfg, "2026-12-22")
+        self.assertEqual(site.build(self.cfg, "2026-12-23")["history"], 2)
+
+    def test_checked_translation_needs_a_name(self):
+        self.cfg["books"][0]["translations"]["web"]["status"] = "checked"
+        with self.assertRaises(SystemExit):
+            site.build(self.cfg)
+
+
+if __name__ == "__main__":
+    unittest.main()

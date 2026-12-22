@@ -1,0 +1,27 @@
+# What the website shows. Copy to config/site.yaml (gitignored).
+out_dir: ./data/site
+support_url: ""                       # where "Support the next book" leads; empty hides the button
+featured: {passage: john.003.016, label: T0302}   # the verse worked through on the first page
+
+books:
+  - id: john
+    title: Gospel of John
+    short: John
+    results: ./data/john/results.sqlite
+    language: grc                     # HTML language code: grc, he, ar, la
+    direction: ltr                    # rtl for Hebrew and Arabic
+    edition: SBL Greek New Testament
+    licence: CC BY 4.0
+    missing_note: "This verse is not in the Greek edition used here, so it has no findings."
+    published: false                  # true = shown once the site is public
+    translations:                     # column in results.sqlite -> who made it. status: published, ai or checked
+      web: {name: World English Bible, licence: public domain, status: published}
+    credits:
+      - {about: Greek text, text: "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: Speakers, text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, available at https://github.com/Clear-Bible/speaker-quotations/", url: "https://github.com/Clear-Bible/speaker-quotations/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: People and groups, text: "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/", url: "https://github.com/Clear-Bible/macula-greek/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: English, text: "World English Bible", url: "https://worldenglish.bible/", licence: public domain, licence_url: ""}
+
+plan:                                 # the list of books on the first page, in order
+  - {title: Gospel of John, status: Being labelled, note: Free to read here once it is checked.}
+  - {title: Old Testament, status: Needs funding, note: Read in Hebrew.}

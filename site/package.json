@@ -1,0 +1,13 @@
+{
+  "name": "wisdom-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "load": "wrangler d1 execute wisdom --local --file ../data/site/graph.sql",
+    "dev": "wrangler dev",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

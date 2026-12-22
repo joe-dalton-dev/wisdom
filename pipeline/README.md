@@ -95,6 +95,7 @@ T1/T2 (embeddings, triage), V2 judge, Gemma 4 for the bake-off, levels 2–4.
 | `panel.py` | Two Claude readers and a judge: the most accurate labels. Own ledger; trial $4 cap, whole book $25 cap |
 | `merge.py` | Joins all labels per verse and works out confidence from the second model |
 | `export.py`, `vault.py` | Write `results.sqlite` and the Obsidian vault |
+| `site.py` | Builds the website's graph from `results.sqlite`; see `site/README.md` |
 
 ```
 copy config\john.example.yaml config\john.yaml      # PowerShell: Copy-Item

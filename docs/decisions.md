@@ -51,3 +51,9 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - Models are chosen on a **John reference set** (36 windows, about 180 verses, Claude Opus and Sonnet on the Greek alone, Opus settles disputes, budget about $2). Each candidate is tried on Greek alone and on Greek with the ASV as an aid. Choice on the dev part, reported on the test part.
 - **Confidence comes from evidence**, not from the model's own number: a second model of another family labels the same verses blind. Same label = high, neighbouring label = medium, nothing close = low. The dashboard shows how often each level matches the reference set.
 - Results stay private on the PC: `results.sqlite` and a separate Obsidian vault, both rebuilt from the output files.
+
+## 2026-12-22 · Website (maintainer)
+
+- The graph becomes a section of the maintainer's own website, at `/wisdom`. It is **private first**, behind a sign-in. Going public needs a separate yes.
+- Once public, the site shows **John in full** as a sample. Other books and the downloadable data stay private. This narrows "Data: not published at all" (2026-11-22) for John only.
+- Every text is read in its **original language**. The site shows the original beside a translation, and findings point at words in the original. Translations made by AI are marked as such until a named person has checked them.

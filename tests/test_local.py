@@ -21,7 +21,7 @@ from pipeline import gold, greek, local, merge, panel, vault
 from pipeline.ollama import OllamaClient, window_schema
 from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
-from pipeline.verify import span_ok
+from pipeline.verify import greek_span, span_ok
 
 GREEK = """ΚΑΤΑ ΙΩΑΝΝΗΝ
 John 5:2\tἔστιν δὲ ἐν τοῖς Ἱεροσολύμοις κολυμβήθρα.
@@ -183,6 +183,9 @@ class LocalTest(unittest.TestCase):
         self.assertTrue(span_ok("δι' αὐτοῦ", "πάντα διʼ αὐτοῦ ἐγένετο"))
         self.assertTrue(span_ok("ΛΟΓΟΣ", "ὁ λόγος ἦν"))
         self.assertFalse(span_ok("the word", "ὁ λόγος ἦν"))
+        self.assertEqual(greek_span("ὁ bασιλικόs", "λέγει ὁ βασιλικός· Κύριε"), "ὁ βασιλικός")  # Latin b and s
+        self.assertEqual(greek_span("ὁ Πιλᾶτος", "λέγει ὁ βασιλικός"), "")
+        self.assertEqual(greek_span("basilikos", "λέγει ὁ βασιλικός"), "")  # a transliteration is not a quote
 
     def test_schema_is_tightened(self):
         greek.run_split(self.cfg)
@@ -303,6 +306,16 @@ class LocalTest(unittest.TestCase):
         text = (self.tmp / "vault/Verses/John/John 5.3.md").read_text(encoding="utf-8")
         self.assertIn("Kept the second.", text)
         self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
+
+    def test_reader_names(self):
+        uid = next(f"john.001.{n:03}" for n in range(1, 50) if panel.swapped("R2", f"john.001.{n:03}"))
+        w = {"id": "w", "book": "john", "chapter": 1, "targets": [{"id": uid, "text": "ὁ"}], "context_before": [], "context_after": []}
+        lab = lambda i: json.dumps({"unit_id": uid, "themes": [{"id": i, "salience": 2, "span": "ὁ"}], "topics": []}) + "\n"  # noqa: E731
+        (self.tmp / "out_R2.jsonl").write_text(lab("T0304"))  # Opus
+        (self.tmp / f"out_R2@{panel.READERS[1][0]}.jsonl").write_text(lab("T0302"))
+        text = panel.judge_windows(self.tmp, "R2", [w], {})[0]["candidates"][0]["text"]
+        self.assertLess(text.index("T0302"), text.index("T0304"))  # Sonnet is annotator 1 here
+        self.assertEqual(panel.name_readers("Kept Annotator 1's label.", "R2", uid), "Kept Sonnet's label.")
 
     def test_panel_agreement(self):
         lab = lambda *x: {"themes": [{"id": i, "salience": s} for i, s in x], "topics": []}  # noqa: E731

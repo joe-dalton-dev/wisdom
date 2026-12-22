@@ -31,6 +31,23 @@ def span_ok(span: str, text: str) -> bool:
     return not span or span in text or _norm(span) in _norm(text)
 
 
+# Greek letters and the Latin ones that look like them, folded to one sign per look-alike group.
+_ALIKE = str.maketrans("αβεζικμορρτχωσςνvhηυyuγ", "abezikmopptxwssnnnnuuuu") | str.maketrans("rc", "ps")
+
+
+def greek_span(span: str, text: str) -> str:
+    """The text's own words for a span in which a model typed Latin look-alikes among the Greek letters; '' if none fit."""
+    words = text.split()
+    look = [_norm(w).translate(_ALIKE) for w in words]
+    want = [w for w in _norm(span).translate(_ALIKE).split()]
+    if not want or not re.search(r"[\u0370-\u03ff\u1f00-\u1fff]", span):
+        return ""
+    for i in range(len(words) - len(want) + 1):
+        if look[i:i + len(want)] == want:
+            return " ".join(words[i:i + len(want)]).strip(".,;·")
+    return ""
+
+
 def parse_reply(text: str):
     text = text.strip()
     if text.startswith("```"):
@@ -145,6 +162,8 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
             for m in rec.get("social", []):
                 m["category"] = check_enum(m.get("category"), "$SOCIAL_CATEGORY", "category")
                 m["role"] = check_enum(m.get("role"), "$ROLE", "role")
+                if not span_ok(m.get("span") or "", text):
+                    m["span"] = greek_span(m["span"], text) or m["span"]
                 check_span(m.get("span"), "social")
         elif kind == "S4":
             for m in rec.get("mentions", []):

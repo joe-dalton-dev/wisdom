@@ -16,6 +16,7 @@ import collections
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 from . import gold
@@ -23,6 +24,7 @@ from .__main__ import send
 from .assemble import Codebook
 from .gold import _jsonl, _latest, _write
 from .runner import Runner
+from .verify import verify
 
 READERS = [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "medium")]
 STEPS = {"R2": "J2", "R3": "J3", "R5": "J5"}  # reader card -> judge card
@@ -77,6 +79,17 @@ def same(card: str, a: dict, b: dict) -> bool:
 
 
 # ---------- the judge's input ----------
+def swapped(card: str, uid: str) -> bool:
+    """Is Sonnet shown to the judge as annotator 1? The judge is not told, and neither reader is always first."""
+    return bool(int(hashlib.sha256(f"{card}{uid}".encode()).hexdigest(), 16) % 2)
+
+
+def name_readers(reason: str, card: str, uid: str) -> str:
+    """'Annotator 2' means nothing to a reader of the notes, so the decided label says which model it was."""
+    names = ["Sonnet", "Opus"] if swapped(card, uid) else ["Opus", "Sonnet"]
+    return re.sub(r"\b[Aa]nnotator ([12])\b", lambda m: names[int(m[1]) - 1], reason)
+
+
 def _fmt(card: str, r: dict, names: dict) -> str:
     if card == "R2":
         return gold._fmt_s2(r, names)
@@ -105,7 +118,7 @@ def judge_windows(d: pathlib.Path, card: str, windows: list[dict], names: dict) 
         cands = []
         for i in split:
             pair = [_fmt(card, ra[i], names), _fmt(card, rb[i], names)]
-            if int(hashlib.sha256(f"{card}{i}".encode()).hexdigest(), 16) % 2:  # blind, and neither always first
+            if swapped(card, i):
                 pair.reverse()
             cands.append({"unit_id": i, "text": f"Annotator 1: {pair[0]}\nAnnotator 2: {pair[1]}"})
         # Verses between two disputed ones go before the targets; their ids show the order.
@@ -167,12 +180,33 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
             items += [(judge, b, w) for w in rows]
         print(f"\n{judge}, the judge: {sum(len(w['targets']) for _, _, w in items)} verses where the readers differ")
         _finish(r, items, a, wf)
-    out = {b: decide(cfg, b) for b in books}
+    out = {b: {"rescued": rescue(cfg, b), **decide(cfg, b)} for b in books}
     print(f"\nSpent on the panel so far: ${r.spent():.2f}")
     return out
 
 
 # ---------- final labels ----------
+def rescue(cfg: dict, book: str) -> int:
+    """Check rejected replies again with the present verifier. Nothing is sent, so an improved check costs nothing."""
+    d, enums, n = panel_dir(cfg) / book, Codebook().enums(), 0
+    texts = {s["id"]: s["text"] for s in _jsonl(pathlib.Path(cfg["out_dir"]) / book / "sentences.jsonl")}
+    for path in d.glob("rejects_*.jsonl"):
+        out, card = d / path.name.replace("rejects_", "out_"), path.name[8:10]
+        have = _latest(out)
+        for r in _jsonl(path):
+            rec, prov = r.get("record"), r["_prov"]
+            if not rec or rec.get("unit_id") not in texts or rec["unit_id"] in have:
+                continue
+            w = {"targets": [{"id": rec["unit_id"], "text": texts[rec["unit_id"]]}], "context_before": [], "context_after": []}
+            ok = verify(card, w, json.dumps({"records": [rec]}), enums)["accepted"]
+            if ok:
+                have[rec["unit_id"]] = ok[0]
+                with out.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps({**ok[0], "_prov": prov}, ensure_ascii=False) + "\n")
+                n += 1
+    return n
+
+
 def decide(cfg: dict, book: str) -> dict:
     """Readers + judge -> decided.jsonl, one row per verse that both readers have labelled."""
     d = panel_dir(cfg) / book
@@ -190,7 +224,7 @@ def decide(cfg: dict, book: str) -> dict:
             elif J is None:
                 row["unsettled"].append(card)
             else:
-                row["reasons"][card] = J["reason"]
+                row["reasons"][card] = name_readers(J["reason"], card, i)
                 if J["open"]:
                     row["open"].append(card)
                     # Worth a person's time: a rule, or a label that at least one of the three calls central.

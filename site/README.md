@@ -30,4 +30,19 @@ npm test
 
 **Before switching to public, load only the books that are published.** The page filter is a second safeguard, not the first.
 
+## Update the live site
+
+The Worker is `wisdom`, its database is `wisdom` (D1, western Europe), and its sign-in is the Access application "Wisdom (private)".
+
+```
+python -m pipeline.site
+cd site
+npx wrangler d1 execute wisdom --remote --file ../data/site/graph.sql    # new data
+npx wrangler deploy                                                       # new code
+```
+
+Loading replaces every table, so the data on Cloudflare is always exactly what the last export held.
+
+## Add a book
+
 Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`.

@@ -182,7 +182,7 @@ class Vault:
                     dom[t["group"]]["labels"] += 1
         b.append("## Theme domains\n\n" + table(["Domain", "Verses", "High", "Medium", "Low", "No second opinion"], [
             [self.domains[d], c["verses"], *(pct(c[lv], c["labels"]) for lv in LEVELS)] for d, c in dom.items()]))
-        m = [[k.capitalize() if k != "norms" else "Rules", lv, pct(*v), v[1]] for k, d in self.measured.items() for lv, v in d.items() if v[1]]
+        m = [[k.capitalize() if k != "norms" else "Rules", lv, pct(*v) if v[1] >= 10 else "too few to say", v[1]] for k, d in self.measured.items() for lv, v in d.items() if v[1]]
         b.append("## How far to trust each level\n\n" + (
             "Share of labels that match the reference labels made by stronger Claude models. This shows agreement with "
             "those models, not scholarly truth.\n\n" + table(["Labels", "Confidence", "Match", "Checked"], m)

@@ -97,3 +97,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 - Changes to decided labels go in `corrections.jsonl` beside `decided.jsonl`, one line per change with who, when and why. `decided.jsonl` stays as the panel wrote it. The file is private, like the labels.
 - `publish` applies the changes, and stops if one names an unknown label or words that are not in the verse. The note of a changed verse says what changed.
 - First use: Divine love (T0307), added to the verses of John where a reader had suggested it before the list had it.
+
+## 2026-12-22 · Three themes from the Stoics (maintainer)
+
+- T0907 What is in our power, T0407 Externals are indifferent, T1007 Practice over theory (codebook 0.2.0). The readers proposed these ideas 18, 9 and 10 times in the Enchiridion and agreed on themes in only 45% of its passages. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- The Enchiridion's theme step is run again with them. John is not; it has no labels for these three.

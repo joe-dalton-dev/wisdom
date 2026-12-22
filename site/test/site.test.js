@@ -17,6 +17,16 @@ INSERT INTO translators VALUES ('gen.ours',0,'Our own','ours','ai','',''),('john
 INSERT INTO translations VALUES ('gen.001.001','gen.ours','<script>alert(1)</script> God created',''),('john.001.001','john.web','HIDDEN word','');
 INSERT INTO labels VALUES ('T0301','theme','Ultimate reality','Spirit','Def'),('T0302','theme','HIDDEN label','HIDDEN group','HIDDEN def');
 INSERT INTO findings VALUES (1,'gen.001.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'אֱלֹהִים',7,8),(2,'john.001.001','theme','T0301','Ultimate reality','Spirit',3,'low',0,'λόγος',7,5),(3,'john.001.001','theme','T0302','HIDDEN label','',3,'low',0,'λόγος',7,5);
+INSERT INTO sources VALUES ('origen',0,'gen','commentary','Origen','died about 253','Homilies','grc','Ed','PD','','','About','by hand',1),('closed',1,'gen','commentary','HIDDEN writer','x','HIDDEN work','','Ed','PD','','','HIDDEN about','by hand',0),('jn',2,'john','commentary','HIDDEN John writer','x','HIDDEN','','Ed','PD','','','HIDDEN','by hand',1),
+('tsk',3,'gen','crossrefs','Torrey','','TSK','','Ed','PD','','','About','by the publisher',1),('nave',4,'gen','index','Nave','','Topics','','Ed','PD','','','About','by the publisher',1),('sbl',5,'gen','textual','Holmes','','Notes','','Ed','PD','','','About','by the publisher',1);
+INSERT INTO notes VALUES ('origen.1','origen',0,'Homily 1','','','<b>One</b> on the beginning.
+Second paragraph.','λόγος','quotes the verse'),('origen.2','origen',1,'Homily 2','','','','μόνον',''),('closed.1','closed',0,'HIDDEN title','HIDDEN voice','','HIDDEN text','',''),('jn.1','jn',0,'HIDDEN','','','HIDDEN','','');
+INSERT INTO note_passages VALUES ('origen.1','gen.001.001'),('origen.2','gen.001.001'),('closed.1','gen.001.001'),('jn.1','john.001.001');
+INSERT INTO note_refs VALUES ('origen.1',0,'Ps 33:6','Ps',NULL),('origen.1',1,'Gen 1:2','Gen','gen.001.002');
+INSERT INTO note_links VALUES ('closed.1','origen.1');
+INSERT INTO textual VALUES ('sbl','gen.001.001',0,'λόγος','WH','leave this out (RP)');
+INSERT INTO crossrefs VALUES ('tsk','gen.001.001',0,'beginning','Gen 1:2','gen.001.002'),('tsk','gen.001.001',1,'beginning','Heb 11:3',NULL);
+INSERT INTO headings VALUES ('nave','gen.001.001','Creation'),('nave','gen.001.001','God');
 INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD',''),(1,'john','HIDDEN','HIDDEN','https://example.com','PD','');
 INSERT INTO plan VALUES (0,'Genesis','Done','Read it');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
@@ -51,10 +61,10 @@ test("signed in, the private site shows every book and is never cached or indexe
 });
 
 test("the public site never shows anything of an unpublished book", async () => {
-  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing"]) {
+  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing", "/sources", "/sources/origen", "/sources/closed", "/sources/jn", "/notes/origen.1", "/notes/closed.1", "/notes/jn.1"]) {
     assert.doesNotMatch(await page(p), /HIDDEN/, p || "/");
   }
-  for (const p of ["/john/1", "/john/1/1", "/ideas/T0302"]) assert.equal((await get(p)).status, 404);
+  for (const p of ["/john/1", "/john/1/1", "/ideas/T0302", "/sources/closed", "/sources/jn", "/notes/closed.1", "/notes/jn.1"]) assert.equal((await get(p)).status, 404);
 });
 
 test("Hebrew is marked right to left, with whole words highlighted, and AI translations say so", async () => {
@@ -62,6 +72,28 @@ test("Hebrew is marked right to left, with whole words highlighted, and AI trans
   assert.match(t, /lang="he" dir="rtl">בָּרָא <mark>אֱלֹהִים<\/mark>/);
   assert.match(t, /AI translation, not yet checked/);
   assert.match(await page("/gen/1/2"), /Not here/);
+});
+
+test("a verse shows what older sources say about it", async () => {
+  const t = await page("/gen/1/1");
+  assert.match(t, /2 older comments/);
+  assert.match(t, /href="\/wisdom\/notes\/origen\.1"/);
+  assert.match(t, /not translated yet/);
+  assert.match(t, /<a href="\/wisdom\/gen\/1\/2">Gen 1:2<\/a>, Heb 11:3/);
+  assert.match(t, /Creation; God/);
+  assert.match(t, /Others leave this out \(RP\)/);
+  assert.doesNotMatch(await page("/gen/1/2"), /Around this verse/);
+  assert.match(await page("/gen/1"), /2 older comments/);
+});
+
+test("a note shows both languages, and each source lists its notes", async () => {
+  const t = await page("/notes/origen.1");
+  assert.match(t, /&lt;b&gt;One&lt;\/b&gt;/);
+  assert.match(t, /lang="grc"><p>λόγος/);
+  assert.match(t, /Next note/);
+  assert.match(await page("/notes/origen.2"), /no English translation/);
+  assert.match(await page("/sources/origen"), /Homily 1/);
+  for (const id of ["tsk", "nave", "sbl"]) assert.match(await page(`/sources/${id}`), /Gen 1:1/);
 });
 
 test("text is escaped", async () => {

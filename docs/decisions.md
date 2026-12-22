@@ -57,3 +57,9 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - The graph becomes a section of the maintainer's own website, at `/wisdom`. It is **private first**, behind a sign-in. Going public needs a separate yes.
 - Once public, the site shows **John in full** as a sample. Other books and the downloadable data stay private. This narrows "Data: not published at all" (2026-11-22) for John only.
 - Every text is read in its **original language**. The site shows the original beside a translation, and findings point at words in the original. Translations made by AI are marked as such until a named person has checked them.
+
+## 2026-12-22 · Older commentary beside the verses (maintainer)
+
+- The site ties ancient commentary, the Greek edition's footnotes, cross-references and topic indexes to each verse, starting with **John 1**. Only works free of copyright or under an open licence are used.
+- These are shown as the writers' own views. They are kept apart from our findings and do not change them.
+- Matching uses the sources' headings and quotations, not AI. Quotations in the Catena Aurea point to the writer's full work where we have it.

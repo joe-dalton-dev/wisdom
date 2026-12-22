@@ -17,6 +17,7 @@ import unicodedata
 
 import yaml
 
+from . import commentary
 from .assemble import ROOT, Codebook
 from .verify import _norm
 
@@ -27,6 +28,7 @@ SCOPES = {"general": "Meant for everyone", "occasion": "For that moment in the s
 GROUPS = {"foreigners_outsiders": "Foreigners & outsiders", "nonbelievers_apostates": "Nonbelievers & apostates", "priests_clergy": "Priests & clergy",
           "sick_disabled": "Sick & disabled", "slaves_servants": "Slaves & servants"}
 MAX_STATEMENT = 60_000  # bytes; D1 refuses statements over 100 KB
+MAX_ROW = 95_000
 
 
 def _u16(s: str) -> int:
@@ -99,6 +101,15 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     return out
 
 
+def english(book: dict) -> list[dict]:
+    """Every English wording of each verse, to recognise what a commentator quotes. Used for matching only, never exported."""
+    db = sqlite3.connect(f"{pathlib.Path(book['results']).resolve().as_uri()}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    rows = [dict(r) for r in db.execute("SELECT * FROM verses WHERE book = ? ORDER BY chapter, verse", (book["id"],))]
+    db.close()
+    return [{"id": r["id"], "chapter": r["chapter"], "verse": r["verse"], "english": [r[c] for c in ("kjv", "asv", "web") if r.get(c)]} for r in rows]
+
+
 def _sql(v) -> str:
     return "NULL" if v is None else str(v) if isinstance(v, int) else "'" + str(v).replace("'", "''") + "'"
 
@@ -109,6 +120,8 @@ def statements(tables: dict[str, list[tuple]]):
         for r in rows:
             s = "(" + ",".join(map(_sql, r)) + ")"
             n = len(s.encode()) + 2
+            if n > MAX_ROW:
+                raise ValueError(f"{t}: the row {str(r[0])!r} is too long for D1 ({n:,} bytes)")
             if batch and size + n > MAX_STATEMENT:
                 yield f"INSERT INTO {t} VALUES\n" + ",\n".join(batch) + ";"
                 batch, size = [], 0
@@ -127,6 +140,11 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables: dict[str, list[tuple]] = {}
     for k, b in enumerate(cfg["books"]):
         for t, rows in read_book(b, k, defs).items():
+            tables.setdefault(t, []).extend(rows)
+    for c in cfg.get("commentary") or []:
+        notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
+        b = next(b for b in cfg["books"] if b["id"] == notes["book"])
+        for t, rows in commentary.read(notes, c["folder"], english(b)).items():
             tables.setdefault(t, []).extend(rows)
     tables["labels"] = list({r[0]: r for r in tables["labels"]}.values())
     tables["findings"] = [(i, *r[1:]) for i, r in enumerate(tables["findings"], start=1)]

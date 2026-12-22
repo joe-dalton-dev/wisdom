@@ -22,6 +22,9 @@ books:
       - {about: People and groups, text: "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/", url: "https://github.com/Clear-Bible/macula-greek/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: English, text: "World English Bible", url: "https://worldenglish.bible/", licence: public domain, licence_url: ""}
 
+commentary:                           # older commentary beside a book; leave out if you have none
+  - {config: ./config/commentary.yaml, folder: ./data/commentary}
+
 plan:                                 # the list of books on the first page, in order
   - {title: Gospel of John, status: Being labelled, note: Free to read here once it is checked.}
   - {title: Old Testament, status: Needs funding, note: Read in Hebrew.}

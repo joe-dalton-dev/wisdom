@@ -1,5 +1,13 @@
 -- The graph behind the website. Built by `python -m pipeline.site`; the master copy stays in results.sqlite on the PC.
 -- Findings point at words in the original text, never at a translation.
+DROP TABLE IF EXISTS note_links;
+DROP TABLE IF EXISTS note_refs;
+DROP TABLE IF EXISTS note_passages;
+DROP TABLE IF EXISTS notes;
+DROP TABLE IF EXISTS textual;
+DROP TABLE IF EXISTS crossrefs;
+DROP TABLE IF EXISTS headings;
+DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
 DROP TABLE IF EXISTS translations;
@@ -53,6 +61,31 @@ CREATE TABLE findings (
 );
 CREATE INDEX ix_findings_passage ON findings(passage);
 CREATE INDEX ix_findings_label ON findings(label, in_passing);
+-- Older commentary, footnotes and cross-references (pipeline/commentary.py).
+CREATE TABLE sources (
+  id TEXT PRIMARY KEY, position INTEGER NOT NULL, book TEXT NOT NULL REFERENCES books(id),
+  kind TEXT NOT NULL,                           -- commentary, textual, crossrefs or index
+  author TEXT NOT NULL, lived TEXT NOT NULL, work TEXT NOT NULL,
+  language TEXT NOT NULL,                       -- of notes.original; '' if the original is not linked
+  edition TEXT NOT NULL, licence TEXT NOT NULL, credit TEXT NOT NULL, url TEXT NOT NULL, about TEXT NOT NULL,
+  placed TEXT NOT NULL,                         -- how its notes were matched to verses
+  published INTEGER NOT NULL DEFAULT 0          -- 1 = may be shown when the site is public
+);
+CREATE TABLE notes (
+  id TEXT PRIMARY KEY, source TEXT NOT NULL REFERENCES sources(id), position INTEGER NOT NULL, title TEXT NOT NULL,
+  voice TEXT NOT NULL, voice_lived TEXT NOT NULL,  -- the writer quoted, where the source is a collection
+  text TEXT NOT NULL, original TEXT NOT NULL,      -- English and original; one paragraph a line
+  how TEXT NOT NULL                                -- how this note was matched, where that varies within a source
+);
+CREATE INDEX ix_notes ON notes(source, position);
+CREATE TABLE note_passages (note TEXT NOT NULL REFERENCES notes(id), passage TEXT NOT NULL REFERENCES passages(id), PRIMARY KEY (passage, note)) WITHOUT ROWID;
+CREATE INDEX ix_note_passages ON note_passages(note);
+CREATE TABLE note_refs (note TEXT NOT NULL REFERENCES notes(id), position INTEGER NOT NULL, ref TEXT NOT NULL, bible_book TEXT NOT NULL, passage TEXT REFERENCES passages(id), PRIMARY KEY (note, position)) WITHOUT ROWID;
+CREATE TABLE note_links (note TEXT NOT NULL REFERENCES notes(id), whole TEXT NOT NULL REFERENCES notes(id), PRIMARY KEY (note, whole)) WITHOUT ROWID;  -- a quotation and the full work it comes from
+CREATE INDEX ix_note_links ON note_links(whole);
+CREATE TABLE textual (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, words TEXT NOT NULL, editions TEXT NOT NULL, others TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
+CREATE TABLE crossrefs (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, phrase TEXT NOT NULL, ref TEXT NOT NULL, target TEXT REFERENCES passages(id), PRIMARY KEY (passage, position)) WITHOUT ROWID;
+CREATE TABLE headings (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), heading TEXT NOT NULL, PRIMARY KEY (passage, source, heading)) WITHOUT ROWID;
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);
 CREATE TABLE plan (position INTEGER PRIMARY KEY, title TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL);
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));

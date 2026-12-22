@@ -1,0 +1,162 @@
+# Older commentary, footnotes and cross-references shown beside a book. Read by pipeline/commentary.py.
+# The texts themselves stay in data/ (gitignored). published: true = may be shown once the site is public.
+book: john
+chapters: [1]
+
+sources:
+  - id: origen
+    reader: origen
+    author: Origen
+    lived: died about 253
+    work: Commentary on John
+    language: grc
+    edition: "Greek: E. Preuschen, Leipzig 1903. English: Allan Menzies, Ante-Nicene Fathers 9"
+    licence: "English: public domain. Greek text file: CC BY-SA 4.0"
+    credit: Open Greek and Latin Project, University of Leipzig
+    url: "https://github.com/OpenGreekAndLatin"
+    about: >-
+      The oldest commentary on John that survives in large part. It argues with an even older reader, Heracleon, a Gnostic teacher of the
+      second century, whose own book is lost. His views are known mostly because Origen quotes them.
+    placed: by hand
+    english: ecf/009
+    original: scholarship/opengreekandlatin/Origen/Commentary on John (Greek).xml
+    # chapter of the English edition -> verses of John it is about. Books 1 (chapters 1-15) and 6 (chapter 1) open with matters no verse answers to.
+    files: {1: [90197, 1], 2: [90240, 1], 6: [90277, 1]}
+    verses:
+      1: {16-42: 1}
+      2: {1-4: 1, 5: 2, 6-9: 3, 10-19: 4, 20-23: 5, 24-27: 6, 28-30: 7}
+      6: {2: 19, 3: 17, 4: 19-21, 5: 24-25, 6: 19-20, 7-8: 21, 9: 22, 10-12: 23, 13: 24-25, 14-20: 26-27, 21: 27, 22: 26, 23: 26-27, 24-29: 28, 30-38: 29}
+  - id: origen-fragments
+    reader: fragments
+    author: Origen
+    lived: died about 253
+    work: Fragments on John
+    language: grc
+    edition: "Greek: E. Preuschen, Leipzig 1903"
+    licence: CC BY-SA 4.0
+    credit: Open Greek and Latin Project, University of Leipzig
+    url: "https://github.com/OpenGreekAndLatin"
+    about: Short comments under Origen's name, kept in later Greek collections. Some may not be his. There is no English translation here yet.
+    placed: named in the source
+    original: scholarship/opengreekandlatin/Origen/Fragments on John (Greek).xml
+  - id: chrysostom
+    reader: chrysostom
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on John
+    language: ""
+    edition: "English: G. T. Stupart, Nicene and Post-Nicene Fathers I.14"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons preached at Antioch, going through John verse by verse. Most end with advice on daily life. The Greek is not linked yet.
+    placed: named in the source
+    english: ecf/114
+  - id: augustine
+    reader: augustine
+    author: Augustine
+    lived: died 430
+    work: Tractates on John
+    language: la
+    edition: "Latin: Migne, Patrologia Latina 35, 1845. English: John Gibb and James Innes, Nicene and Post-Nicene Fathers I.7"
+    licence: "English: public domain. Latin text file: CC BY-SA 4.0"
+    credit: Open Greek and Latin Project, University of Leipzig
+    url: "https://github.com/OpenGreekAndLatin"
+    about: Sermons preached at Hippo in North Africa. The Latin was read from scanned pages by machine and still has mistakes.
+    placed: from the words it quotes
+    english: ecf/107
+    original: scholarship/opengreekandlatin/Augustine/Tractates on John (Latin).xml
+  - id: cyril
+    reader: cyril
+    author: Cyril of Alexandria
+    lived: died 444
+    work: Commentary on John
+    language: ""
+    edition: "English: P. E. Pusey, Library of the Fathers 43"
+    licence: public domain
+    credit: Transcribed by Roger Pearse, 2005
+    url: ""
+    about: A verse-by-verse defence of Christ as fully God, written against the Arians. The Greek is not linked yet.
+    placed: named in the source
+    english: scholarship/historicalchristianfaith/Cyril of Alexandria/Commentary on John
+  - id: catena
+    reader: catena
+    author: Thomas Aquinas
+    lived: died 1274
+    work: Catena Aurea
+    language: ""
+    edition: "English: edited by John Henry Newman, Oxford, 1840s"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: A chain of quotations from earlier writers, set verse by verse. Aquinas often shortened or reworded them, so check a quotation against the full work where it is linked. Some of the names are doubtful.
+    placed: named in the source
+    english: scholarship/historicalchristianfaith/Thomas Aquinas/Catena Aurea on John
+
+  - id: sblgnt-notes
+    reader: textual
+    author: Michael W. Holmes
+    lived: ""
+    work: Footnotes of the SBL Greek New Testament
+    language: ""
+    edition: Society of Biblical Literature and Logos Bible Software, 2010
+    licence: CC BY 4.0
+    credit: "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software"
+    url: "https://github.com/LogosBible/SBLGNT"
+    about: Places where the printed Greek editions differ. They compare modern editions, not single manuscripts.
+    placed: named in the source
+    original: SBLGNT/data/sblgntapp/xml/John.xml
+    editions: {WH: Westcott and Hort 1881, Treg: Tregelles 1857–79, NA28: Nestle-Aland 2012, NIV: the Greek behind the NIV, RP: the Byzantine text, Holmes: the editor of this edition, WHmarg: Westcott and Hort in the margin}
+  - id: tsk
+    reader: crossrefs
+    author: Compiled in the 1830s
+    lived: ""
+    work: Treasury of Scripture Knowledge
+    language: ""
+    edition: Machine-readable edition by CrossReferences.org
+    licence: "Work: public domain. Data: CC BY 4.0"
+    credit: CrossReferences.org
+    url: "https://github.com/CrossReferences-org/bible-cross-references"
+    about: Links each phrase of a verse to other Bible passages. The phrases follow the King James wording.
+    placed: named in the source
+    english: scholarship/bible-cross-references/Treasury of Scripture Knowledge/crossreferences_kjv.tsv
+  - id: nave
+    reader: index
+    author: Orville J. Nave
+    lived: died 1917
+    work: Topical Bible
+    language: ""
+    edition: Digital text by CCEL, in the Bible Topics Dataset by NEUU
+    licence: "Work: public domain. Digital copy: CC BY 4.0"
+    credit: Bible Topics Dataset by NEUU, and CCEL
+    url: "https://github.com/neuu-org/bible-topics-dataset"
+    about: An index of Bible verses by topic, from the 1890s.
+    placed: named in the source
+    english: scholarship/bible-topics-dataset/Nave/nave_bible.xml
+  - id: torrey
+    reader: index
+    author: R. A. Torrey
+    lived: died 1928
+    work: New Topical Textbook
+    language: ""
+    edition: Digital text by CCEL, in the Bible Topics Dataset by NEUU
+    licence: "Work: public domain. Digital copy: CC BY 4.0"
+    credit: Bible Topics Dataset by NEUU, and CCEL
+    url: "https://github.com/neuu-org/bible-topics-dataset"
+    about: A second index of Bible verses by topic, from 1897.
+    placed: named in the source
+    english: scholarship/bible-topics-dataset/Torrey/torrey_ttt.xml
+
+voices:                       # the writers the Catena quotes: name shown, when they lived, the source here that holds their own work
+  AUGUSTINE: [Augustine, died 430, augustine]
+  CHRYSOSTOM: [John Chrysostom, died 407, chrysostom]
+  ORIGEN: [Origen, died about 253, ""]
+  THEOPHYLACT: [Theophylact of Ohrid, died after 1107, ""]
+  GREGORY: [Gregory the Great, died 604, ""]
+  ALCUIN: [Alcuin, died 804, ""]
+  BEDE: [Bede, died 735, ""]
+  HILARY: [Hilary of Poitiers, died about 367, ""]
+  BASIL: [Basil of Caesarea, died 379, ""]
+  CYRIL OF ALEXANDRIA: [Cyril of Alexandria, died 444, ""]
+  THE COUNCIL OF EPHESUS: [The Council of Ephesus, held in 431, ""]
+  GLOSS: [The Gloss, medieval, ""]

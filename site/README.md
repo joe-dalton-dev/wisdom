@@ -4,7 +4,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 
 | File | Does |
 | --- | --- |
-| `schema.sql` | The graph: books, passages, translations, labels, findings |
+| `schema.sql` | The graph: books, passages, translations, labels, findings, and older commentary |
 | `src/index.js` | Who may see the site, and which page answers which address |
 | `src/pages.js` | The pages |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
@@ -26,7 +26,7 @@ npm test
 `SITE_MODE` in `wrangler.jsonc` decides:
 
 - `private`: every book, but only for people signed in through Cloudflare Access on this Worker. Without a sign-in the answer is 403, also when Access is switched off by mistake.
-- `public`: everyone, but only books with `published: true` in `config/site.yaml`.
+- `public`: everyone, but only books with `published: true` in `config/site.yaml`, and only commentary sources with `published: true` in `config/commentary.yaml`.
 
 **Before switching to public, load only the books that are published.** The page filter is a second safeguard, not the first.
 
@@ -46,3 +46,9 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 ## Add a book
 
 Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`.
+
+## Add older commentary
+
+`config/commentary.yaml` lists the sources, their rights and the chapters they are loaded for. `pipeline/commentary.py` matches each note to its verses by the source's own headings or by the words it quotes, without AI. To add a chapter of John, add it to `chapters`, extend Origen's `verses` map by hand (he covers only parts of John), and read a sample of the result. The texts stay in `data/commentary/` and are never committed.
+
+Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.

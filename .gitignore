@@ -11,6 +11,7 @@ outputs/
 # Local config and secrets
 config/*.yaml
 !config/*.example.yaml
+!config/commentary.yaml
 .env
 *.key
 

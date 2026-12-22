@@ -63,6 +63,21 @@ models:
     num_ctx: 20480
     num_predict: 8192
     standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  # About 16 GB, so part of it may run on the CPU of a 16 GB card.
+  gemma4:26b-a4b-it-qat:
+    provider: ollama
+    think: false
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  gemma4:26b-a4b-it-qat+rules:
+    provider: ollama
+    model: gemma4:26b-a4b-it-qat
+    rules: true
+    think: false
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
   gpt-oss:20b:
     provider: ollama
     think: low

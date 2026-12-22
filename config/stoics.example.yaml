@@ -1,0 +1,70 @@
+# The Stoics in Greek and Latin, labelled like John: two Claude readers and a judge. Copy to config/stoics.yaml
+# (gitignored) and check the paths. Each book needs its own yes on cost before `panel` runs.
+#   python -m pipeline.local split    --config config/stoics.yaml --book enchiridion
+#   python -m pipeline.local estimate --config config/stoics.yaml          (free)
+#   python -m pipeline.local panel    --config config/stoics.yaml --book enchiridion --max-usd 6
+#   python -m pipeline.local publish  --config config/stoics.yaml --book enchiridion
+edition_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/perseus"
+out_dir: ./data/stoics
+vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
+publish_with: [config/john.yaml]              # the vault is rebuilt whole, so John's notes must be in the same build
+trial_file: ./data/john/panel/trial.json      # the method passed its trial on John
+dense: 1.5                                    # estimate only: how much more there is to label than in John
+
+books:
+  - id: enchiridion
+    short: Enchiridion
+    title: "the Enchiridion (Handbook) of Epictetus"
+    about: "Epictetus teaches a student; 'you' is the student."
+    credit: "Greek text: Schenkl 1916, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Epictetus
+    tradition: cla
+    lang: grc
+    edition: canonical-greekLit/data/tlg0557/tlg002/tlg0557.tlg002.perseus-grc2.xml
+    sha256: 05251ef9c9f1e44e3a4649d79acf07fd1ab2ad0a641ef2a1a713ba50771181cb
+    chapter_english:
+      file: canonical-greekLit/data/tlg0557/tlg002/tlg0557.tlg002.perseus-eng4.xml
+      credit: "Thomas Wentworth Higginson, 1890. Perseus Digital Library, CC BY-SA 4.0."
+  - id: meditations
+    short: Meditations
+    title: "the Meditations of Marcus Aurelius"
+    about: "Marcus writes to himself; 'you' is Marcus."
+    credit: "Greek text: Leopold 1908, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Marcus Aurelius
+    tradition: cla
+    lang: grc
+    edition: canonical-greekLit/data/tlg0562/tlg001/tlg0562.tlg001.perseus-grc2.xml
+    sha256: 2cbd5d0262b4904b71651d56ed84951e92821affacded48264ce79c8457fab96
+  - id: shortness
+    short: Shortness of Life
+    title: "Seneca, On the Shortness of Life"
+    about: "Seneca writes to Paulinus."
+    credit: "Latin text: Basore, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Seneca
+    tradition: cla
+    lang: lat
+    drop_levels: 1                            # the file counts the essay as one book; citations leave that out
+    edition: canonical-latinLit/data/stoa0255/stoa004/stoa0255.stoa004.perseus-lat2.xml
+    sha256: 11914fce1e8ae37ebccef967ee6287982e5366e3faf4949548a48a67ae88773f
+  - id: providence
+    short: On Providence
+    title: "Seneca, On Providence"
+    about: "Seneca writes to Lucilius."
+    credit: "Latin text: Basore, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Seneca
+    tradition: cla
+    lang: lat
+    drop_levels: 1
+    edition: canonical-latinLit/data/stoa0255/stoa012/stoa0255.stoa012.perseus-lat2.xml
+    sha256: 4056eff32bcd1af38d225bd2fddc256d402fce25d4f58e94717aeabf15af0e16
+  - id: happylife
+    short: On a Happy Life
+    title: "Seneca, On the Happy Life"
+    about: "Seneca writes to his brother Gallio."
+    credit: "Latin text: Basore, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Seneca
+    tradition: cla
+    lang: lat
+    drop_levels: 1
+    edition: canonical-latinLit/data/stoa0255/stoa014/stoa0255.stoa014.perseus-lat2.xml
+    sha256: 70c4195b96ac64108eb9959c16717b0f08a3a2c869a6cb2cea825df66bb76cdf

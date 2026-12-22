@@ -27,6 +27,10 @@ def safe(name: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]]', " ", name)).strip(" .")[:80] or "Unnamed"
 
 
+def note_name(book: dict, r: dict) -> str:
+    return f"{book['short']} {r['ref'].replace(':', '.')}"  # ':' is not allowed in file names
+
+
 def link(folder: str, name: str) -> str:
     return f"[[{folder}/{safe(name)}|{safe(name)}]]"
 
@@ -55,7 +59,7 @@ class Vault:
 
     # ---------- notes ----------
     def verse(self, book: dict, r: dict) -> None:
-        name = f"{book['short']} {r['chapter']}.{r['verse']}"  # ':' is not allowed in file names
+        name = note_name(book, r)
         ch = f"{book['short']} {r['chapter']}"
         props = {"ref": f"{book['short']} {r['ref']}", "book": link("Books", book["short"]),
                  "chapter": link(f"Books/{book['short']} chapters", ch), "chapter_no": r["chapter"],
@@ -80,11 +84,11 @@ class Vault:
                      "It is shown for reference and not analysed.")
         if r["flag"]:
             b.append(f"> [!warning] Note\n> {r['flag']}")
-        b.append("\n".join(f"- **{k.upper()}:** {r[k]}" for k in book["english"] if r.get(k)))
+        b.append("\n".join(f"- **{k.upper()}:** {r[k]}" for k in book.get("english", {}) if r.get(k)))
         if r["themes"] or r["topics"]:
             rows = [[link("Themes" if t in r["themes"] else "Topics", t["label"]), WORD.get(t["salience"], ""),
                      t["level"], t["span"]] for t in r["themes"] + r["topics"]]
-            b.append("## Themes and topics\n\n" + table(["Label", "Weight", "Confidence", "Greek words behind it"], rows))
+            b.append("## Themes and topics\n\n" + table(["Label", "Weight", "Confidence", "Words behind it"], rows))
         if r["norms"]:
             rows = [[n["modality"], {"general": "for everyone", "occasion": "this moment only"}.get(n.get("scope"), ""), n["action"],
                      n["addressee"], n["condition"], n["level"], n["span"]] for n in r["norms"]]
@@ -119,7 +123,7 @@ class Vault:
         self.files[f"Verses/{book['short']}/{name}.md"] = note(props, "\n\n".join(b))
 
     def vlink(self, book: dict, r: dict) -> str:
-        return f"[[Verses/{book['short']}/{book['short']} {r['chapter']}.{r['verse']}|{book['short']} {r['ref']}]]"
+        return f"[[Verses/{book['short']}/{note_name(book, r)}|{book['short']} {r['ref']}]]"
 
     def chapter(self, book: dict, c: int, rows: list[dict]) -> None:
         g = [r for r in rows if r["in_greek"]]
@@ -131,6 +135,8 @@ class Vault:
             body.append("## Most frequent themes\n\n" + table(["Theme", "Verses"], [[link("Themes", k), n] for k, n in th.most_common(8)]))
         if sp:
             body.append("## Who speaks\n\n" + table(["Speaker", "Verses"], [[link("People", k), n] for k, n in sp.most_common(8)]))
+        if rows[0].get("chapter_english"):
+            body.append(f"## In English\n\n{rows[0]['chapter_english']}\n\n*{book['chapter_english']['credit']}*")
         body.append("## Verses\n\n" + table(["Verse", "Speaker", "Main theme", "Confidence", "Review"], [
             [self.vlink(book, r), r["speaker"], r["themes"][0]["label"] if r["themes"] else "",
              r["confidence"] if r["agents"] else r["status"], "yes" if r["review"] else ""] for r in rows]))

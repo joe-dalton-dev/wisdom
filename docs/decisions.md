@@ -51,3 +51,10 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - Models are chosen on a **John reference set** (36 windows, about 180 verses, Claude Opus and Sonnet on the Greek alone, Opus settles disputes, budget about $2). Each candidate is tried on Greek alone and on Greek with the ASV as an aid. Choice on the dev part, reported on the test part.
 - **Confidence comes from evidence**, not from the model's own number: a second model of another family labels the same verses blind. Same label = high, neighbouring label = medium, nothing close = low. The dashboard shows how often each level matches the reference set.
 - Results stay private on the PC: `results.sqlite` and a separate Obsidian vault, both rebuilt from the output files.
+
+## 2026-12-22 · The Stoics, in Greek and Latin (prepared, no labels yet)
+
+- Same method, cards and codebook as John. Texts come from the local Perseus files, pinned by hash (`config/stoics.example.yaml`).
+- **The unit is a passage**: Perseus sections, cut at sentence ends where they run past about 35 words and lettered (1.3a, 1.3b), so every quote keeps its scholarly reference.
+- The speaker is set in the config. No published data lists the people named in these texts, so "people" stays empty.
+- `estimate` works from John's real bill. The books rest on John's trial, so there is no second trial; the Enchiridion, the smallest, is meant to go first and show whether the themes fit Stoic ideas.

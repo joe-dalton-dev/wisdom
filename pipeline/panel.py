@@ -28,6 +28,7 @@ from .verify import verify
 
 READERS = [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "medium")]
 STEPS = {"R2": "J2", "R3": "J3", "R5": "J5"}  # reader card -> judge card
+SYSTEM_TOKENS = {"R2": 14300, "R3": 6600, "R5": 2200}  # length of the cached instructions, from the John ledger
 CENTRAL = 2  # salience from which a label counts as a finding; 1 = in passing
 
 
@@ -183,6 +184,28 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     out = {b: {"rescued": rescue(cfg, b), **decide(cfg, b)} for b in books}
     print(f"\nSpent on the panel so far: ${r.spent():.2f}")
     return out
+
+
+def estimate(cfg: dict, book: str) -> dict:
+    """Cost of a whole book from what John really cost, not from the runner's cautious rule. Sends nothing.
+
+    John, 184 windows and 866 verses, by the ledger: input grew with the text (about one token per Greek character
+    in the window), output with the number of verses. Passages of teaching carry more labels than narrative verses,
+    so `dense` raises the output and the judge's share."""
+    dense = cfg.get("dense", 1.5)
+    wins, r = windows(cfg, book, False), Runner({**cfg, "out_dir": str(panel_dir(cfg)), "ledger": ":memory:"})
+    n = sum(len(w["targets"]) for w in wins)
+    out_per = {("R2", 0): 115, ("R2", 1): 250, ("R3", 0): 54, ("R3", 1): 94, ("R5", 0): 56, ("R5", 1): 130}  # tokens per verse
+    readers = 0.0
+    for card in STEPS:
+        for k, (model, effort) in enumerate(READERS):
+            ag, p = r.agent(card, model, effort), r.prices[model]["batch"]
+            for w in wins:
+                user = sum(len(t["text"]) + 25 for part in ("targets", "context_before", "context_after") for t in w[part]) + 250
+                readers += (user * p["input"] + SYSTEM_TOKENS[card] * (0.99 * p["cache_read"] + 0.01 * p["cache_write"])
+                            + out_per[card, k] * dense * len(w["targets"]) * p["output"]) / 1e6
+    judge = 3.93 / 866 * n * dense  # Fable's bill for John, per verse
+    return {"passages": n, "readers": readers, "judge": judge, "total": readers + judge}
 
 
 # ---------- final labels ----------

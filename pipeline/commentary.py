@@ -181,7 +181,7 @@ def read_augustine(src, folder, chapter, known):
 
 
 def read_cyril(src, folder, chapter, known):
-    lemma = re.compile(r"^(\d+(?:, ?\d+)*)\s+(?:\d\s+)?(?=<i>|[A-Z])")
+    lemma = re.compile(r"^(\d+(?:, ?\d+)*)\s+(?=<i>|[A-Z])")
     found, body, title, ch_of, t0 = None, [], "", 0, ""
     books = sorted((folder / src["english"]).glob("Book *.html"), key=lambda p: int(re.search(r"\d+", p.stem)[0]))
     ch, last = 1, 0
@@ -191,7 +191,7 @@ def read_cyril(src, folder, chapter, known):
         raw = re.split(r"\[Introduction\]</b>", raw, maxsplit=1)[-1]
         part = 0
         for x in re.split(r"(?:<br>\s*){2,}|(?=<h2>)|(?<=</h2>)", raw):
-            x = re.sub(r"<(su[bp])>.*?</\1>", "", x, flags=re.S).replace("&nbsp;", " ").strip()
+            x = re.sub(r"<(su[bp])>.*?</\1>", "", x, flags=re.S | re.I).replace("&nbsp;", " ").strip()
             if not x or re.match(r"<b>.*</b>$", x, re.S):
                 continue
             new = None

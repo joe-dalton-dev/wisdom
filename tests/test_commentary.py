@@ -33,6 +33,12 @@ class CommentaryTest(unittest.TestCase):
         self.assertIsNone(find("Hom. xviii. 3", "T"))
         self.assertIsNone(find("Hom. xviii. 3", "C", "entirely different vocabulary throughout"))
 
+    def test_footnote_numbers_do_not_hide_a_verse(self):
+        d = pathlib.Path(tempfile.mkdtemp())
+        (d / "Book 1.html").write_text("[Introduction]</b>3 <i>All things were made.</i><br><br>Text.<br><br>4 <SUP>4</SUP> <i>In it was Life.</i><br><br>More.", encoding="utf-8")
+        got = [(n["verses"], n["text"]) for n in c.read_cyril({"english": "."}, d, 1, {})]
+        self.assertEqual(got, [([3], "All things were made.\nText."), ([4], "In it was Life.\nMore.")])
+
 
 if __name__ == "__main__":
     unittest.main()

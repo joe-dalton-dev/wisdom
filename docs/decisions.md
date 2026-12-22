@@ -41,3 +41,13 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - Scope: 300 windows (50 per pilot book, about 1,400 sentences), agents S2 (themes, topics) and S3 (norms) only. Estimated $10-12, inside the $20 Phase 2 limit.
 - The maintainer sanity-checks 50 random gold items for obvious errors. Tradition experts review samples later (stage 2).
 - Known limit: this measures agreement with the strongest available models, not scholarly truth, and all three are Claude models. A local model from another family (Gemma or gpt-oss) will re-label a sample to check for shared blind spots. For Leviticus, the traditional list of commandments (Maimonides' 613, mapped to verses) will be used as an independent check on S3.
+
+## 2026-12-22 · Gospel of John, in Greek, on local models (maintainer)
+
+- The Bible comes next, starting with John. Labelling runs on the maintainer's own PC through Ollama. This replaces "Haiku for level 1" for this book; Claude is used only for a reference set.
+- The text analysed is the **original Greek**: the SBL Greek New Testament (CC BY 4.0), pinned by commit and hash. ASV, KJV and WEB sit beside each verse, read from `corpus-html-txt` because `corpus-clean` lost words in the KJV. MorphGNT (CC BY-SA 3.0) supplies lemmas and grammar.
+- **One verse is one unit.** The six pilot books split verses into sentences; whole verses keep each quote citable and let translations line up.
+- 13 verses are not in this Greek text (5:4 and 7:53-8:11). They appear in the vault with a note and are not analysed.
+- Models are chosen on a **John reference set** (about 50 windows, Claude Opus and Sonnet on the Greek alone, Opus settles disputes, budget about $2). Each candidate is tried on Greek alone and on Greek with the ASV as an aid. Choice on the dev part, reported on the test part.
+- **Confidence comes from evidence**, not from the model's own number: a second model of another family labels the same verses blind. Same label = high, neighbouring label = medium, nothing close = low. The dashboard shows how often each level matches the reference set.
+- Results stay private on the PC: `results.sqlite` and a separate Obsidian vault, both rebuilt from the output files.

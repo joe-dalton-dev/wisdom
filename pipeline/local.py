@@ -1,0 +1,178 @@
+"""Analyse a New Testament book in Greek with local models: python -m pipeline.local <command>
+
+  doctor     check Ollama and each model: installed, fits the card, honours the format, reads the full prompt
+  split      download the Greek text, cut it into verses, line up the English translations
+  reference  Claude labels about 50 windows as the reference set (costs money; asks first; see --max-usd)
+  compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
+  run        label the book with the chosen model (--second: with the second-opinion model)
+  status     how far each model has got
+  publish    write results.sqlite and the Obsidian vault
+
+Settings are in config/john.yaml. Every command can be stopped with Ctrl+C and run again.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+from . import export, gold, greek, merge, vault
+from .__main__ import load_cfg, send
+from .assemble import AGENTS, Codebook, variant_tag
+from .ollama import doctor
+from .runner import Runner, book_ids
+
+LANES = {"": "Greek only", "en": "Greek + English"}
+HAIKU = "claude-haiku-5-5"
+
+
+def _one(path: pathlib.Path) -> dict:
+    if not path.exists():
+        sys.exit("Run `python -m pipeline.local split` first.")
+    with path.open(encoding="utf-8") as f:
+        return json.loads(f.readline())
+
+
+def reference(cfg, books, a):
+    g = gold.gold_dir(cfg)
+    if not (g / "selection.json").exists():
+        print("Selected:", gold.select(cfg, per_book=a.windows))
+    if not gold.split_file(cfg).exists():
+        print("Dev/test split:", gold.make_split(cfg))
+    r = Runner(gold.gold_cfg(cfg))
+    a.mode, a.wait, a.command = "batch", True, "reference"
+    wf = gold.windows_for(cfg)
+    if r.ledger.open_batches():
+        print(r.collect(wait=True, windows_for=wf))
+    print("\nStep 1 of 2: Opus and Sonnet label the same windows.")
+    jobs = [j for m, e in gold.REF_MODELS for j in r.plan(gold.GOLD_AGENTS, books, None, model=m, effort=e)]
+    if jobs:
+        send(r, jobs, a, wf)
+    print("Agreement:", gold.disputes(cfg))
+    print("\nStep 2 of 2: Opus settles the disagreements.")
+    items = [(adj, b, w) for adj in gold.DISPUTE_FILES for b in books for w in wf(adj, b).values()]
+    jobs = r.plan_windows(items)
+    if jobs:
+        send(r, jobs, a, wf)
+    print("Reference set:", gold.finalize(cfg))
+    print(f"Claude spend for this book so far: ${r.spent():.2f}")
+
+
+def compare(cfg, books, a):
+    r = Runner(gold.gold_cfg(cfg))
+    cands = [(m, lane) for m in (a.model or cfg["candidates"]) for lane in LANES]
+    if a.haiku:
+        cands = [(HAIKU, "")]
+    rows = []
+    for model, lane in cands:
+        # Haiku is the cards' own model, so its lane has no model tag.
+        jobs = r.plan(gold.GOLD_AGENTS, books, a.limit, model=model, lane=lane)
+        if jobs:
+            print(f"\n{model}, {LANES[lane]}: {len(jobs)} windows")
+            res = r.run_sync(jobs, a.max_usd, workers=1 if r.is_local(model) else 4)
+            print("  ", res["counts"])
+            if res["stopped_by_cap"]:
+                sys.exit("Stopped early. Run the same command again to continue.")
+    for model in [HAIKU, *cfg["candidates"]]:
+        for lane in LANES:
+            tag = variant_tag("" if model == HAIKU else model, lane)
+            if not all((gold.gold_dir(cfg) / b / (f"out_S2@{tag}.jsonl" if tag else "out_S2.jsonl")).exists() for b in books):
+                continue
+            row = {"model": model, "text": lane, "shown": LANES[lane]}
+            for split in ("dev", "test"):
+                kw = dict(against=tag) if tag else dict(source="gold")
+                s2 = gold.score(cfg, "S2", split=split, count_missing=True, **kw)
+                s3 = gold.score(cfg, "S3", split=split, count_missing=True, **kw)
+                row |= {f"{split}_themes": s2["themes"]["f1"], f"{split}_topics": s2["topics"]["f1"],
+                        f"{split}_rules": s3["norm_modalities"]["f1"], f"{split}_missing": s2["unlabelled"] + s3["unlabelled"]}
+            rows.append(row)
+    rows.sort(key=lambda x: -(x["dev_themes"] + x["dev_rules"]))
+    print(f"\n{'model':<18} {'text':<16} {'themes':>13} {'topics':>13} {'rules':>13} {'gaps':>7}   (dev / test, 1.0 = perfect)")
+    for x in rows:
+        print(f"{x['model']:<18} {x['shown']:<16} " + " ".join(f"{x['dev_' + k]:>5.2f} / {x['test_' + k]:.2f}" for k in ("themes", "topics", "rules"))
+              + f" {x['dev_missing']:>3}/{x['test_missing']}")
+    (gold.gold_dir(cfg) / "compare.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    local = [x for x in rows if x["model"] != HAIKU]
+    if local:
+        second = next((x for x in local if x["model"] != local[0]["model"]), None)
+        print(f"\nBest on dev: {local[0]['model']} ({local[0]['shown']})"
+              + (f". Second opinion: {second['model']} ({second['shown']})." if second else ".")
+              + "\nPut them under primary and second in config/john.yaml.")
+
+
+def publish(cfg, books):
+    cb = Codebook()
+    domains = {d["id"]: d["label"] for d in cb.themes["domains"]}
+    pairs, meas = [], {}
+    for b in cfg["books"]:
+        if b["id"] not in books:
+            continue
+        rows = merge.merge(cfg, b)
+        pairs.append((b, rows))
+        for kind, lv in merge.measured(cfg, b, rows).items():
+            for k, (x, n) in lv.items():
+                p = meas.setdefault(kind, {}).get(k, (0, 0))
+                meas[kind][k] = (p[0] + x, p[1] + n)
+    db = pathlib.Path(cfg["out_dir"]) / "results.sqlite"
+    print(f"{db}:", export.build(db, {b["id"]: rows for b, rows in pairs}, domains))
+    root = pathlib.Path(cfg["vault_dir"])
+    print(f"{root}:", vault.write(root, vault.Vault(cfg, cb, pairs, meas).build()))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "run", "status", "publish"])
+    ap.add_argument("--config", default="config/john.yaml")
+    ap.add_argument("--book", action="append")
+    ap.add_argument("--chapter", type=int, help="run: only this chapter")
+    ap.add_argument("--agent", action="append", choices=list(AGENTS))
+    ap.add_argument("--model", action="append", help="doctor, compare: only these models")
+    ap.add_argument("--second", action="store_true", help="run: use the second-opinion model")
+    ap.add_argument("--haiku", action="store_true", help="compare: also score Claude Haiku (costs a few cents)")
+    ap.add_argument("--limit", type=int, help="only the first N windows")
+    ap.add_argument("--windows", type=int, default=50, help="reference: how many windows")
+    ap.add_argument("--max-usd", type=float, default=2.0, help="hard stop for all Claude spend on this book")
+    ap.add_argument("--yes", action="store_true", help="skip the confirmation before spending")
+    a = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Greek and dashes on a Windows console
+    cfg = load_cfg(a.config)
+    cfg.setdefault("spend_ledgers", [str(gold.gold_dir(cfg) / "ledger.sqlite")])
+    books = book_ids(cfg, a.book)
+    out = pathlib.Path(cfg["out_dir"])
+
+    if a.command == "split":
+        for m in greek.run_split(cfg, books):
+            print(json.dumps(m, indent=1, ensure_ascii=False))
+    elif a.command == "doctor":
+        r = Runner(cfg)
+        window = _one(out / books[0] / "windows_sentence_en.jsonl")
+        for row in doctor(r.local, a.model or cfg["candidates"], r.agent("S2"), window, r.prices):
+            print(json.dumps(row, ensure_ascii=False))
+    elif a.command == "reference":
+        reference(cfg, books, a)
+    elif a.command == "compare":
+        compare(cfg, books, a)
+    elif a.command == "run":
+        pick = cfg.get("second" if a.second else "primary") or {}
+        if not pick.get("model"):
+            sys.exit("No model chosen yet. Run compare, then fill in primary and second in the config.")
+        agents = a.agent or (["S1", "S2", "S3"] if a.second else list(AGENTS))
+        r = Runner(cfg)
+        jobs = r.plan(agents, books, a.limit, model=pick["model"], lane=pick.get("text") or "")
+        if a.chapter:
+            jobs = [j for j in jobs if j["window"]["chapter"] == a.chapter]
+        print(f"{pick['model']}: {len(jobs)} windows to do")
+        print(r.run_sync(jobs, a.max_usd, workers=1))
+    elif a.command == "status":
+        r = Runner(cfg)
+        for x in r.ledger.db.execute("SELECT book, model, agent, status, COUNT(*) n FROM jobs GROUP BY 1,2,3,4 ORDER BY 1,2,3,4"):
+            print(f"{x['book']:<12} {x['model']:<18} {x['agent']} {x['status']:<10} {x['n']:>5}")
+        print(f"Claude spend for this book: ${r.spent():.2f}")
+    elif a.command == "publish":
+        publish(cfg, books)
+
+
+if __name__ == "__main__":
+    main()

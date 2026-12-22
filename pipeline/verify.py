@@ -7,17 +7,21 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 
 MAX_LABELS = 3
 
 
-_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "—": "-", "–": "-"})
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "—": "-", "–": "-",
+                         "\u02bc": "'", "\u1fbd": "'"})  # the last two are Greek elision marks
 
 
 def _norm(s: str) -> str:
-    """Lower case, no punctuation, single spaces. Also drops the '|' caesura marks of the Edda
+    """Lower case, no accents, no punctuation, single spaces. Also drops the '|' caesura marks of the Edda
     translation, which the model leaves out of spans (171 of 250 Edda span rejections in the pilot)."""
-    s = s.translate(_QUOTES).replace("|", " ").lower()
+    s = s.translate(_QUOTES).replace("|", " ").casefold()
+    # Accents and breathings are ignored: small models often drop them when they copy Greek.
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c))
     s = re.sub(r"[^\w' ]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 

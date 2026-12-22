@@ -29,6 +29,10 @@ SPLIT_FILE = pathlib.Path(__file__).resolve().parent.parent / "project" / "gold_
 TEST_SHARE = 1 / 3
 
 
+def split_file(cfg: dict) -> pathlib.Path:
+    return pathlib.Path(cfg["gold_split_file"]) if cfg.get("gold_split_file") else SPLIT_FILE
+
+
 def _jsonl(path: pathlib.Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
@@ -67,6 +71,9 @@ def select(cfg: dict, per_book: int = 50) -> dict:
         start = random.Random(f"{SEED}-{b}").random() * step
         picked = sorted({int(start + i * step) for i in range(min(per_book, len(wins)))})
         _write(g / b / "windows_sentence.jsonl", [wins[i] for i in picked])
+        for lane in src.glob("windows_sentence_*.jsonl"):  # the same windows in other renderings
+            rows = _jsonl(lane)
+            _write(g / b / lane.name, [rows[i] for i in picked])
         (g / b / "sentences.jsonl").write_text((src / "sentences.jsonl").read_text(encoding="utf-8"), encoding="utf-8")
         out[b] = {"windows": len(picked), "sentences": sum(len(wins[i]["targets"]) for i in picked)}
     (g / "selection.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
@@ -78,8 +85,9 @@ def make_split(cfg: dict, force: bool = False) -> dict:
     """Deterministic split by hashed window id: a third of each book's gold windows go to test.
 
     Dev windows may be read and quoted in cards; test windows are only ever scored."""
-    if SPLIT_FILE.exists() and not force:
-        raise SystemExit(f"{SPLIT_FILE} already exists; the split is frozen. Use --force only to rebuild it on purpose.")
+    path = split_file(cfg)
+    if path.exists() and not force:
+        raise SystemExit(f"{path} already exists; the split is frozen. Use --force only to rebuild it on purpose.")
     g, out = gold_dir(cfg), {"seed": SEED, "test_share": round(TEST_SHARE, 3), "books": {}}
     for book in cfg["books"]:
         b = book["id"]
@@ -88,8 +96,8 @@ def make_split(cfg: dict, force: bool = False) -> dict:
         n_test = round(len(ids) * TEST_SHARE)
         test = set(ranked[:n_test])
         out["books"][b] = {"dev": [i for i in ids if i not in test], "test": [i for i in ids if i in test]}
-    SPLIT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SPLIT_FILE.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1), encoding="utf-8")
     return {b: {k: len(v) for k, v in d.items()} for b, d in out["books"].items()}
 
 
@@ -97,15 +105,15 @@ def split_units(cfg: dict, book: str, split: str) -> set | None:
     """Sentence ids in one split of a book's gold windows; None means no filter."""
     if not split:
         return None
-    if not SPLIT_FILE.exists():
+    if not split_file(cfg).exists():
         raise SystemExit("No gold split yet; run `python -m pipeline gold-split` first.")
-    keep = set(json.loads(SPLIT_FILE.read_text(encoding="utf-8"))["books"][book][split])
+    keep = set(json.loads(split_file(cfg).read_text(encoding="utf-8"))["books"][book][split])
     return {t["id"] for w in _jsonl(gold_dir(cfg) / book / "windows_sentence.jsonl") if w["id"] in keep
             for t in w["targets"]}
 
 
 def test_windows(cfg: dict, book: str, split: str = "test") -> list[dict]:
-    keep = set(json.loads(SPLIT_FILE.read_text(encoding="utf-8"))["books"][book][split])
+    keep = set(json.loads(split_file(cfg).read_text(encoding="utf-8"))["books"][book][split])
     return [w for w in _jsonl(gold_dir(cfg) / book / "windows_sentence.jsonl") if w["id"] in keep]
 
 
@@ -172,7 +180,8 @@ def disputes(cfg: dict) -> dict:
                     cands.append({"unit_id": uid, "text": f"Annotator 1: {pair[0]}\nAnnotator 2: {pair[1]}"})
                 dispute_windows.append({"id": f"{w['id']}.{adj}", "book": b, "chapter": w["chapter"], "kind": adj,
                                         "targets": [texts[i] for i in disputed], "context_before": before,
-                                        "context_after": after, "candidates": cands})
+                                        "context_after": after, "candidates": cands,
+                                        **({"note": w["note"]} if w.get("note") else {})})
             _write(d / f"agreed_{agent}.jsonl", agreed)
             _write(d / DISPUTE_FILES[adj], dispute_windows)
         summary[b] = dict(stats)
@@ -228,7 +237,7 @@ def sample(cfg: dict, n: int = 50) -> str:
     items = []
     for book in cfg["books"]:
         b = book["id"]
-        sents = {s["id"]: s["text"] for s in _jsonl(g / b / "sentences.jsonl")}
+        sents = {s["id"]: s["text"] + (f" | {s['asv']}" if s.get("asv") else "") for s in _jsonl(g / b / "sentences.jsonl")}
         s3 = _latest(g / b / "gold_S3.jsonl")
         for r in _jsonl(g / b / "gold_S2.jsonl"):
             items.append((b, r, s3.get(r["unit_id"], {}), sents.get(r["unit_id"], "")))
@@ -256,12 +265,14 @@ def _prf(tp, fp, fn):
             "tp": tp, "fp": fp, "fn": fn}
 
 
-def score(cfg: dict, agent: str, against: str = "", split: str = "", source: str = "pilot") -> dict:
+def score(cfg: dict, agent: str, against: str = "", split: str = "", source: str = "pilot",
+          count_missing: bool = False) -> dict:
     """Score labels on the gold sentences.
 
     against: a reference model's gold outputs (out_{agent}@{model}.jsonl in the gold folder).
     source='pilot': Haiku's outputs from the pilot run; source='gold': Haiku outputs written in the gold
-    folder by gold-haiku (the current cards). split: '', 'dev' or 'test'."""
+    folder by gold-haiku (the current cards). split: '', 'dev' or 'test'.
+    count_missing: an unlabelled unit counts as labelled with nothing, so gaps lower the score."""
     g, main = gold_dir(cfg), pathlib.Path(cfg["out_dir"])
     cb = Codebook()
     labels = {t["id"]: t["label"] for t in cb.themes["themes"]} | {t["id"]: t["label"] for t in cb.topics["topics"]}
@@ -284,7 +295,9 @@ def score(cfg: dict, agent: str, against: str = "", split: str = "", source: str
             pr = pred.get(uid)
             if pr is None:
                 bc["unlabelled"] += 1
-                continue
+                if not count_missing:
+                    continue
+                pr = {}
             bc["sentences"] += 1
             if agent == "S2":
                 for kind in ("themes", "topics"):

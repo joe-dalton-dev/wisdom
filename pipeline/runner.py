@@ -14,6 +14,7 @@ import yaml
 
 from .assemble import ROOT, Agent, Codebook, sha256
 from .ledger import Ledger
+from .ollama import OllamaClient, OllamaUnreachable
 from .verify import verify
 
 # Rough output tokens per target unit, used only for estimates before a run.
@@ -48,7 +49,7 @@ def custom_id(agent_short: str, job_key: str) -> str:
 
 
 class Runner:
-    def __init__(self, cfg: dict, client=None):
+    def __init__(self, cfg: dict, client=None, local_client=None):
         self.cfg = cfg
         self.out = pathlib.Path(cfg["out_dir"])
         self.out.mkdir(parents=True, exist_ok=True)
@@ -59,6 +60,7 @@ class Runner:
         self.enums = self.codebook.enums()
         self.prices = load_prices()
         self._client = client
+        self._local = local_client
         self._agents: dict[str, Agent] = {}
 
     @property
@@ -68,43 +70,56 @@ class Runner:
             self._client = anthropic.Anthropic(max_retries=4)
         return self._client
 
-    def agent(self, short: str, model: str | None = None, effort: str | None = None) -> Agent:
-        key = (short, model or "", effort or "")
+    @property
+    def local(self) -> OllamaClient:
+        if self._local is None:
+            self._local = OllamaClient(self.cfg.get("ollama_url"))
+        return self._local
+
+    def is_local(self, model: str) -> bool:
+        if model not in self.prices:
+            raise SystemExit(f"{model} is not in agents/models.lock. Add it there first.")
+        return self.prices[model]["provider"] == "ollama"
+
+    def agent(self, short: str, model: str | None = None, effort: str | None = None, lane: str = "") -> Agent:
+        key = (short, model or "", effort or "", lane)
         if key not in self._agents:
-            self._agents[key] = Agent(short, self.codebook, model=model, effort=effort)
+            self._agents[key] = Agent(short, self.codebook, model=model, effort=effort, lane=lane)
         return self._agents[key]
 
     def ag(self, job: dict) -> Agent:
-        return self.agent(job["agent"], job.get("model"), job.get("effort"))
+        return self.agent(job["agent"], job.get("model"), job.get("effort"), job.get("lane", ""))
 
     def spent(self) -> float:
         return self.ledger.spent() + sum(lg.spent() for lg in self.spend_ledgers)
 
     # ---------- planning ----------
     def windows(self, book: str, agent: Agent, limit: int | None = None) -> list[dict]:
-        path = self.out / book / agent.card["windows"]
+        path = self.out / book / agent.windows_file
         if not path.exists():
             raise SystemExit(f"{path} not found. Run `python -m pipeline split` first.")
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         return rows[:limit] if limit else rows
 
     def plan(self, agents: list[str], books: list[str], limit: int | None,
-             model: str | None = None, effort: str | None = None) -> list[dict]:
+             model: str | None = None, effort: str | None = None, lane: str = "") -> list[dict]:
         items = []
         for a in agents:
-            ag = self.agent(a, model, effort)
+            ag = self.agent(a, model, effort, lane)
             items += [(a, b, w) for b in books for w in self.windows(b, ag, limit)]
-        return self.plan_windows(items, model, effort)
+        return self.plan_windows(items, model, effort, lane)
 
-    def plan_windows(self, items: list[tuple], model: str | None = None, effort: str | None = None) -> list[dict]:
+    def plan_windows(self, items: list[tuple], model: str | None = None, effort: str | None = None,
+                     lane: str = "") -> list[dict]:
         """items: (agent_short, book, window). Registers jobs in the ledger, returns the runnable ones."""
         jobs = []
         for a, b, w in items:
-            ag = self.agent(a, model, effort)
+            ag = self.agent(a, model, effort, lane)
             key = ag.job_key(w)
             self.ledger.ensure(key, custom_id(a, key), a, ag.version_tag, b, w["id"], ag.prompt_hash(w), ag.model)
             if self.ledger.runnable(key):
-                jobs.append({"key": key, "agent": a, "book": b, "window": w, "model": model, "effort": effort})
+                jobs.append({"key": key, "agent": a, "book": b, "window": w, "model": model, "effort": effort,
+                             "lane": lane})
         self.ledger.commit()
         return jobs
 
@@ -146,7 +161,7 @@ class Runner:
                 "codebook": self.codebook.version, "model": getattr(message, "model", ag.model),
                 "message_id": getattr(message, "id", None), "batch_id": batch_id,
                 "prompt_hash": ag.prompt_hash(job["window"]), "window_id": job["window"]["id"],
-                "mode": mode, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                "digest": getattr(message, "digest", None), "mode": mode, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         suffix = f"@{ag.variant}" if ag.variant else ""
         self._write(job["book"], f"out_{job['agent']}{suffix}.jsonl", [{**r, "_prov": prov} for r in res["accepted"]])
         rej = [{**r, "_prov": prov} for r in res["rejected"]]
@@ -162,11 +177,13 @@ class Runner:
     # ---------- sync mode ----------
     def run_sync(self, jobs: list[dict], max_usd: float, workers: int = 4) -> dict:
         counts: dict[str, int] = {}
-        stopped = False
+        stopped, t0 = False, time.time()
 
         def call(job):
             ag = self.ag(job)
             try:
+                if self.is_local(ag.model):
+                    return job, self.local.label(ag, job["window"], self.prices[ag.model], job["attempt"]), None
                 return job, self.client.messages.create(**ag.request(job["window"])), None
             except Exception as e:  # noqa: BLE001 - API errors are recorded and the run continues
                 return job, None, e
@@ -176,11 +193,12 @@ class Runner:
             futures = set()
             while pending or futures:
                 while pending and len(futures) < workers:
-                    if self.spent() >= max_usd:
+                    if not self.is_local(self.ag(pending[0]).model) and self.spent() >= max_usd:
                         stopped = True
                         pending = []
                         break
                     job = pending.pop(0)
+                    job["attempt"] = self.ledger.get(job["key"])["attempts"]
                     self.ledger.mark_submitted(job["key"], None, "sync")
                     futures.add(pool.submit(call, job))
                 if not futures:
@@ -188,6 +206,13 @@ class Runner:
                 done, futures = cf.wait(futures, return_when=cf.FIRST_COMPLETED)
                 for f in done:
                     job, msg, err = f.result()
+                    if isinstance(err, OllamaUnreachable):
+                        self.ledger.release(job["key"])
+                        self.ledger.commit()
+                        if pending or not stopped:
+                            print(f"  {err} Nothing is lost; run the same command again later.")
+                        pending, stopped = [], True
+                        continue
                     if err is not None:
                         st = "failed"
                         self.ledger.record(job["key"], "failed", {}, 0, 0, 0, len(job["window"]["targets"]),
@@ -197,6 +222,10 @@ class Runner:
                         st = self.process(job, msg, "sync")
                     counts[st] = counts.get(st, 0) + 1
                     self.ledger.commit()
+                    n = sum(counts.values())
+                    if n % 25 == 0:
+                        rate = (time.time() - t0) / n
+                        print(f"  {n}/{len(jobs)} windows, about {rate * (len(jobs) - n) / 60:.0f} min left", flush=True)
         return {"counts": counts, "stopped_by_cap": stopped}
 
     # ---------- batch mode ----------
@@ -207,6 +236,8 @@ class Runner:
             groups.setdefault((j["agent"], j.get("model") or "", j.get("effort") or ""), []).append(j)
         for (a, model, effort), js in groups.items():
             ag = self.agent(a, model or None, effort or None)
+            if self.is_local(ag.model) or any(j.get("lane") for j in js):
+                raise SystemExit("Batch mode is for Claude on the plain windows only. Use sync mode.")
             for i in range(0, len(js), BATCH_CHUNK):
                 chunk = js[i:i + BATCH_CHUNK]
                 reqs = [{"custom_id": custom_id(a, j["key"]), "params": ag.request(j["window"])} for j in chunk]

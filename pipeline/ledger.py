@@ -50,12 +50,18 @@ class Ledger:
 
     def runnable(self, job_key) -> bool:
         row = self.get(job_key)
-        return row is not None and row["status"] in ("pending", "partial", "failed") \
+        # A sync job still marked submitted belongs to a run that was stopped; its reply is gone.
+        return row is not None and (row["status"] in ("pending", "partial", "failed")
+                                    or (row["status"] == "submitted" and row["mode"] == "sync")) \
             and row["attempts"] < MAX_ATTEMPTS
 
     def mark_submitted(self, job_key, batch_id, mode):
         self.db.execute("UPDATE jobs SET status='submitted', batch_id=?, mode=?, attempts=attempts+1, updated=?"
                         " WHERE job_key=?", (batch_id, mode, time.time(), job_key))
+
+    def release(self, job_key):
+        """Put a job back unused, e.g. when the local model server is not running."""
+        self.db.execute("UPDATE jobs SET status='pending', attempts=MAX(attempts-1,0) WHERE job_key=?", (job_key,))
 
     def record(self, job_key, status, usage: dict, cost, accepted, rejected, missing, error=None):
         self.db.execute(

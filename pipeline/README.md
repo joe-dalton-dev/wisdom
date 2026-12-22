@@ -81,3 +81,30 @@ Uses a fake Claude client; needs no API key or corpus.
 ## Not built yet
 
 T1/T2 (embeddings, triage), V2 judge, Gemma 4 for the bake-off, levels 2–4.
+
+# Local models: the Gospel of John in Greek
+
+`python -m pipeline.local` labels New Testament books in Greek with models served by Ollama. It reuses the agent cards, codebook, verifier and ledger above.
+
+| Module | Does |
+| --- | --- |
+| `greek.py` | Downloads the pinned Greek text, cuts it into verses, lines up ASV, KJV and WEB, adds lemmas |
+| `ollama.py` | Talks to Ollama. Sets the context size, refuses to cut long prompts, tightens the output schema per window |
+| `merge.py` | Joins all labels per verse and works out confidence from the second model |
+| `export.py`, `vault.py` | Write `results.sqlite` and the Obsidian vault |
+
+```
+copy config\john.example.yaml config\john.yaml      # PowerShell: Copy-Item
+python -m pipeline.local split
+python -m pipeline.local doctor                      # each model: installed, on the GPU, format kept, full prompt read
+python -m pipeline.local reference                   # Claude reference set; asks before spending; $2 cap
+python -m pipeline.local compare                     # scores every model, Greek alone and Greek + English
+# put the winner and runner-up into config\john.yaml
+python -m pipeline.local run --chapter 3
+python -m pipeline.local run --second --chapter 3
+python -m pipeline.local publish                     # results.sqlite and the vault
+```
+
+Every command can be stopped with Ctrl+C and run again; finished work is kept. The vault script only touches files it wrote itself.
+
+Tests: `python -m unittest tests.test_local` (stand-in Ollama server; no GPU, API key or corpus needed).

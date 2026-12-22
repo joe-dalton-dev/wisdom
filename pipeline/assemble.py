@@ -9,6 +9,7 @@ import copy
 import hashlib
 import json
 import pathlib
+import re
 
 import yaml
 
@@ -82,9 +83,14 @@ def _fill(node, enums: dict):
     return node
 
 
+def variant_tag(model: str, lane: str = "") -> str:
+    """File-name-safe tag. Ollama names hold ':' (gemma4:12b), which Windows does not allow in file names."""
+    return "@".join(x for x in (re.sub(r"[^A-Za-z0-9._-]+", "-", model or ""), lane) if x)
+
+
 class Agent:
     def __init__(self, short: str, codebook: Codebook | None = None, root: pathlib.Path = ROOT,
-                 model: str | None = None, effort: str | None = None):
+                 model: str | None = None, effort: str | None = None, lane: str = ""):
         self.short = short
         self.card = yaml.safe_load((root / "agents" / f"{ALL_CARDS[short]}.yaml").read_text(encoding="utf-8"))
         self.default_model = self.card["model"]
@@ -92,6 +98,8 @@ class Agent:
             self.card["model"] = model
         if effort:
             self.card["effort"] = effort
+        # A lane is another rendering of the same sentence windows ("en" = with an English line as an aid).
+        self.lane = lane if self.card["unit"] == "sentence" else ""
         self.codebook = codebook or Codebook(root)
         base = (root / "agents/_base.md").read_text(encoding="utf-8")
         self.base_text = base.split("-->", 1)[-1].strip()
@@ -109,6 +117,11 @@ class Agent:
         return self.card["model"]
 
     @property
+    def windows_file(self) -> str:
+        name = self.card["windows"]
+        return name.replace(".jsonl", f"_{self.lane}.jsonl") if self.lane else name
+
+    @property
     def version_tag(self) -> str:
         tag = f"{self.card['id']}@{self.card['version']}"
         return tag if self.model == self.default_model else f"{tag}+{self.model}"
@@ -116,7 +129,7 @@ class Agent:
     @property
     def variant(self) -> str:
         """'' for the card's own model; the model ID when overridden (used in file names)."""
-        return "" if self.model == self.default_model else self.model
+        return variant_tag("" if self.model == self.default_model else self.model, self.lane)
 
     def _system_prompt(self) -> str:
         parts = [self.base_text, f"## Your role: {self.card['id']} (card {self.card['version']})",
@@ -129,9 +142,12 @@ class Agent:
     @staticmethod
     def user_message(window: dict) -> str:
         def block(title, items):
-            return f"{title}:\n" + ("\n".join(f"[{i['id']}] {i['text']}" for i in items) if items else "(none)")
+            def line(i):  # an optional English line under the original text, as a reading aid
+                return f"[{i['id']}] {i['text']}" + (f"\n    {i['en']}" if i.get("en") else "")
+            return f"{title}:\n" + ("\n".join(line(i) for i in items) if items else "(none)")
+        note = [f"TEXT NOTE: {window['note']}"] if window.get("note") else []
         opening = [block("CHAPTER OPENING (context)", window["chapter_opening"])] if window.get("chapter_opening") else []
-        parts = opening + [block("CONTEXT BEFORE", window["context_before"]),
+        parts = note + opening + [block("CONTEXT BEFORE", window["context_before"]),
                            block("TARGETS", window["targets"]),
                            block("CONTEXT AFTER", window["context_after"])]
         if window.get("candidates"):  # adjudication: what the two reference models proposed

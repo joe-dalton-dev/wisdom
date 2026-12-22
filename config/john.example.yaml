@@ -1,0 +1,26 @@
+# The Gospel of John in Greek, labelled by local models. Copy to config/john.yaml (gitignored) and check the paths.
+corpus_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/corpus-html-txt"  # English translations
+greek_root: ./data/sources          # the Greek text is downloaded here
+out_dir: ./data/john
+vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
+gold_split_file: ./data/john/gold/split.json
+ollama_url: http://127.0.0.1:11434
+
+candidates: ["gemma4:12b", "qwen3.5:9b", "gpt-oss:20b"]   # each must be in agents/models.lock
+
+# Filled in after `compare`. text: "" = Greek only, en = Greek with the ASV as an aid.
+primary: {model: "", text: ""}
+second:  {model: "", text: ""}
+
+books:
+  - id: john
+    short: John
+    title: "Gospel of John (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    greek: John.txt
+    morph: 64-Jn-morphgnt.txt
+    english: {asv: bib/asv/joh.txt, kjv: "bib/kjv/joh{001..021}.txt", web: bib/web/joh.txt}
+    flags:
+      "3:16-21": "Readers disagree on whether Jesus is still speaking here or the narrator has taken over. Greek has no quotation marks."
+      "3:31-36": "Readers disagree on whether John the Baptist is still speaking here or the narrator has taken over."

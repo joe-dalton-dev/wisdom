@@ -1,0 +1,249 @@
+"""End-to-end test of the local (Ollama) path on a few Greek verses, with a stand-in Ollama server and Claude client.
+
+Run: python -m unittest tests.test_local
+"""
+from __future__ import annotations
+
+import contextlib
+import http.server
+import io
+import json
+import pathlib
+import re
+import sqlite3
+import tempfile
+import threading
+import types
+import unittest
+from unittest import mock
+
+from pipeline import gold, greek, local, merge, vault
+from pipeline.ollama import OllamaClient, window_schema
+from pipeline.runner import Runner
+from pipeline.verify import span_ok
+
+GREEK = """ΚΑΤΑ ΙΩΑΝΝΗΝ
+John 5:2\tἔστιν δὲ ἐν τοῖς Ἱεροσολύμοις κολυμβήθρα.
+John 5:3\tἐν ταύταις κατέκειτο ⸀πλῆθος τῶν ἀσθενούντων.
+John 5:5\tἦν δέ τις ἄνθρωπος ἐκεῖ ⸂ὀκτὼ ἔτη⸃ ἔχων.
+John 5:6\tτοῦτον ἰδὼν ὁ Ἰησοῦς λέγει αὐτῷ· Θέλεις ὑγιὴς γενέσθαι;
+John 5:7\tἀπεκρίθη αὐτῷ ὁ ἀσθενῶν· Κύριε, ἄνθρωπον οὐκ ἔχω.
+John 5:8\tλέγει αὐτῷ ὁ Ἰησοῦς· Ἔγειρε ἆρον τὸν κράβαττόν σου καὶ περιπάτει.
+John 6:1\tΜετὰ ταῦτα ἀπῆλθεν ὁ Ἰησοῦς διʼ αὐτοῦ.
+"""
+MORPH = "040502 V- 3PAI-S-- ἔστιν ἔστιν ἔστι(ν) εἰμί\n"
+HEAD = "# T\nSource: x\n" + "=" * 60 + "\n\n"
+ENGLISH = {(5, 2): "Now there is a pool.", (5, 3): "In these lay a multitude.", (5, 4): "[for an angel went down]",
+           (5, 5): "And a certain man was there.", (5, 6): "Jesus saith, Wouldest thou be made whole?",
+           (5, 7): "The sick man answered.", (5, 8): "Arise, take up thy bed, and walk.", (6, 1): "After these things."}
+
+
+def reply(model: str, system: str, user: str) -> str:
+    block = user.split("TARGETS:\n", 1)[1].split("\n\nCONTEXT AFTER:", 1)[0]
+    recs = []
+    for uid, text in re.findall(r"^\[([^\]]+)\] (.*)$", block, re.M):
+        w = text.split()[0]
+        if "A1_themes" in system:
+            r = {"themes": [{"id": "T0304", "salience": 2, "span": w}], "topics": [], "reason": "x"}
+        elif "A1_norms" in system:
+            r = {"norms": [], "reason": "x"}
+        elif "S1_discourse" in system:
+            r = {"speech_act": "dialogue", "force": "descriptive", "addressee": "",
+                 "speaker": "Jesus Christ" if model.startswith("gemma") else "Jesus"}
+        elif "S2_theme" in system:
+            # The second model gives a neighbour from the same domain on verse 5:3 and another domain on 5:5.
+            tid = "T0304"
+            if not model.startswith(("gemma", "claude-opus")):
+                tid = {"john.005.003": "T0302", "john.005.005": "T0101"}.get(uid, tid)
+            r = {"themes": [{"id": tid, "salience": 2, "span": w}], "topics": [], "proposal": {"label": "", "reason": "", "span": ""}}
+        elif "S3_norm" in system:
+            r = {"norms": [{"modality": "obligation", "action": "walk", "addressee": "the sick man", "target": "", "condition": "",
+                            "sanction": "", "topic": "none", "span": "περιπάτει"}] if "περιπάτει" in text else []}
+        else:
+            r = {"mentions": [{"span": w, "type": "person", "referent": "the Jews", "social_category": "none", "role": "none"}]}
+        recs.append({"unit_id": uid, **r, "confidence": 0.9})
+    return json.dumps({"records": recs}, ensure_ascii=False)
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    seen: list = []
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, obj):
+        data = json.dumps(obj).encode()
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        names = ["gemma4:12b", "qwen3.5:9b"]
+        self._send({"/api/version": {"version": "0.40.25"}, "/api/tags": {"models": [{"name": n, "digest": "d-" + n} for n in names]},
+                    "/api/ps": {"models": [{"name": n, "size": 100, "size_vram": 100, "context_length": 20480} for n in names]}}[self.path])
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Handler.seen.append(body)
+        system, user = body["messages"][0]["content"], body["messages"][1]["content"]
+        text = reply(body["model"], system, user) if "TARGETS:" in user else "KINGFISHER"
+        self._send({"message": {"content": text}, "done_reason": "stop", "prompt_eval_count": 9000, "eval_count": 50,
+                    "eval_duration": 10 ** 9, "total_duration": 10 ** 9})
+
+
+class FakeClaude:
+    """Batches only: each request is answered at once."""
+    def __init__(self):
+        self._b = {}
+        self.messages = types.SimpleNamespace(batches=types.SimpleNamespace(
+            create=self.create, retrieve=lambda i: types.SimpleNamespace(id=i, processing_status="ended"), results=self.results))
+
+    def create(self, requests):
+        self._b[f"b{len(self._b)}"] = requests
+        return types.SimpleNamespace(id=f"b{len(self._b) - 1}")
+
+    def results(self, bid):
+        for r in self._b[bid]:
+            p = r["params"]
+            text = reply(p["model"], p["system"][0]["text"], p["messages"][0]["content"])
+            usage = types.SimpleNamespace(input_tokens=100, output_tokens=100, cache_read_input_tokens=0, cache_creation_input_tokens=0)
+            msg = types.SimpleNamespace(id="m", model=p["model"], stop_reason="end_turn", usage=usage,
+                                        content=[types.SimpleNamespace(type="text", text=text)])
+            yield types.SimpleNamespace(custom_id=r["custom_id"], result=types.SimpleNamespace(type="succeeded", message=msg))
+
+
+class LocalTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        t = self.tmp
+        (t / "greek").mkdir()
+        (t / "greek/G.txt").write_text(GREEK, encoding="utf-8")
+        (t / "greek/M.txt").write_text(MORPH, encoding="utf-8")
+        (t / "en").mkdir()
+        (t / "en/asv.txt").write_text(HEAD + "\n\n".join(f"{c}:{v} {x}" for (c, v), x in ENGLISH.items()), encoding="utf-8")
+        for ch in (5, 6):
+            (t / f"en/kjv{ch}.txt").write_text(HEAD + "\n\n".join(f"{v} K {x}" for (c, v), x in ENGLISH.items() if c == ch), encoding="utf-8")
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        Handler.seen = []
+        self.cfg = {"corpus_root": str(t / "en"), "greek_root": str(t / "greek"), "out_dir": str(t / "out"),
+                    "vault_dir": str(t / "vault"), "gold_split_file": str(t / "out/gold/split.json"),
+                    "ollama_url": f"http://127.0.0.1:{self.server.server_port}", "candidates": ["gemma4:12b", "qwen3.5:9b"],
+                    "primary": {"model": "gemma4:12b", "text": "en"}, "second": {"model": "qwen3.5:9b", "text": ""},
+                    "books": [{"id": "john", "short": "John", "title": "Gospel of John", "tradition": "bib", "greek": "G.txt",
+                               "morph": "M.txt", "english": {"asv": "asv.txt", "web": "asv.txt"}, "flags": {"5:6-7": "A note"}}]}
+        self.cfg_path = t / "john.yaml"
+        self.cfg_path.write_text(json.dumps(self.cfg), encoding="utf-8")
+        p = mock.patch.object(greek, "fetch", lambda cfg: [])
+        p.start()
+        self.addCleanup(p.stop)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def cli(self, *args) -> str:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            local.main([*args, "--config", str(self.cfg_path)])
+        return buf.getvalue()
+
+    def test_split(self):
+        m = greek.run_split(self.cfg)[0]
+        self.assertEqual((m["verses"], m["chapters"], m["not_in_greek"]), (7, 2, ["5:4"]))
+        rows = merge._jsonl(self.tmp / "out/john/sentences.jsonl")
+        self.assertNotIn("⸂", rows[2]["text"])  # apparatus marks are removed, the words stay
+        self.assertIn("ὀκτὼ ἔτη ἔχων", rows[2]["text"])
+        self.assertEqual(rows[0]["words"][0]["lemma"], "εἰμί")
+        w = merge._jsonl(self.tmp / "out/john/windows_sentence.jsonl")[0]
+        we = merge._jsonl(self.tmp / "out/john/windows_sentence_en.jsonl")[0]
+        self.assertNotIn("en", w["targets"][0])
+        self.assertEqual(we["targets"][0]["en"], "ASV: Now there is a pool.")
+        self.assertEqual(greek.read_english(self.tmp / "en", "kjv{5..6}.txt")[6, 1], "K After these things.")
+
+    def test_greek_spans(self):
+        self.assertTrue(span_ok("αγαπη του θεου", "τὴν ἀγάπην· ἀγάπη τοῦ θεοῦ"))
+        self.assertTrue(span_ok("δι' αὐτοῦ", "πάντα διʼ αὐτοῦ ἐγένετο"))
+        self.assertTrue(span_ok("ΛΟΓΟΣ", "ὁ λόγος ἦν"))
+        self.assertFalse(span_ok("the word", "ὁ λόγος ἦν"))
+
+    def test_schema_is_tightened(self):
+        greek.run_split(self.cfg)
+        r = Runner(self.cfg)
+        w = merge._jsonl(self.tmp / "out/john/windows_sentence.jsonl")[0]
+        s = window_schema(r.agent("S2").schema, w)["properties"]["records"]
+        self.assertEqual((s["minItems"], s["maxItems"]), (5, 5))
+        self.assertEqual(s["items"]["properties"]["unit_id"]["enum"][0], "john.005.002")
+        self.assertNotIn("minItems", r.agent("S2").schema["properties"]["records"])  # the shared schema is untouched
+
+    def test_server_down_uses_no_attempts(self):
+        greek.run_split(self.cfg)
+        r = Runner({**self.cfg, "ollama_url": "http://127.0.0.1:9"})
+        jobs = r.plan(["S2"], ["john"], None, model="gemma4:12b")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(r.run_sync(jobs, 1.0, workers=1)["stopped_by_cap"])
+        self.assertEqual({r.ledger.get(j["key"])["attempts"] for j in jobs}, {0})
+
+    def test_full_flow(self):
+        self.cli("split")
+        doc = [json.loads(x) for x in self.cli("doctor").splitlines()]
+        self.assertTrue(all(d["format_ok"] and d["full_prompt_read"] and d["on_gpu_pct"] == 100 for d in doc))
+        body = Handler.seen[0]
+        self.assertEqual((body["truncate"], body["think"], body["options"]["num_ctx"]), (False, False, 20480))
+
+        with mock.patch.object(Runner, "client", FakeClaude()):
+            out = self.cli("reference", "--yes", "--windows", "3")
+        self.assertIn("'unresolved': 0", out)
+        gold_rows = merge._jsonl(self.tmp / "out/gold/john/gold_S2.jsonl")
+        self.assertEqual(len(gold_rows), 7)
+        out = self.cli("compare")
+        self.assertIn("Best on dev: gemma4:12b", out)
+        self.assertIn("Second opinion: qwen3.5:9b", out)
+        self.assertTrue((self.tmp / "out/gold/john/out_S2@gemma4-12b@en.jsonl").exists())
+
+        self.cli("run", "--chapter", "5")
+        self.cli("run")
+        self.cli("run", "--second")
+        self.assertIn("0 windows to do", self.cli("run"))
+        recs = merge._jsonl(self.tmp / "out/john/out_S2@gemma4-12b@en.jsonl")
+        self.assertEqual(recs[0]["_prov"]["digest"], "d-gemma4:12b")
+
+        rows = {r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}
+        self.assertEqual([rows[k]["themes"][0]["level"] for k in ("5:2", "5:3", "5:5")], ["high", "medium", "low"])
+        self.assertEqual((rows["5:5"]["review"], rows["5:2"]["review"]), (True, False))
+        self.assertEqual((rows["5:2"]["speaker"], rows["5:2"]["speaker_level"]), ("Jesus", "high"))
+        self.assertEqual((rows["5:4"]["status"], rows["5:8"]["norms"][0]["level"]), ("not in Greek text", "high"))
+        self.assertEqual(rows["5:2"]["mentions"][0]["name"], "Jews")
+
+        self.cli("publish")
+        db = sqlite3.connect(self.tmp / "out/results.sqlite")
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM verses").fetchone()[0], 8)
+        self.assertEqual(db.execute("SELECT confidence FROM themes WHERE verse_id='john.005.005'").fetchone()[0], "low")
+        db.close()
+        v = self.tmp / "vault"
+        self.assertIn("SBL Greek New Testament leaves this verse out", (v / "Verses/John/John 5.4.md").read_text(encoding="utf-8"))
+        dash = (v / "Dashboard.md").read_text(encoding="utf-8")
+        self.assertIn("2 of 2", dash)
+        self.assertIn("Transcendence & Spirituality", dash)
+        # Every link in the vault points at a note that exists.
+        names = {p.relative_to(v).as_posix().removesuffix(".md") for p in v.rglob("*.*")}
+        for p in v.rglob("*.md"):
+            for target in re.findall(r"\[\[([^\]|\\]+)", p.read_text(encoding="utf-8")):
+                self.assertIn(target, names, p)
+
+        # Rebuilding touches nothing of the user's, and only rewrites what changed.
+        (v / "My notes/mine.md").write_text("mine")
+        (v / "Themes/Own.md").write_text("own")
+        self.cli("publish")
+        self.assertEqual((v / "Themes/Own.md").read_text(), "own")
+        self.assertTrue((v / "My notes/mine.md").exists())
+
+    def test_vault_refuses_foreign_folder(self):
+        v = self.tmp / "other"
+        v.mkdir()
+        (v / "diary.md").write_text("x")
+        with self.assertRaises(SystemExit):
+            vault.write(v, {"Dashboard.md": "y"})
+        self.assertEqual([p.name for p in v.iterdir()], ["diary.md"])
+
+
+if __name__ == "__main__":
+    unittest.main()

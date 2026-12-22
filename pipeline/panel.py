@@ -193,6 +193,9 @@ def decide(cfg: dict, book: str) -> dict:
                 row["reasons"][card] = J["reason"]
                 if J["open"]:
                     row["open"].append(card)
+                    # Worth a person's time: a rule, or a label that at least one of the three calls central.
+                    row["review"] = row.get("review", False) or card == "R3" or (card == "R2" and any(
+                        s >= CENTRAL for r in (A, B, J) for s in _labels(r).values()))
             final = A if agreed else J or {}
             one = "low" if J and J["open"] else "medium"  # level of a label only one reader gave
             if card == "R2":
@@ -207,8 +210,9 @@ def decide(cfg: dict, book: str) -> dict:
                 row["proposals"] = [p["label"] for p in (A.get("proposal"), B.get("proposal")) if p and p.get("label")]
             elif card == "R3":
                 src = final["norms"] if final else [n for n, ok in zip(A["norms"], _pair_rules(A["norms"], B["norms"])) if ok]
-                row["norms"] = [{**n, "level": "high" if any(same_rule(n, m) for m in A["norms"])
-                                 and any(same_rule(n, m) for m in B["norms"]) else one} for n in src]
+                # One rule of a reader backs one final rule, so a combined rule that the judge split does not count twice.
+                row["norms"] = [{**n, "level": "high" if x and y else one} for n, x, y in
+                                zip(src, _pair_rules(src, A["norms"]), _pair_rules(src, B["norms"]))]
             else:
                 f = final or A
                 both = _social(A) & _social(B)
@@ -218,7 +222,7 @@ def decide(cfg: dict, book: str) -> dict:
                                    for s in f["social"] if final or (s["category"], s["role"]) in both]}
     out = [rows[i] for i in sorted(rows)]
     _write(d / "decided.jsonl", out)
-    return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out),
+    return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out), "review": sum(bool(x.get("review") or x["unsettled"]) for x in out),
             "unsettled": sum(bool(x["unsettled"]) for x in out)}
 
 

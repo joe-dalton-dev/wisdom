@@ -4,7 +4,7 @@ One versioned list of every label agents may use. Agents pick only from here; an
 
 | File | Holds | Kind |
 | --- | --- | --- |
-| `themes.yaml` | 12 domains, 72 themes | What a passage means (Compassion, Cosmic order) |
+| `themes.yaml` | 12 domains, 73 themes | What a passage means (Compassion, Cosmic order) |
 | `topics.yaml` | 46 topics in 8 groups | What a passage is literally about (Fasting, Marriage) |
 | `facets.yaml` | 7 closed value lists | Attributes such as speech act, force, stance |
 

@@ -69,3 +69,7 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 5. Being born of God is Liberation & salvation.
 
 `panel` now refuses a finished book unless `--redo` is given, because changed cards would mean paying for it again.
+
+## 2026-12-22 · New theme: Divine love, T0307 (maintainer)
+
+- Found by the maintainer's reading check of 30 verses of John. Added in codebook 0.1.3, for later books and for 11 verses of John where the readers had suggested it. No model run. An exception to the 20-sentence, 3-book, 2-tradition rule for new labels.

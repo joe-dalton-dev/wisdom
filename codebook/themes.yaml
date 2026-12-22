@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.1.2
+version: 0.1.3
 status: draft
 
 domains:
@@ -129,7 +129,7 @@ themes:
     label: "Devotion & prayer"
     definition: "Loving or reverent address to the divine."
     include: "Praise, worship, hymns, petition, bhakti, remembrance of God."
-    exclude: "The form or rules of prayer (topic P36); offerings and rites (T1103)."
+    exclude: "The form or rules of prayer (topic P36); offerings and rites (T1103); God's love for people (T0307)."
     terms: [bhakti, ṣalāt, dhikr]
   - id: T0305
     domain: D03
@@ -145,12 +145,19 @@ themes:
     include: "God's plan, predestination by God, God choosing, giving or drawing people, divine reward of history, signs and judgments in events."
     exclude: "Impersonal fate or the question of choice (T0903); deeds returning by law (T0505)."
     terms: [qadar, pronoia]
+  - id: T0307
+    domain: D03
+    label: "Divine love"
+    definition: "Love that God gives, or that is shared within God."
+    include: "God's or Christ's love for people or the world; the Father's love for the Son; being loved by God or remaining in that love."
+    exclude: "People's love for one another (T0401); love or praise that people address to God (T0304); unearned favor as such (T0303); becoming one with God (T0305)."
+    terms: [agapē, maḥabba]
   - id: T0401
     domain: D04
     label: "Compassion & mercy"
     definition: "Care for, and relief of, others' suffering."
     include: "Mercy, pity, kindness, love of neighbor, tender treatment of the weak."
-    exclude: "Giving goods or money (T0403); not harming (T0402); pardoning a wrong (T0405)."
+    exclude: "Giving goods or money (T0403); not harming (T0402); pardoning a wrong (T0405); God's own love (T0307)."
     terms: [karuṇā, raḥma, ren]
   - id: T0402
     domain: D04

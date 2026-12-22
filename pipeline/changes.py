@@ -1,0 +1,113 @@
+"""Write only what changed since the last load: python -m pipeline.changes LIVE.sqlite
+
+D1's free plan allows 100,000 row writes a day, and every index adds one. graph.sql rewrites the whole site;
+changes.sql deletes, updates and inserts only the rows that differ, so a new book costs only its own rows. LIVE.sqlite
+is the graph.sqlite of the last load, with every changes.sql since then applied to it. Loading changes.sql twice does
+no harm to the rows with a key, but would repeat new findings, so load it once and keep the result as the new LIVE.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import pathlib
+import sqlite3
+
+from .site import MAX_STATEMENT, _sql
+
+LOOSE = {"findings": "id"}  # tables whose key is only a counter: rows are compared by what they say
+
+
+def _open(path) -> sqlite3.Connection:
+    return sqlite3.connect(f"{pathlib.Path(path).resolve().as_uri()}?mode=ro", uri=True)
+
+
+def _shape(db) -> list[tuple]:
+    return db.execute("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY rowid").fetchall()
+
+
+def _where(cols: list[str], values) -> str:
+    return " AND ".join(f"{c} = {_sql(v)}" for c, v in zip(cols, values))
+
+
+def changes(live_path, new_path) -> tuple[str, dict]:
+    """The SQL that turns the live database into the new one, and what it does to each table."""
+    live, new = _open(live_path), _open(new_path)
+    if _shape(live) != _shape(new):
+        raise SystemExit("The tables themselves changed, so this needs a full load of graph.sql.")
+    deletes, writes, summary, cost = [], [], {}, 0
+    for kind, table, _ in _shape(new):
+        if kind != "table":
+            continue
+        info = new.execute(f"PRAGMA table_info({table})").fetchall()
+        cols = [c[1] for c in info]
+        key = [c[1] for c in sorted((c for c in info if c[5]), key=lambda c: c[5])]
+        per_row = 1 + sum(1 for i in new.execute(f"PRAGMA index_list({table})") if not (i[3] == "pk" and "WITHOUT ROWID" in new.execute(
+            "SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]))
+        if table in LOOSE:
+            shown = [c for c in cols if c != LOOSE[table]]
+            pick = f"SELECT {', '.join(shown)}, {LOOSE[table]} FROM {table} ORDER BY {LOOSE[table]}"
+            old = collections.defaultdict(list)
+            for *row, i in live.execute(pick):
+                old[tuple(row)].append(i)
+            added = [tuple(row) for *row, _ in new.execute(pick) if not (old[tuple(row)] and old[tuple(row)].pop(0))]
+            gone, changed = [(i,) for ids in old.values() for i in ids], []
+            key, into = [LOOSE[table]], shown
+        else:
+            at = [cols.index(k) for k in key]
+            rows = lambda db: {tuple(r[i] for i in at): r for r in db.execute(f"SELECT * FROM {table}")}  # noqa: E731
+            a, b = rows(live), rows(new)
+            gone = [k for k in a if k not in b]
+            changed = [(k, a[k], b[k]) for k in b if k in a and a[k] != b[k]]
+            added, into = [r for k, r in b.items() if k not in a], cols
+        deletes = [f"DELETE FROM {table} WHERE {_where(key, k)};" for k in gone] + deletes  # children before parents
+        writes += [f"UPDATE {table} SET {', '.join(f'{c} = {_sql(y)}' for c, x, y in zip(cols, was, now) if x != y)} WHERE {_where(key, k)};" for k, was, now in changed]
+        batch, size = [], 0
+        for r in added:
+            s = "(" + ",".join(map(_sql, r)) + ")"
+            if batch and size + len(s.encode()) > MAX_STATEMENT:
+                writes.append(f"INSERT INTO {table} ({', '.join(into)}) VALUES\n" + ",\n".join(batch) + ";")
+                batch, size = [], 0
+            batch.append(s)
+            size += len(s.encode()) + 2
+        if batch:
+            writes.append(f"INSERT INTO {table} ({', '.join(into)}) VALUES\n" + ",\n".join(batch) + ";")
+        if gone or changed or added:
+            summary[table] = {"deleted": len(gone), "changed": len(changed), "added": len(added)}
+            cost += per_row * (len(gone) + len(changed) + len(added))
+    live.close()
+    new.close()
+    if not summary:
+        return "", {"row_writes_at_most": 0}
+    return "PRAGMA defer_foreign_keys = on;\n" + "\n".join(deletes + writes) + "\n", {**summary, "row_writes_at_most": cost}
+
+
+def same(live_path, sql: str, new_path) -> pathlib.Path:
+    """Apply the SQL to a copy of the live database and make sure it says what the new one says."""
+    copy = pathlib.Path(new_path).with_name("after.sqlite")
+    copy.write_bytes(pathlib.Path(live_path).read_bytes())
+    db = sqlite3.connect(copy)
+    db.execute("PRAGMA foreign_keys = ON")
+    db.executescript("BEGIN;\n" + sql + "COMMIT;")
+    db.close()
+    left, _ = changes(copy, new_path)
+    if left:
+        raise SystemExit("The changes do not lead to the new graph. Load graph.sql instead.")
+    return copy
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m pipeline.changes", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("live", help="graph.sqlite as it was last loaded")
+    ap.add_argument("--new", default="data/site/graph.sqlite")
+    a = ap.parse_args(argv)
+    sql, summary = changes(a.live, a.new)
+    if sql:
+        after = same(a.live, sql, a.new)
+        pathlib.Path(a.new).with_name("changes.sql").write_text(sql, encoding="utf-8")
+        print(f"{after} is the new live copy once changes.sql is loaded.")
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()

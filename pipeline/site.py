@@ -243,6 +243,9 @@ def build(cfg: dict, today: str | None = None) -> dict:
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(sql)  # the same file D1 will load, so a mistake shows here first
     counts = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
+    bare = db.execute("SELECT passage, label FROM featured x WHERE NOT EXISTS (SELECT 1 FROM findings WHERE passage = x.passage AND label = x.label AND in_passing = 0)").fetchall()
+    if bare:
+        sys.exit(f"featured: {bare[0][0]} does not carry {bare[0][1]}. Pick another label or passage.")
     lost = db.execute("SELECT COUNT(*) FROM findings WHERE words <> '' AND start IS NULL").fetchone()[0]
     db.close()
     tmp.replace(out / "graph.sqlite")

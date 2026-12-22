@@ -3,7 +3,7 @@ out_dir: ./data/site
 support_url: ""                       # where "Support the next book" leads; empty hides the button
 featured:                             # the passage worked through on each tab of the first page
   - {passage: john.003.016, label: T0302}
-  - {passage: enchiridion.005.001, label: T0204}
+  - {passage: enchiridion.005.001, label: T0907}
 
 books:
   - id: john

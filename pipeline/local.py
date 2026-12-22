@@ -2,7 +2,7 @@
 
   doctor     check Ollama and each model: installed, fits the card, honours the format, reads the full prompt
   split      download the Greek text, cut it into verses, line up the English translations
-  reference  Claude labels about 50 windows as the reference set (costs money; asks first; see --max-usd)
+  reference  Claude labels 36 windows as the reference set (costs money; asks first; see --max-usd)
   compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
   run        label the book with the chosen model (--second: with the second-opinion model)
   status     how far each model has got
@@ -131,7 +131,7 @@ def main(argv=None):
     ap.add_argument("--second", action="store_true", help="run: use the second-opinion model")
     ap.add_argument("--haiku", action="store_true", help="compare: also score Claude Haiku (costs a few cents)")
     ap.add_argument("--limit", type=int, help="only the first N windows")
-    ap.add_argument("--windows", type=int, default=50, help="reference: how many windows")
+    ap.add_argument("--windows", type=int, default=36, help="reference: how many windows")
     ap.add_argument("--max-usd", type=float, default=2.0, help="hard stop for all Claude spend on this book")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation before spending")
     a = ap.parse_args(argv)

@@ -29,13 +29,11 @@ NOTE = ("Each target is one verse in Koine Greek (SBL Greek New Testament). Judg
         "condition and sanction from the Greek, exactly as printed. Write all other free text (action, addressee, "
         "target, referent, speaker, reason, proposal label) in plain English, with common English names (Jesus, "
         "the Pharisees, Pilate).")
-NOTE_ASV = " The line marked ASV is an English translation, given only as an aid. It rests on "
-            "slightly different manuscripts: where it says more than the Greek or something else, follow the Greek. "
-            "Never copy a span from it."
+NOTE_ASV = (" The line marked ASV is an English translation, given only as an aid. It rests on slightly different "
+            "manuscripts: where it differs from the Greek, follow the Greek. Never copy a span from it.")
 NOTE_WEB = (" The line marked WEB is an English translation, given only as an aid; where it differs, follow the Greek. "
-            "Its quotation marks show where one editor "
-            " thinks a speech starts and ends. When a verse both introduces a speech and contains it, label "
-            "the speech: its kind, its speaker and its addressee.")
+            "Its quotation marks show where one editor thinks a speech starts and ends. When a verse both introduces "
+            "a speech and contains it, label the speech: its kind, its speaker and its addressee.")
 
 
 def fetch(cfg: dict) -> list[str]:

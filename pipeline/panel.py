@@ -210,8 +210,9 @@ def decide(cfg: dict, book: str) -> dict:
                 row["proposals"] = [p["label"] for p in (A.get("proposal"), B.get("proposal")) if p and p.get("label")]
             elif card == "R3":
                 src = final["norms"] if final else [n for n, ok in zip(A["norms"], _pair_rules(A["norms"], B["norms"])) if ok]
-                row["norms"] = [{**n, "level": "high" if any(same_rule(n, m) for m in A["norms"])
-                                 and any(same_rule(n, m) for m in B["norms"]) else one} for n in src]
+                # One rule of a reader backs one final rule, so a combined rule that the judge split does not count twice.
+                row["norms"] = [{**n, "level": "high" if x and y else one} for n, x, y in
+                                zip(src, _pair_rules(src, A["norms"]), _pair_rules(src, B["norms"]))]
             else:
                 f = final or A
                 both = _social(A) & _social(B)

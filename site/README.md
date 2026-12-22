@@ -48,6 +48,10 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 
 Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`.
 
+## Add our own translation
+
+A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.py`, with its word-by-word line and its notes on doubtful wording. Verses in the file get the page that puts the original first; other verses stay as they are. The file is refused if it was made from a different original or skips a word. List it after the published translation it is compared with. The status stays `ai` until a named person has checked it.
+
 ## Add older commentary
 
 `config/commentary.yaml` lists the sources, their rights and the chapters they are loaded for. `pipeline/commentary.py` matches each note to its verses by the source's own headings or by the words it quotes, without AI. To add a chapter of John, add it to `chapters`, extend Origen's `verses` map by hand (he covers only parts of John), and read a sample of the result. The texts stay in `data/commentary/` and are never committed.

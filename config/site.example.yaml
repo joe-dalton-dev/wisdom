@@ -16,6 +16,7 @@ books:
     published: false                  # true = shown once the site is public
     translations:                     # column in results.sqlite -> who made it. status: published, ai or checked
       web: {name: World English Bible, licence: public domain, status: published}
+      ours: {name: Our translation, licence: our own work, status: ai, file: ./data/readings/john1.json}  # made from the original, with notes; see pipeline/readings.py
     credits:
       - {about: Greek text, text: "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: Speakers, text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, available at https://github.com/Clear-Bible/speaker-quotations/", url: "https://github.com/Clear-Bible/speaker-quotations/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}

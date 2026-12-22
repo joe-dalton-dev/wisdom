@@ -17,7 +17,7 @@ import unicodedata
 
 import yaml
 
-from . import commentary
+from . import commentary, readings
 from .assemble import ROOT, Codebook
 from .verify import _norm
 
@@ -58,7 +58,7 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     db.row_factory = sqlite3.Row
     have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
-    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "labels", "findings")}
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
                          book["licence"], book["missing_note"], int(book["published"] is True)))
     text, labels = {}, {}
@@ -73,7 +73,12 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
         if t["status"] == "checked" and not t.get("checked_by"):
             sys.exit(f"{tid}: a checked translation needs checked_by and checked_on.")
         out["translators"].append((tid, k, t["name"], t["licence"], t["status"], t.get("checked_by", ""), str(t.get("checked_on", ""))))
-        out["translations"] += [(v["id"], tid, v[col], "") for v in verses if v[col]]
+        if t.get("file"):  # our own, with notes; listed after the translations it is compared with
+            beside = {x[0]: {p: s for p, x_id, s, _ in out["translations"] if x_id == x[0]} for x in out["translators"][:-1]}
+            for table, found in readings.read(t["file"], tid, {v["ref"]: (v["id"], text[v["id"]]) for v in verses}, beside).items():
+                out[table] += found
+        else:
+            out["translations"] += [(v["id"], tid, v[col], "") for v in verses if v[col]]
 
     def add(v, kind, label, name, detail, weight, confidence, passing, words):
         if v in text:

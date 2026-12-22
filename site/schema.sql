@@ -1,5 +1,9 @@
 -- The graph behind the website. Built by `python -m pipeline.site`; the master copy stays in results.sqlite on the PC.
 -- Findings point at words in the original text, never at a translation.
+DROP TABLE IF EXISTS reading_notes;
+DROP TABLE IF EXISTS reading_words;
+DROP TABLE IF EXISTS reading_marks;
+DROP TABLE IF EXISTS readings;
 DROP TABLE IF EXISTS note_links;
 DROP TABLE IF EXISTS note_refs;
 DROP TABLE IF EXISTS note_passages;
@@ -46,6 +50,18 @@ CREATE TABLE translations (
   ref TEXT NOT NULL,                            -- the verse's number in this translation, where it differs
   PRIMARY KEY (passage, translator)
 ) WITHOUT ROWID;
+-- Verses we translated closely ourselves (pipeline/readings.py). The translation itself is in translations.
+CREATE TABLE readings (
+  passage TEXT PRIMARY KEY REFERENCES passages(id),
+  status TEXT NOT NULL CHECK (status IN ('agrees', 'smoothed', 'two meanings', 'copies differ')),
+  label TEXT NOT NULL
+);
+CREATE TABLE reading_marks (                    -- where the versions part, or the original is uncertain
+  passage TEXT NOT NULL REFERENCES passages(id), translator TEXT NOT NULL,  -- '' = the original
+  start INTEGER NOT NULL, length INTEGER NOT NULL, PRIMARY KEY (passage, translator, start)
+) WITHOUT ROWID;
+CREATE TABLE reading_words (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, original TEXT NOT NULL, gloss TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
+CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic
   name TEXT NOT NULL, grouping TEXT NOT NULL, definition TEXT NOT NULL

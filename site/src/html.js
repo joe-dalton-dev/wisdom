@@ -10,6 +10,20 @@ const show = (v) =>
 export const html = (parts, ...values) => new Markup(parts.reduce((a, p, i) => a + show(values[i - 1]) + p));
 export const css = (s) => new Markup(s);
 
+/** The text with several stretches marked. */
+export function markedAll(text, marks) {
+  let from = 0;
+  const out = [];
+  for (const m of [...marks].sort((a, b) => a.start - b.start)) {
+    out.push(html`${text.slice(from, m.start)}<mark>${text.slice(m.start, m.start + m.length)}</mark>`);
+    from = m.start + m.length;
+  }
+  return html`${out}${text.slice(from)}`;
+}
+
+/** Greek words inside an English note, marked as Greek for fonts and screen readers. */
+export const greekIn = (text) => html`${text.split(/([\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+)/).map((x, i) => (i % 2 ? html`<b lang="grc">${x}</b>` : x))}`;
+
 /** The text with one stretch marked. start and length come from the graph; null marks nothing. */
 export function marked(text, start, length) {
   if (start == null) return html`${text}`;

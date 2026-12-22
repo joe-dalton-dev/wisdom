@@ -68,6 +68,10 @@ table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%}th,t
 footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500}footer p{margin:6px 0;max-width:100ch;overflow-wrap:anywhere}footer p:last-child a{margin-right:16px}
 @media(max-width:800px){.two,.two.wide,.two.narrow,.pair{grid-template-columns:minmax(0,1fr)}.brand{flex-basis:100%}
 .verse{grid-template-columns:36px minmax(0,1fr)}.verse>div{grid-column:2}.refs{grid-template-columns:minmax(0,1fr);gap:2px}.refs dd{margin-bottom:10px}.fund{grid-template-columns:minmax(0,1fr) auto}.fund span:last-child{grid-column:1/-1;font-size:16px}}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:20px 36px}.trio .tr{font-size:21px;line-height:1.5}.trio .badge{margin:0}
+.tag{display:inline-block;padding:2px 12px;border-radius:2px;font-size:15px;font-weight:500}.agrees{background:#fff;border:1px solid var(--line)}.smoothed{background:var(--ink);color:#fff}.two-meanings{background:var(--hit)}.copies-differ{background:#a3541a;color:#fff}
+.words{list-style:none;padding:0;margin:6px 0 30px;display:flex;flex-wrap:wrap;gap:12px 22px}.words span{display:block;font:20px/1.4 var(--serif)}.words small{font-size:15px;color:var(--soft)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 44px}.notes p{margin:0;max-width:62ch}.notes [lang]{font-family:var(--serif)}.notes+.src{margin-bottom:36px}
 /* Maps of writers, verses and themes (src/map.js) */
 .map{display:block;width:100%;height:auto;font-family:Jost,"Segoe UI",system-ui,sans-serif}.map a{text-decoration:none}
 .map.tall,div.tall{display:none}.map .halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}

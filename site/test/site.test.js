@@ -15,6 +15,14 @@ INSERT INTO books VALUES ('gen',0,'Genesis','Gen','he','rtl','Hebrew edition','P
 INSERT INTO passages VALUES ('gen.001.001','gen',0,1,1,'1:1','בָּרָא אֱלֹהִים','final','','none','','',0),('gen.001.002','gen',1,1,2,'1:2','','','','none','','',0),('john.001.001','john',0,1,1,'1:1','HIDDEN λόγος','draft','HIDDEN speaker','high','','HIDDEN note',1);
 INSERT INTO translators VALUES ('gen.ours',0,'Our own','ours','ai','',''),('john.web',0,'HIDDEN WEB','PD','published','','');
 INSERT INTO translations VALUES ('gen.001.001','gen.ours','<script>alert(1)</script> God created',''),('john.001.001','john.web','HIDDEN word','');
+INSERT INTO translators VALUES ('gen.pub',1,'Common','PD','published','','');
+INSERT INTO passages VALUES ('gen.001.003','gen',2,1,3,'1:3','ἦν ὁ λόγος','final','','none','','',0);
+INSERT INTO translations VALUES ('gen.001.003','gen.pub','the Word <was>',''),('gen.001.003','gen.ours','the Word was',''),('gen.001.002','gen.pub','Only common','');
+INSERT INTO readings VALUES ('gen.001.003','two meanings','Two ways'),('john.001.001','agrees','HIDDEN label');
+INSERT INTO reading_marks VALUES ('gen.001.003','',0,2),('gen.001.003','gen.pub',4,4),('gen.001.003','gen.pub',9,5);
+INSERT INTO reading_words VALUES ('gen.001.003',0,'ἦν','was'),('gen.001.003',1,'ὁ λόγος','the Word');
+INSERT INTO reading_notes VALUES ('gen.001.003',0,'Open','<i> λόγος means more');
+INSERT INTO findings VALUES (9,'gen.001.003','theme','T0301','Ultimate reality','Spirit',3,'high',0,'λόγος',5,5);
 INSERT INTO labels VALUES ('T0301','theme','Ultimate reality','Spirit','Def'),('T0302','theme','HIDDEN label','HIDDEN group','HIDDEN def');
 INSERT INTO findings VALUES (1,'gen.001.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'אֱלֹהִים',7,8),(2,'john.001.001','theme','T0301','Ultimate reality','Spirit',3,'low',0,'λόγος',7,5),(3,'john.001.001','theme','T0302','HIDDEN label','',3,'low',0,'λόγος',7,5);
 INSERT INTO sources VALUES ('origen',0,'gen','commentary','Origen','died about 253','Homilies','grc','Ed','PD','','','About','by hand',1),('closed',1,'gen','commentary','HIDDEN writer','x','HIDDEN work','','Ed','PD','','','HIDDEN about','by hand',0),('jn',2,'john','commentary','HIDDEN John writer','x','HIDDEN','','Ed','PD','','','HIDDEN','by hand',1),
@@ -53,7 +61,7 @@ test("without a sign-in, or with an unknown mode, nothing is shown", async () =>
 });
 
 test("signed in, the private site shows every book and is never cached or indexed", async () => {
-  const r = await get("/john/1/1", "private", { access: { aud: "x" } });
+  const r = await get("/john/1/1?finding=2", "private", { access: { aud: "x" } });
   assert.equal(r.status, 200);
   assert.match(await r.text(), /HIDDEN <mark>λόγος<\/mark>/);
   assert.equal(r.headers.get("cache-control"), "private, no-store");
@@ -72,6 +80,19 @@ test("Hebrew is marked right to left, with whole words highlighted, and AI trans
   assert.match(t, /lang="he" dir="rtl">בָּרָא <mark>אֱלֹהִים<\/mark>/);
   assert.match(t, /AI translation, not yet checked/);
   assert.match(await page("/gen/1/2"), /Not here/);
+});
+
+test("a verse we translated shows the original, ours and the common one, with doubts marked", async () => {
+  const t = await page("/gen/1/3");
+  assert.match(t, /<mark>ἦν<\/mark> ὁ λόγος/);
+  assert.match(t, /the <mark>Word<\/mark> <mark>&lt;was&gt;<\/mark>/);
+  assert.ok(t.indexOf("the Word was") < t.indexOf("Common"), "ours comes first");
+  assert.match(t, /AI translation, not yet checked/);
+  assert.match(t, /&lt;i&gt; <b lang="grc">λόγος<\/b> means more/);
+  assert.match(t, /Word by word/);
+  assert.match(await page("/gen/1/3?finding=9"), /ἦν ὁ <mark>λόγος<\/mark>/);
+  assert.doesNotMatch(await page("/gen/1/2"), /Word by word/);
+  assert.match(await page("/gen/1"), /<a href="\/wisdom\/gen\/1\/3">Two ways<\/a>/);
 });
 
 test("a verse shows what older sources say about it", async () => {

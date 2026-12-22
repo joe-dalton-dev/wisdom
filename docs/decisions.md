@@ -63,3 +63,9 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - The site ties ancient commentary, the Greek edition's footnotes, cross-references and topic indexes to each verse, starting with **John 1**. Only works free of copyright or under an open licence are used.
 - These are shown as the writers' own views. They are kept apart from our findings and do not change them.
 - Matching uses the sources' headings and quotations, not AI. Quotations in the Catena Aurea point to the writer's full work where we have it.
+
+## 2026-12-22 · The original first on verse pages (maintainer)
+
+- A verse page leads with what the **original says**: the original, our own close translation (marked as AI, not yet checked) and a common translation side by side, then word by word.
+- Each verse says whether the common translation agrees, smooths the original, or whether the original has two meanings or the old copies differ. Doubt is shown, not hidden.
+- Starts with John 1. The other chapters keep the common translation until they are translated.

@@ -180,7 +180,7 @@ def english(book: dict) -> list[dict]:
     db.row_factory = sqlite3.Row
     rows = [dict(r) for r in db.execute("SELECT * FROM verses WHERE book = ? ORDER BY chapter, verse", (book["id"],))]
     db.close()
-    return [{"id": r["id"], "chapter": r["chapter"], "verse": r["verse"], "english": [r[c] for c in ("kjv", "asv", "web") if r.get(c)]} for r in rows]
+    return [{"id": r["id"], "chapter": r["chapter"], "verse": r["verse"], "ref": r.get("ref") or f"{r['chapter']}:{r['verse']}", "english": [r[c] for c in ("kjv", "asv", "web") if r.get(c)]} for r in rows]
 
 
 def _sql(v) -> str:
@@ -235,6 +235,7 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables["plan"] = [(i, p["title"], p["status"], p["note"], shelf(p)) for i, p in enumerate(cfg["plan"])]
     tables["featured"] = [(f["passage"], f["label"]) for f in cfg.get("featured") or []]
     tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or "")]
+    tables["meta"] += [(f"not_looked_for:{b['id']}", ",".join(b["not_looked_for"])) for b in cfg["books"] if b.get("not_looked_for")]
 
     sql = SCHEMA.read_text(encoding="utf-8") + "\n" + "\n".join(statements(tables)) + "\n"
     tmp = out / "graph.tmp"

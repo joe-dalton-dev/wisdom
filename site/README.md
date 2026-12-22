@@ -60,4 +60,8 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 `config/commentary.yaml` lists the sources, their rights and the chapters they are loaded for. `pipeline/commentary.py` matches each note to its verses by the source's own headings or by the words it quotes, without AI. To add a chapter of John, add it to `chapters`, extend Origen's `verses` map by hand (he covers only parts of John), and read a sample of the result. The texts stay in `data/commentary/` and are never committed.
 
+`config/commentary-enchiridion.yaml` does the same for Epictetus' Handbook, with Simplicius in Stanhope's English of 1694. Its chapters are numbered differently, so the file ties each comment to the modern passages by hand. Another book needs its own file and a line under `commentary:` in `config/site.yaml`.
+
+The first page has three tabs, all texts, religious and philosophical, with the same two graphs. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, list it under the book's `not_looked_for:`, or the charts would show a false 0%.
+
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.

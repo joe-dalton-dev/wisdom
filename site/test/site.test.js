@@ -138,7 +138,7 @@ test("a quotation counts only where the full text it comes from is not on the sa
 
 test("a writer's page lists their comments, all or for one theme", async () => {
   const t = await page("/writers?name=Origen&theme=T0301");
-  assert.match(t, /2 comments on verses that carry <a href="\/wisdom\/ideas\/T0301">Ultimate reality/);
+  assert.match(t, /2 comments on passages that carry <a href="\/wisdom\/ideas\/T0301">Ultimate reality/);
   assert.match(t, /href="\/wisdom\/notes\/origen\.1"/);
   assert.equal((await get("/writers?name=Origen&theme=T0302")).status, 404);
 });
@@ -171,15 +171,19 @@ test("a book cut into passages shows their numbers and its English by chapter", 
 
 test("the first page offers every labelled book people may see", async () => {
   const t = await page("");
-  assert.match(t, /Read Gen<\/a>/);
-  assert.doesNotMatch(t, /Read Ench|Stoics/);
-  assert.match(t, /<a href="\/wisdom" aria-current="page">Religious texts<\/a><a href="\/wisdom\?texts=philosophical">Philosophical texts/);
+  assert.match(t, /Read Gen<\/a>.*Read Ench<\/a>.*Stoics/s);
+  assert.match(t, /<a href="\/wisdom" aria-current="page">All texts<\/a><a href="\/wisdom\?texts=religious">Religious texts<\/a><a href="\/wisdom\?texts=philosophical">Philosophical texts/);
   assert.equal(await page("?texts=constructor"), t);
+  const religious = await page("?texts=religious");
+  assert.match(religious, /Read Gen<\/a>/);
+  assert.doesNotMatch(religious, /Read Ench|Stoics/);
   const other = await page("?texts=philosophical");
   assert.match(other, /Read Ench<\/a>/);
   assert.match(other, /Stoics/);
   assert.match(other, /of &lt;two&gt;/); // the passage worked through
-  assert.doesNotMatch(other, /Read Gen|connect to the ideas/);
+  assert.doesNotMatch(other, /Read Gen/);
+  assert.match(other, /None of these books has older commentary/); // the graph says that it is empty
+  for (const x of [t, religious, other]) assert.match(x, /How early writers connect to the ideas.*The strongest ideas.*What is done/s);
   assert.match(await page("/read"), /Religious texts.*Philosophical texts/s);
   assert.match(await (await get("", "private", { access: { aud: "x" } })).text(), /Read HIDDENJ/);
 });
@@ -189,6 +193,12 @@ test("the ideas page compares the books people may see", async () => {
   assert.match(t, /How the books compare/);
   assert.match(t, /<span>Gen<\/span>.*<span>Ench<\/span>/);
   assert.doesNotMatch(t, /HIDDEN/);
+});
+
+test("a theme added after a book was labelled is not shown as 0%", async () => {
+  await DB.prepare("INSERT INTO meta VALUES ('not_looked_for:ench', 'T0301')").run();
+  for (const p of ["", "/ideas", "/ideas/T0301"]) assert.match(await page(p), /not looked for yet/);
+  await DB.prepare("DELETE FROM meta WHERE key LIKE 'not_looked_for:%'").run();
 });
 
 test("text is escaped", async () => {

@@ -4,12 +4,14 @@ import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
+const EVERY = { name: "All texts", title: "What do the great books really share?" }; // the first tab, over all shelves
 const SHELVES = {
   religious: { name: "Religious texts", title: "What do the sacred books really share?" },
   philosophical: { name: "Philosophical texts", title: "What do the philosophers really share?" },
 };
 const BUTTONS = 4; // books with a button of their own on the first page
 const COMPARED = 16; // themes in the comparison between books
+const STRONGEST = 8; // and on the first page
 const CUT = 280; // letters of a note shown there
 const STATUS = { published: "Published translation", ai: "AI translation, not yet checked", checked: "AI translation, checked" };
 const KIND = { theme: "Theme", topic: "Topic", rule: "Rule", social: "Social group", mention: "Mentioned" };
@@ -117,39 +119,72 @@ async function around(s, p) {
   const jump = [[notes.length, "commentary", "older comment"], [differ.length, "editions", "Greek footnote"], [cross.length, "linked", "linked passage"], [heads.length, "topics", "index topic"]].filter(([n]) => n);
   if (!jump.length) return { jump: null, body: null };
   return {
-    jump: html`<h2>Around this verse</h2><ul class="plain">${jump.map(([n, to, name]) => html`<li><a href="#${to}">${plural(n, name)}</a></li>`)}</ul>`,
+    jump: html`<h2>Around this ${p.unit}</h2><ul class="plain">${jump.map(([n, to, name]) => html`<li><a href="#${to}">${plural(n, name)}</a></li>`)}</ul>`,
     body: html`<section class="white around"><div class="wrap">
-${notes.length > 0 && html`<h2 id="commentary">What older readers wrote</h2><p class="src">Commentary on this verse, oldest writer first. These are the writers’ own views, not findings of ours.</p>
+${notes.length > 0 && html`<h2 id="commentary">What older readers wrote</h2><p class="src">Commentary on this ${p.unit}, oldest writer first. These are the writers’ own views, not findings of ours.</p>
 ${[...Map.groupBy(notes, (n) => n.source).values()].map((ns) => html`<section class="writer"><h3><a href="/wisdom/sources/${ns[0].source}">${ns[0].author}, ${ns[0].work}</a></h3><p class="src">${ns[0].lived}. ${plural(ns.length, "note")}</p>
 <ul class="cards">${ns.slice(0, SHOWN).map(card)}</ul>${ns.length > SHOWN && html`<details><summary>Show ${number(ns.length - SHOWN)} more</summary><ul class="cards">${ns.slice(SHOWN).map(card)}</ul></details>`}</section>`)}`}
 ${differ.length > 0 && html`<h2 id="editions">Where Greek editions differ</h2><ul class="plain">${differ.map((d) => html`<li><b lang="grc">${d.words}</b> <span class="with">in ${d.editions}</span><br>Others ${d.others}</li>`)}</ul><p class="src">From the <a href="/wisdom/sources/${differ[0].source}">edition’s own footnotes</a>.</p>`}
-${cross.length > 0 && html`<h2 id="linked">Passages linked to this verse</h2><dl class="refs">${[...Map.groupBy(cross, (x) => x.phrase)].map(([phrase, xs]) => html`<dt>${phrase}</dt><dd>${list(xs.map((x) => link(x.target, x.ref)))}</dd>`)}</dl><p class="src">From the <a href="/wisdom/sources/${cross[0].source}">Treasury of Scripture Knowledge</a>. Underlined ones open here.</p>`}
-${heads.length > 0 && html`<h2 id="topics">Where older indexes file this verse</h2>${[...Map.groupBy(heads, (h) => h.source).values()].map((hs) => html`<p><a href="/wisdom/sources/${hs[0].source}">${hs[0].author}</a>: ${hs.map((h) => h.heading).join("; ")}</p>`)}`}</div></section>`,
+${cross.length > 0 && html`<h2 id="linked">Passages linked to this ${p.unit}</h2><dl class="refs">${[...Map.groupBy(cross, (x) => x.phrase)].map(([phrase, xs]) => html`<dt>${phrase}</dt><dd>${list(xs.map((x) => link(x.target, x.ref)))}</dd>`)}</dl><p class="src">From the <a href="/wisdom/sources/${cross[0].source}">Treasury of Scripture Knowledge</a>. Underlined ones open here.</p>`}
+${heads.length > 0 && html`<h2 id="topics">Where older indexes file this ${p.unit}</h2>${[...Map.groupBy(heads, (h) => h.source).values()].map((hs) => html`<p><a href="/wisdom/sources/${hs[0].source}">${hs[0].author}</a>: ${hs.map((h) => h.heading).join("; ")}</p>`)}`}</div></section>`,
   };
 }
 
 export async function home(s) {
   const meta = Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
-  const shelf = Object.hasOwn(SHELVES, s.query.get("texts") ?? "") ? s.query.get("texts") : "religious";
-  const on = `b.shelf = '${shelf}'`; // one of our own keys, never what the visitor typed
-  const plan = await all(s, "SELECT * FROM plan WHERE shelf = ? ORDER BY position", shelf);
-  const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} LIMIT 1`);
+  const shelf = Object.hasOwn(SHELVES, s.query.get("texts") ?? "") ? s.query.get("texts") : "";
+  const on = shelf ? `b.shelf = '${shelf}'` : "1"; // one of our own keys, never what the visitor typed
+  const { title } = SHELVES[shelf] ?? EVERY;
+  const plan = await all(s, "SELECT * FROM plan WHERE ?1 = '' OR shelf = ?1 ORDER BY position", shelf);
+  const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
   const map = web(await mapped(s, undefined, undefined, ` AND ${on}`));
+  const themes = await strongest(s, STRONGEST, on);
   const labelled = await all(s, `SELECT b.id, b.short, b.shelf, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
-  const books = labelled.filter((b) => b.shelf === shelf);
-  return layout(s, SHELVES[shelf].title, "Wisdom", html`
-<nav class="tabs" aria-label="Kinds of text">${Object.entries(SHELVES).map(([k, x]) => html`<a href="/wisdom${k !== "religious" && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav><div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
-<div class="wrap two"><div><h1>${SHELVES[shelf].title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
+  const books = labelled.filter((b) => !shelf || b.shelf === shelf);
+  return layout(s, title, "Wisdom", html`
+<nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav><div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
+<div class="wrap two"><div><h1>${title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
 <p>${books.slice(0, BUTTONS).map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > BUTTONS && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
-${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>${map}
-<section class="${map ? "" : "white"}" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
+${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
+<section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
+<section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each book" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
+<section class="white" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">${x.status}</span><span>${x.note}</span></div>`)}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
 <div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
 <div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
+}
+
+/** "book|theme" for themes that joined the list after a book was labelled: its readers never looked for them, so 0% would be wrong. */
+async function notLookedFor(s) {
+  const rows = await all(s, "SELECT key, value FROM meta WHERE key LIKE 'not_looked_for:%'");
+  return new Set(rows.flatMap((m) => m.value.split(",").map((l) => `${m.key.split(":")[1]}|${l}`)));
+}
+
+/** Bars for the themes that fill the largest share of a book, one bar for each book. `on` narrows the books. */
+async function strongest(s, limit, on = "1") {
+  const shares = await all(s, `SELECT b.id, b.short, b.unit, b.position, l.id label, l.name, 1.0 * COUNT(DISTINCT p.id) / (SELECT COUNT(*) FROM passages x WHERE x.book = b.id AND x.labels IN ('draft', 'final')) share
+    FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
+    WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${on} AND ${visible(s)} GROUP BY b.id, l.id ORDER BY b.position`);
+  if (!shares.length) return null;
+  const books = [...new Map(shares.map((x) => [x.id, x])).values()];
+  const unread = await notLookedFor(s);
+  for (const xs of Map.groupBy(shares, (x) => x.id).values()) xs.sort((a, b) => b.share - a.share).forEach((x, i) => (x.rank = i));
+  // Every book's strongest theme first, then every book's second, so that one book cannot fill the chart.
+  const top = [...Map.groupBy(shares, (x) => x.label).values()].map((xs) => ({ ...xs[0], by: new Map(xs.map((x) => [x.id, x.share])), rank: Math.min(...xs.map((x) => x.rank)), most: Math.max(...xs.map((x) => x.share)) }))
+    .sort((a, b) => a.rank - b.rank || b.most - a.most).slice(0, limit);
+  const widest = Math.max(...top.map((t) => t.most));
+  const bar = (b, t) => {
+    if (unread.has(`${b.id}|${t.label}`)) return html`<li><span>${b.short}</span><em>not looked for yet</em></li>`;
+    const share = t.by.get(b.id) ?? 0;
+    return html`<li><span>${b.short}</span><i><span class="b${b.position % 2}" style="width:${pct(share, widest)}%"></span></i><b>${share > 0 && share < 0.005 ? "<1" : pct(share, 1)}%</b></li>`;
+  };
+  const many = books.length > 1;
+  return { books: books.length, chart: html`<p class="src">${many ? "The strongest themes of each book in turn" : `The ${top.length} strongest themes`}, as a share of ${many ? "the book’s labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences." : `the labelled ${books[0].unit}s of ${books[0].short}.`}</p>
+<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${books.map((b) => bar(b, t))}</ul></div>`)}</div>` };
 }
 
 export async function read(s) {
@@ -193,7 +228,7 @@ ${by.has(v.id) && html`<p class="chips">${by.get(v.id).map((f) => html`<a href="
 }
 
 export async function passage(s, book, c, v) {
-  const p = await first(s, `SELECT p.*, b.short, b.language, b.direction, b.edition, b.missing_note FROM passages p JOIN books b ON b.id = p.book
+  const p = await first(s, `SELECT p.*, b.short, b.unit, b.language, b.direction, b.edition, b.missing_note FROM passages p JOIN books b ON b.id = p.book
     WHERE p.book = ? AND p.chapter = ? AND p.verse = ? AND ${visible(s)}`, book, +c, +v);
   if (!p) return null;
   const [trs, found, near, more, map, reading, whole] = await Promise.all([
@@ -213,7 +248,7 @@ export async function passage(s, book, c, v) {
 <div class="two wide"><div>${p.speaker && html`<p>Speaker: ${p.speaker}${level(p.speaker_confidence) && `, ${level(p.speaker_confidence)}`}${p.addressee && `. Speaking to: ${p.addressee}`}</p>`}
 ${p.note && html`<p class="note">${p.note}</p>`}
 ${more.jump}</div>
-<div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the verse is not in this edition.</p>`}
+<div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the ${p.unit} is not in this edition.</p>`}
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}
 ${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
@@ -222,13 +257,8 @@ ${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing
 export async function ideas(s) {
   const rows = await all(s, `SELECT l.id, l.kind, l.name, l.grouping, COUNT(DISTINCT f.passage) n FROM labels l JOIN findings f ON f.label = l.id AND f.in_passing = 0
     JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} GROUP BY l.id ORDER BY l.kind DESC, l.grouping, n DESC, l.name`);
-  const shares = await all(s, `SELECT b.id, b.short, l.id label, l.name, 1.0 * COUNT(DISTINCT p.id) / (SELECT COUNT(*) FROM passages x WHERE x.book = b.id AND x.labels IN ('draft', 'final')) share
-    FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
-    WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id, l.id ORDER BY b.position`);
-  const books = [...new Map(shares.map((x) => [x.id, x.short]))];
-  const top = [...Map.groupBy(shares, (x) => x.label).values()].map((xs) => ({ ...xs[0], by: new Map(xs.map((x) => [x.id, x.share])), most: Math.max(...xs.map((x) => x.share)) })).sort((a, b) => b.most - a.most).slice(0, COMPARED);
-  const compare = books.length > 1 && html`<h2>How the books compare</h2><p class="src">The ${COMPARED} strongest themes, as a share of each book’s labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences.</p>
-<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${books.map(([id, short], i) => html`<li><span>${short}</span><i><span class="b${i % 2}" style="width:${pct(t.by.get(id) ?? 0, top[0].most)}%"></span></i><b>${pct(t.by.get(id) ?? 0, 1)}%</b></li>`)}</ul></div>`)}</div>`;
+  const themes = await strongest(s, COMPARED);
+  const compare = themes?.books > 1 && html`<h2>How the books compare</h2>${themes.chart}`;
   const block = (kind) => [...Map.groupBy(rows.filter((r) => r.kind === kind), (r) => r.grouping)].map(([g, ls]) => html`<div><h3>${g}</h3><ul class="plain">${ls.map((l) => html`<li><a href="/wisdom/ideas/${l.id}">${l.name}</a> <span class="src">${number(l.n)}</span></li>`)}</ul></div>`);
   return layout(s, "Follow an idea", "Ideas", html`<div class="wrap"><h1>Follow an idea</h1><p class="lead">Pick one to see every passage that carries it. The number is how many passages do.</p>
 ${rows.length === 0 && html`<p>No labels to show yet.</p>`}${compare}<h2>Themes</h2><div class="three">${block("theme")}</div><h2>Topics</h2><div class="three">${block("topic")}</div></div>`);
@@ -241,6 +271,7 @@ export async function idea(s, id) {
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`, id) : [];
   const shown = books.filter((b) => b.n);
   if (!shown.length) return null;
+  const unread = await notLookedFor(s);
   const book = shown.find((b) => b.id === s.query.get("book")) ?? null;
   const total = book ? book.n : shown.reduce((a, b) => a + b.n, 0);
   const pages = Math.ceil(total / PER_PAGE);
@@ -255,7 +286,7 @@ export async function idea(s, id) {
   const link = (n) => `?${book ? `book=${book.id}&` : ""}page=${n}`;
   return layout(s, l.name, "Ideas", html`<div class="wrap"><p><a href="/wisdom/ideas">All ideas</a></p><h1>${l.name}</h1><p class="lead">${l.definition}</p>
 <div class="two narrow"><div><h2>How often it appears</h2><p class="src">Share of each book’s labelled verses or passages</p>
-${books.filter((b) => b.labelled).map((b) => html`<div class="bar"><a href="?book=${b.id}">${b.short}</a><i><span style="width:${pct(b.n, b.labelled)}%"></span></i><b>${pct(b.n, b.labelled)}%</b></div>`)}
+${books.filter((b) => b.labelled).map((b) => unread.has(`${b.id}|${id}`) ? html`<p class="src">${b.short}: not looked for yet</p>` : html`<div class="bar"><a href="?book=${b.id}">${b.short}</a><i><span style="width:${pct(b.n, b.labelled)}%"></span></i><b>${pct(b.n, b.labelled)}%</b></div>`)}
 ${book && shown.length > 1 && html`<p><a href="/wisdom/ideas/${id}">Show every book</a></p>`}</div>
 <div><h2>${book ? `What ${book.short} says` : "What each book says"}</h2>${rows.map((r) => html`<article class="quote">${original(r, r, "or small")}${r.tr && html`<p class="tr">${r.tr}</p>`}${r.tr_note && html`<p class="src">${r.tr_note}</p>`}<p class="src"><a href="${at(r)}?finding=${r.finding}">${r.short} ${r.ref}</a>${!r.tr && html`, <a href="/wisdom/${r.book}/${r.chapter}">chapter ${r.chapter} in English</a>`}${level(r.confidence) && `, ${level(r.confidence)}`}${r.labels === "draft" && ", draft label"}</p></article>`)}
 ${pages > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${link(page - 1)}">Previous</a>`}<span>Page ${page} of ${pages}</span>${page < pages && html`<a class="btn" href="${link(page + 1)}">Next</a>`}</nav>`}</div></div></div>`);
@@ -288,17 +319,19 @@ const COUNTED = `(SELECT COUNT(*) FROM notes WHERE source = s.id) + (SELECT COUN
 const about = (x) => html`<p class="src">${x.edition}. ${x.licence}.${x.credit && html` Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}.`}</p>`;
 
 export async function sources(s) {
-  const [rows, voices, cites, heracleon] = await Promise.all([
-    all(s, `SELECT s.*, b.short, ${COUNTED} n FROM sources s JOIN books b ON b.id = s.book WHERE ${visible(s)} AND ${visibleSource(s)} ORDER BY s.position`),
+  const [rows, voices, cites, heracleon, covered] = await Promise.all([
+    all(s, `SELECT s.*, b.short, ${COUNTED} n FROM sources s JOIN books b ON b.id = s.book WHERE ${visible(s)} AND ${visibleSource(s)} ORDER BY b.position, s.position`),
     all(s, `SELECT n.voice, n.voice_lived, COUNT(*) n FROM notes n JOIN sources s ON s.id = n.source JOIN books b ON b.id = s.book WHERE n.voice <> '' AND ${visible(s)} AND ${visibleSource(s)}
       AND NOT EXISTS (SELECT 1 FROM sources o WHERE o.kind = 'commentary' AND o.author = n.voice) GROUP BY n.voice ORDER BY n DESC`),
     all(s, `SELECT r.bible_book, COUNT(*) n FROM note_refs r JOIN notes n ON n.id = r.note JOIN sources s ON s.id = n.source JOIN books b ON b.id = s.book WHERE r.bible_book <> 'John' AND ${visible(s)} AND ${visibleSource(s)} GROUP BY r.bible_book ORDER BY n DESC LIMIT 10`),
     all(s, `SELECT n.id, n.title FROM notes n JOIN sources s ON s.id = n.source JOIN books b ON b.id = s.book WHERE s.author = 'Origen' AND n.text LIKE '%Heracleon%' AND ${visible(s)} AND ${visibleSource(s)} ORDER BY n.position`),
+    all(s, `SELECT b.short, MIN(p.chapter) a, MAX(p.chapter) z FROM note_passages np JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source
+      WHERE ${visible(s)} AND ${visibleSource(s)} GROUP BY b.id ORDER BY b.position`),
   ]);
   const most = Math.max(1, ...cites.map((c) => c.n));
-  return layout(s, "Sources", "Sources", html`<div class="wrap"><h1>Sources</h1><p class="lead">Older writers and reference works, tied to the verses they discuss. So far they cover John 1.</p>
+  return layout(s, "Sources", "Sources", html`<div class="wrap"><h1>Sources</h1><p class="lead">Older writers and reference works, tied to the passages they discuss. ${covered.length > 0 && `So far there is commentary on ${covered.map((c) => `${c.short} ${c.a}${c.z > c.a ? `–${c.z}` : ""}`).join(" and ")}.`}</p>
 ${rows.length === 0 && html`<p>No source is open to read yet.</p>`}
-${[...Map.groupBy(rows, (r) => r.kind)].map(([kind, rs]) => html`<h2>${KINDS[kind]}</h2>${rs.map((r) => html`<article class="quote"><h3><a href="/wisdom/sources/${r.id}">${r.author}, ${r.work}</a></h3><p class="src">${[r.lived, plural(r.n, "entry", "entries")].filter(Boolean).join(". ")}</p><p>${r.about}</p></article>`)}`)}
+${[...Map.groupBy(rows, (r) => r.kind)].map(([kind, rs]) => html`<h2>${KINDS[kind]}</h2>${rs.map((r) => html`<article class="quote"><h3><a href="/wisdom/sources/${r.id}">${r.author}, ${r.work}</a></h3><p class="src">${[`On ${r.short}`, r.lived, plural(r.n, "entry", "entries")].filter(Boolean).join(". ")}</p><p>${r.about}</p></article>`)}`)}
 ${rows.length > 0 && html`<div class="two even"><section><h2>What could be linked next</h2><p>These writers appear only as short quotations in Aquinas’s collection. Their own works are not linked here yet.</p><ul class="plain">${voices.map((v) => html`<li>${v.voice} <span class="src">${v.voice_lived}, quoted ${v.n === 1 ? "once" : `${v.n} times`}</span></li>`)}</ul></section>
 <section><h2>Books these writers point to</h2><p>Bible references that the commentators’ English texts give by chapter and verse, not counting John.</p>${cites.map((c) => html`<div class="bar"><span>${c.bible_book}</span><i><span style="width:${pct(c.n, most)}%"></span></i><b>${c.n}</b></div>`)}</section></div>
 ${heracleon.length > 0 && html`<h2>The lost book of Heracleon</h2><p>Heracleon wrote on John in the second century, before Origen. His book is lost, but Origen answers him in ${plural(heracleon.length, "chapter")} here.</p><ul class="plain">${heracleon.map((h) => html`<li><a href="/wisdom/notes/${h.id}">${h.title}</a></li>`)}</ul>`}
@@ -306,19 +339,20 @@ ${heracleon.length > 0 && html`<h2>The lost book of Heracleon</h2><p>Heracleon w
 }
 
 export async function source(s, id) {
-  const x = await first(s, `SELECT s.*, b.short FROM sources s JOIN books b ON b.id = s.book WHERE s.id = ? AND ${visible(s)} AND ${visibleSource(s)}`, id);
+  const x = await first(s, `SELECT s.*, b.short, b.unit FROM sources s JOIN books b ON b.id = s.book WHERE s.id = ? AND ${visible(s)} AND ${visibleSource(s)}`, id);
   if (!x) return null;
   const table = { textual: "textual", crossrefs: "crossrefs", index: "headings" }[x.kind];
   const rows = table
     ? await all(s, `SELECT p.ref, p.book, p.chapter, p.verse, COUNT(*) n FROM ${table} t JOIN passages p ON p.id = t.passage WHERE t.source = ? GROUP BY p.id ORDER BY p.position`, id)
-    : await all(s, `SELECT n.id, n.title, n.voice, substr(n.text, 1, 120) text, MIN(p.position) position, MIN(p.chapter) chapter, MIN(p.verse) a, MAX(p.verse) z
-        FROM notes n JOIN note_passages np ON np.note = n.id JOIN passages p ON p.id = np.passage WHERE n.source = ? GROUP BY n.id ORDER BY n.position`, id);
+    : await all(s, `SELECT x.*, a.ref a, z.ref z FROM (SELECT n.id, n.title, n.voice, n.position, substr(n.text, 1, 120) text, p.book, MIN(p.position) first, MAX(p.position) last
+        FROM notes n JOIN note_passages np ON np.note = n.id JOIN passages p ON p.id = np.passage WHERE n.source = ? GROUP BY n.id) x
+        JOIN passages a ON a.book = x.book AND a.position = x.first JOIN passages z ON z.book = x.book AND z.position = x.last ORDER BY x.position`, id);
   const anchor = { textual: "editions", crossrefs: "linked", index: "topics" }[x.kind];
   return layout(s, `${x.author}, ${x.work}`, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${x.author}</h1><p class="lead">${x.work}${x.lived && `. ${x.author} ${x.lived}`}</p>
-<p class="read">${x.about}</p>${about(x)}<p class="src">Matched to verses: ${x.placed}.</p>
-<table class="index"><thead><tr><th>Verse</th><th>${table ? "Entries" : "Note"}</th></tr></thead><tbody>${rows.map((r) => (table
+<p class="read">${x.about}</p>${about(x)}<p class="src">Matched to the text: ${x.placed}.</p>
+<table class="index"><thead><tr><th>${x.unit === "verse" ? "Verse" : "Passage"}</th><th>${table ? "Entries" : "Note"}</th></tr></thead><tbody>${rows.map((r) => (table
     ? html`<tr><td><a href="${at(r)}#${anchor}">${x.short} ${r.ref}</a></td><td>${r.n}</td></tr>`
-    : html`<tr><td>${r.chapter}:${r.a}${r.z > r.a && `–${r.z}`}</td><td><a href="/wisdom/notes/${r.id}">${r.voice ? `${r.voice}: ${opening(r.text).slice(0, 70)}…` : r.title}</a></td></tr>`))}</tbody></table></div>`);
+    : html`<tr><td>${r.a}${r.z !== r.a && `–${r.z.replace(`${r.a.split(":")[0]}:`, "")}`}</td><td><a href="/wisdom/notes/${r.id}">${r.voice ? `${r.voice}: ${opening(r.text).slice(0, 70)}…` : r.title}</a></td></tr>`))}</tbody></table></div>`);
 }
 
 export async function note(s, id) {
@@ -359,8 +393,8 @@ export async function writer(s) {
   const notes = [...Map.groupBy(rows, (r) => r.id).values()];
   const lived = rows.find((r) => r.voice_lived)?.voice_lived || rows.find((r) => !r.voice)?.lived;
   const card = (ns) => { const n = ns[0]; return html`<article class="quote"><h3>${list(ns.map((x) => link(x.passage, `${x.short} ${x.ref}`)))}</h3><p${!n.text && css(` lang="${n.language}"`)}>${opening(n.text || n.original)}</p><p class="src"><a href="/wisdom/notes/${n.id}">Read it in full</a>, from ${n.voice ? `${n.author}, ${n.work}` : n.work}${!n.text && ", not translated yet"}</p></article>`; };
-  return layout(s, name, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${name}</h1><p class="lead">${lived && `${lived[0].toUpperCase()}${lived.slice(1)}. `}${plural(notes.length, "comment")}${label && html` on verses that carry <a href="/wisdom/ideas/${theme}">${label.name}</a>`}.</p>
-${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">The theme was found in the verse. The comment itself may be about something else.</p>`}
+  return layout(s, name, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${name}</h1><p class="lead">${lived && `${lived[0].toUpperCase()}${lived.slice(1)}. `}${plural(notes.length, "comment")}${label && html` on passages that carry <a href="/wisdom/ideas/${theme}">${label.name}</a>`}.</p>
+${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">The theme was found in the passage. The comment itself may be about something else.</p>`}
 ${notes.map(card)}</div>`);
 }
 

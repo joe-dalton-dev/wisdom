@@ -233,7 +233,30 @@ def read_catena(src, folder, chapter, known):
             yield note(k, where[1] if where else "", span(m[1]), re.sub(r"(?<=[a-z])\d\b", "", t[where.end():] if where else t), voice=p[1].strip())
 
 
-READERS = {"origen": read_origen, "fragments": read_fragments, "chrysostom": read_chrysostom, "augustine": read_augustine, "cyril": read_cyril, "catena": read_catena}
+def read_simplicius(src, folder, chapter, known):
+    """Stanhope's chapters are not the modern ones, so the config lists by hand which passages each comment follows."""
+    raw = (folder / src["english"]).read_text(encoding="utf-8")
+    raw = raw[:raw.index(src["ends_at"])]
+    raw = re.sub(r'<g ref="char:EOL[^"]*"/>', "", raw).replace("ſ", "s").replace("Ʋ", "U").replace("ʋ", "u")
+    raw = re.sub(r'<gap reason="foreign".*?</gap>', "[Greek word]", raw, flags=re.S)
+    raw = re.sub(r'<gap reason="(?:missing|duplicate)".*?</gap>', "[pages missing or repeated in the scan]", raw, flags=re.S)
+    raw = re.sub(r"<gap.*?</gap>", "[?]", raw, flags=re.S)
+    comments = {}
+    for part in re.split(r'(?=<div [^>]*type="chapter")', raw)[1:]:
+        _, found, comment = part.partition('<div type="commentary"')
+        if found:
+            n = re.match(r'<div n="(\d+)', part)
+            comments[int(n[1]) if n else src["unnumbered"]] = clean("<div" + comment)
+    if comments.keys() != src["verses"].keys():
+        raise ValueError(f"{src['id']}: comments without passages or the reverse: {sorted(comments.keys() ^ src['verses'].keys())}")
+    for n, text in comments.items():
+        refs = [r.strip() for r in str(src["verses"][n]).split(",")]
+        if int(refs[0].split(".")[0]) == chapter:
+            names = [r if "." in r else f"chapter {r}" for r in refs]
+            yield note(n, f"Comment on {', '.join(names[:-1])}{' and ' if names[1:] else ''}{names[-1]}", refs, text)
+
+
+READERS = {"origen": read_origen, "fragments": read_fragments, "chrysostom": read_chrysostom, "augustine": read_augustine, "cyril": read_cyril, "catena": read_catena, "simplicius": read_simplicius}
 
 
 def full_work(n, by_source, voices):
@@ -293,9 +316,21 @@ def title_case(s: str) -> str:
     return re.sub(r"(?<=[\w,] )(Of|And|The|In|To|For|A|From|By|With)\b(?=\W+\w)", lambda m: m[0].lower(), s)
 
 
+def named(refs, verses) -> list[str]:
+    """The passages under printed numbers such as "33.1" (which takes in 33.1a, not 33.10) or "2" (the whole chapter)."""
+    out = []
+    for r in refs:
+        found = [v["id"] for v in verses if re.fullmatch(rf"{re.escape(r)}(?:[.a-z].*)?", v["ref"])]
+        if not found:
+            raise ValueError(f"no passage is numbered {r}")
+        out += found
+    return out
+
+
 def read(cfg: dict, folder, verses: list[dict]) -> dict[str, list[tuple]]:
-    """verses: id, chapter, verse and the English wordings used to recognise a quotation."""
+    """verses: id, chapter, verse, printed number and the English wordings used to recognise a quotation."""
     folder, book, chapters = pathlib.Path(folder), cfg["book"], cfg["chapters"]
+    chapters = span(chapters) if isinstance(chapters, str) else chapters
     ids = {(v["chapter"], v["verse"]): v["id"] for v in verses}
     out = {t: [] for t in ("sources", "notes", "note_passages", "note_refs", "note_links", "textual", "crossrefs", "headings")}
     by_source: dict[str, list[dict]] = {}
@@ -322,15 +357,15 @@ def read(cfg: dict, folder, verses: list[dict]) -> dict[str, list[tuple]]:
                 known = {v["verse"]: v["english"] for v in verses if v["chapter"] == ch}
                 for i, n in enumerate(READERS[s["reader"]](s, folder, ch, known)):
                     n |= {"id": f"{s['id']}.{n['section']}", "chapter": ch, "position": 1000 * ch + i, "source": s["id"]}
-                    n["verses"] = [v for v in n["verses"] if (ch, v) in ids]
-                    if not n["verses"] or not (n["text"] or n["original"]):
-                        raise ValueError(f"{n['id']} has no {'verse' if not n['verses'] else 'text'}")
+                    n["on"] = [ids[ch, v] for v in n["verses"] if (ch, v) in ids] if all(isinstance(v, int) for v in n["verses"]) else named(n["verses"], verses)
+                    if not n["on"] or not (n["text"] or n["original"]):
+                        raise ValueError(f"{n['id']} has no {'verse' if not n['on'] else 'text'}")
                     by_source.setdefault(s["id"], []).append(n)
     for notes in by_source.values():
         for n in notes:
             name, lived, _ = cfg["voices"][n["voice"]] if n["voice"] else ("", "", "")
             out["notes"].append((n["id"], n["source"], n["position"], n["title"], name, lived, n["text"], n["original"], n["how"]))
-            out["note_passages"] += [(n["id"], ids[n["chapter"], v]) for v in n["verses"]]
+            out["note_passages"] += [(n["id"], v) for v in n["on"]]
             for i, (shown, b, c, a) in enumerate(cited(n["text"])):
                 out["note_refs"].append((n["id"], i, shown, b, ids.get((c, a)) if b == "John" else None))
             whole = full_work(n, by_source, cfg["voices"]) if n["voice"] else None

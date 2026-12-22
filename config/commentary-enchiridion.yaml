@@ -1,0 +1,33 @@
+# Older commentary shown beside Epictetus' Handbook. Read by pipeline/commentary.py, like commentary.yaml.
+book: enchiridion
+chapters: "1-53"
+
+sources:
+  - id: simplicius
+    reader: simplicius
+    author: Simplicius
+    lived: 6th century
+    work: Commentary on the Handbook of Epictetus
+    language: ""
+    edition: "English: George Stanhope, London 1694. Digital text by the Text Creation Partnership"
+    licence: "Work: public domain. Digital text: CC0 1.0"
+    credit: Text Creation Partnership
+    url: "https://github.com/textcreationpartnership/A38504"
+    about: >-
+      The only commentary on the Handbook that survives from antiquity. Simplicius was a Platonist, not a Stoic, and he sometimes reads his own
+      school into the text. This English is old and free, so it can add to what he wrote. The Greek is not linked yet. [?] marks letters that
+      cannot be read in the scan. We changed the old long s and swash U to modern letters.
+    placed: by hand, to the passages printed before each comment
+    english: scholarship/text-creation-partnership/Simplicius/On Epictetus Handbook (Stanhope 1694).xml
+    ends_at: A TABLE OF THE
+    unnumbered: 48              # its first page is lost, and its number with it
+    # Stanhope's number -> modern numbers. A comment also covers the chapters before it that have none of their own. Chapter 29 has no comment.
+    verses:
+      {1: "1.1", 2: "1.2", 3: "1.3", 4: "1.4", 5: "1.5", 7: "2", 8: "3", 9: "4", 10: "5", 11: "6", 12: "7", 13: "8, 9", 14: "10", 15: "11", 16: "12",
+       18: "13", 19: "14.1", 20: "14.2", 21: "15", 22: "16", 23: "17", 24: "18", 25: "19.1", 26: "19.2", 28: "20, 21", 29: "22", 30: "23", 31: "24",
+       32: "25", 33: "26", 34: "27", 36: "28", 37: "30", 38: "31", 39: "32", 42: "33.1, 33.2, 33.3", 43: "33.4", 44: "33.5", 45: "33.6", 46: "33.7",
+       47: "33.8", 48: "33.9", 49: "33.10", 50: "33.11", 51: "33.12", 52: "33.13", 55: "33.14, 33.15, 33.16", 56: "34", 57: "35", 58: "36", 59: "37",
+       60: "38", 61: "39", 62: "40", 64: "42", 65: "43", 66: "44", 67: "45", 69: "46", 70: "47", 72: "48", 73: "49", 74: "50", 75: "51", 76: "52",
+       78: "53.1, 53.2", 79: "53.3, 53.4"}
+
+voices: {}

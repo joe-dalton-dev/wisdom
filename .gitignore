@@ -12,6 +12,7 @@ outputs/
 config/*.yaml
 !config/*.example.yaml
 !config/commentary.yaml
+!config/commentary-enchiridion.yaml
 .env
 *.key
 

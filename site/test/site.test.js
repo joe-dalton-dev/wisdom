@@ -163,6 +163,12 @@ test("a book cut into passages shows their numbers and its English by chapter", 
   assert.match(await page("/progress"), /of 1 passages labelled/);
 });
 
+test("the first page offers every labelled book people may see", async () => {
+  const t = await page("");
+  assert.match(t, /href="\/wisdom\/gen\/1">Read Gen<\/a>.*href="\/wisdom\/ench\/1">Read Ench<\/a>/);
+  assert.match(await (await get("", "private", { access: { aud: "x" } })).text(), /Read HIDDENJ/);
+});
+
 test("the ideas page compares the books people may see", async () => {
   const t = await page("/ideas");
   assert.match(t, /How the books compare/);

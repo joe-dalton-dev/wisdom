@@ -4,6 +4,7 @@ import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
+const BUTTONS = 4; // books with a button of their own on the first page
 const COMPARED = 16; // themes in the comparison between books
 const CUT = 280; // letters of a note shown there
 const STATUS = { published: "Published translation", ai: "AI translation, not yet checked", checked: "AI translation, checked" };
@@ -119,10 +120,11 @@ export async function home(s) {
   const t = p && (await first(s, "SELECT t.text FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position LIMIT 1", p.id));
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, meta.featured_label));
   const map = web(await mapped(s));
+  const books = await all(s, `SELECT b.id, b.short, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
   return layout(s, "What do the sacred books really share?", "Wisdom", html`
 <div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
 <div class="wrap two"><div><h1>What do the sacred books really share?</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
-<p>${p && html`<a class="btn main" href="/wisdom/read">Read ${p.short}</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
+<p>${books.slice(0, BUTTONS).map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > BUTTONS && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${books.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}<p class="tr">${t?.text}</p><p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>${map}
 <section class="${map ? "" : "white"}" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">${x.status}</span><span>${x.note}</span></div>`)}

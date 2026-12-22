@@ -182,12 +182,12 @@ export async function passage(s, book, c, v) {
   const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
   const main = found.filter((f) => !f.in_passing);
   const passing = found.filter((f) => f.in_passing);
-  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><p><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a></p><h1>${p.short} ${p.ref}</h1>${reading && html`<p><span class="tag ${reading.status.replace(" ", "-")}">${reading.label}</span></p>${showReading(p, reading, trs, pick)}`}
+  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><div class="ends"><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a><nav aria-label="Verses">${near.map((x) => html`<a class="btn" href="${at(x)}" rel="${x.position < p.position ? "prev" : "next"}">${x.position < p.position && html`<span aria-hidden="true">←</span>`}${p.short} ${x.ref}${x.position > p.position && html`<span aria-hidden="true">→</span>`}</a>`)}</nav></div><h1>${p.short} ${p.ref}</h1>${reading && html`<p><span class="tag ${reading.status.replace(" ", "-")}">${reading.label}</span></p>${showReading(p, reading, trs, pick)}`}
 <div class="two wide"><div>${!reading && html`<div class="panel pair"><div>${original(p, pick)}<p class="src">${p.edition}</p></div>
 <div>${trs.map((t) => html`${badge(t)}<p class="tr">${t.text}</p><p class="src">${t.name}${t.ref && `, ${t.ref}`}</p>`)}</div></div>`}
 ${p.speaker && html`<p>Speaker: ${p.speaker}${level(p.speaker_confidence) && `, ${level(p.speaker_confidence)}`}${p.addressee && `. Speaking to: ${p.addressee}`}</p>`}
 ${p.note && html`<p class="note">${p.note}</p>`}
-<nav class="step" aria-label="Verses">${near.map((x) => html`<a class="btn" href="${at(x)}">${p.short} ${x.ref}</a>`)}</nav>${more.jump}</div>
+${more.jump}</div>
 <div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the verse is not in this edition.</p>`}
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}

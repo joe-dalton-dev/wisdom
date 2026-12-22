@@ -143,6 +143,12 @@ test("a note shows both languages, and each source lists its notes", async () =>
   for (const id of ["tsk", "nave", "sbl"]) assert.match(await page(`/sources/${id}`), /Gen 1:1/);
 });
 
+test("the links to the verses before and after sit beside the chapter link, once", async () => {
+  const t = await page("/gen/1/2");
+  assert.ok(t.indexOf('rel="prev"') > t.indexOf(">Gen 1</a>") && t.indexOf('rel="next"') < t.indexOf("<h1>"));
+  assert.equal(t.match(/class="btn" href="\/wisdom\/gen\/1\/\d"/g).length, 2);
+});
+
 test("text is escaped", async () => {
   for (const p of ["/gen/1", "/gen/1/1", "/ideas/T0301"]) {
     const t = await page(p);

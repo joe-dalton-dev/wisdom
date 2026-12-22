@@ -24,7 +24,6 @@ h3{font-weight:500;font-size:19px;margin:0 0 6px}
 .hero .wrap{position:relative;align-items:center;padding-block:clamp(28px,5vw,72px) clamp(48px,8vw,110px)}.hero h1{text-transform:uppercase;letter-spacing:.04em}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
 .two.wide{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.two.narrow{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px;margin-bottom:20px}
 .panel{background:rgba(255,255,255,.9);padding:clamp(20px,3vw,36px);border-radius:2px}
 .or{font:26px/1.6 var(--serif);margin:0 0 12px}.or.small{font-size:21px;margin:0}
 .or[lang=he],.or[lang=ar]{font-family:"Noto Naskh Arabic","SBL Hebrew","Noto Serif Hebrew","Times New Roman",serif;font-size:1.9em;line-height:1.8}
@@ -67,7 +66,7 @@ details{margin-top:12px}summary{cursor:pointer;padding:10px 0;font-weight:500}de
 .index td:first-child{width:110px;white-space:nowrap}.index a{display:inline-block;padding:4px 0}
 table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%}th,td{text-align:left;font-weight:400;padding:8px 12px 8px 0;border-top:1px solid var(--line)}th{font-weight:500;border:0}
 footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500}footer p{margin:6px 0;max-width:100ch;overflow-wrap:anywhere}footer p:last-child a{margin-right:16px}
-@media(max-width:800px){.two,.two.wide,.two.narrow,.pair{grid-template-columns:minmax(0,1fr)}.brand{flex-basis:100%}
+@media(max-width:800px){.two,.two.wide,.two.narrow{grid-template-columns:minmax(0,1fr)}.brand{flex-basis:100%}
 .verse{grid-template-columns:36px minmax(0,1fr)}.verse>div{grid-column:2}.refs{grid-template-columns:minmax(0,1fr);gap:2px}.refs dd{margin-bottom:10px}.fund{grid-template-columns:minmax(0,1fr) auto}.fund span:last-child{grid-column:1/-1;font-size:16px}}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:20px 36px}.trio .tr{font-size:21px;line-height:1.5}.trio .badge{margin:0}
 .tag{display:inline-block;padding:2px 12px;border-radius:2px;font-size:15px;font-weight:500}.agrees{background:#fff;border:1px solid var(--line)}.smoothed{background:var(--ink);color:#fff}.two-meanings{background:var(--hit)}.copies-differ{background:#a3541a;color:#fff}

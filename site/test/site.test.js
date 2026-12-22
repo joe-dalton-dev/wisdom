@@ -207,3 +207,12 @@ test("an English matched to the passages stands beside each one, with a note whe
   assert.match(await page("/ideas/T0301"), /of &lt;two&gt;<\/p><p class="src">Not &lt;exact&gt;/);
   assert.doesNotMatch(await page("/ench/1"), /no person has checked the matches/);
 });
+
+test("every book gets the same page, without the parts it lacks", async () => {
+  const [full, plain] = [await page("/gen/1/3"), await page("/ench/2/1")];
+  for (const t of [full, plain]) assert.match(t, /<div class="panel trio">/);
+  assert.doesNotMatch(plain, /Word by word|Around this verse|id="map"|class="tag|made by AI, like our translation/);
+  assert.match(plain, /The highlight shows the words behind “Ultimate reality”/);
+  const chapter = await page("/gen/1");
+  assert.ok(chapter.indexOf("the Word was</p>") < chapter.indexOf("the Word &lt;was&gt;</p>"), "both translations, ours first");
+});

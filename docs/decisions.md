@@ -69,3 +69,31 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - A verse page leads with what the **original says**: the original, our own close translation (marked as AI, not yet checked) and a common translation side by side, then word by word.
 - Each verse says whether the common translation agrees, smooths the original, or whether the original has two meanings or the old copies differ. Doubt is shown, not hidden.
 - Starts with John 1. The other chapters keep the common translation until they are translated.
+
+## 2026-12-22 · The Stoics, in Greek and Latin (prepared, no labels yet)
+
+- Same method, cards and codebook as John. Texts come from the local Perseus files, pinned by hash (`config/stoics.example.yaml`).
+- **The unit is a passage**: Perseus sections, cut at sentence ends where they run past about 35 words and lettered (1.3a, 1.3b), so every quote keeps its scholarly reference.
+- The speaker is set in the config. No published data lists the people named in these texts, so "people" stays empty.
+- `estimate` works from John's real bill. The books rest on John's trial, so there is no second trial; the Enchiridion, the smallest, is meant to go first and show whether the themes fit Stoic ideas.
+
+## 2026-12-22 · Five rule changes from the comparison with Nave and Torrey (maintainer)
+
+Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_themes` 0.2.0, and in the definitions of codebook 0.1.2:
+1. Statements that say nearly the same get the same labels. `twins` lists leftovers after the judge; it only finds similar wording.
+2. God choosing, giving or drawing people is Providence.
+3. A stated reason for persecution is Suffering; suffering that is only told is not.
+4. Every verse of a prayer request gets Devotion & prayer.
+5. Being born of God is Liberation & salvation.
+
+`panel` now refuses a finished book unless `--redo` is given, because changed cards would mean paying for it again.
+
+## 2026-12-22 · New theme: Divine love, T0307 (maintainer)
+
+- Found by the maintainer's reading check of 30 verses of John. Added in codebook 0.1.3, for later books and for 11 verses of John where the readers had suggested it. No model run. An exception to the 20-sentence, 3-book, 2-tradition rule for new labels.
+
+## 2026-12-22 · Labels changed after a run (maintainer)
+
+- Changes to decided labels go in `corrections.jsonl` beside `decided.jsonl`, one line per change with who, when and why. `decided.jsonl` stays as the panel wrote it. The file is private, like the labels.
+- `publish` applies the changes, and stops if one names an unknown label or words that are not in the verse. The note of a changed verse says what changed.
+- First use: Divine love (T0307), added to the verses of John where a reader had suggested it before the list had it.

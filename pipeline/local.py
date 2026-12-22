@@ -1,7 +1,10 @@
-"""Analyse a New Testament book in Greek with local models: python -m pipeline.local <command>
+"""Analyse a book in its original language: python -m pipeline.local <command>
 
   doctor     check Ollama and each model: installed, fits the card, honours the format, reads the full prompt
-  split      download the Greek text, cut it into verses, line up the English translations
+  split      New Testament: download the Greek, cut it into verses, line up the English translations
+             Stoics (config with edition_root): cut the Greek or Latin into passages
+  twins      passages in nearly the same words with different themes, for a last look; sends nothing
+  estimate   what panel would cost; sends nothing
   reference  Claude labels 36 windows as the reference set (costs money; asks first; see --max-usd)
   compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
   errors     where one model's labels differ from the reference set, on the dev part only
@@ -12,7 +15,7 @@
   status     how far each model has got
   publish    write results.sqlite and the Obsidian vault
 
-Settings are in config/john.yaml. Every command can be stopped with Ctrl+C and run again.
+Settings are in config/john.yaml, or the file given with --config. Every command can be stopped with Ctrl+C and run again.
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ import json
 import pathlib
 import sys
 
-from . import export, gold, greek, merge, panel, published, vault
+from . import edition, export, gold, greek, merge, panel, published, vault
 from .__main__ import load_cfg, send
 from .assemble import AGENTS, Codebook, variant_tag
 from .ledger import MAX_ATTEMPTS
@@ -117,7 +120,12 @@ def compare(cfg, books, a):
 def publish(cfg, books):
     cb = Codebook()
     domains = {d["id"]: d["label"] for d in cb.themes["domains"]}
-    pairs, meas = [], {}
+    pairs, meas, own = [], {}, set(books)
+    # The vault holds every book. Books of another config are read from its results, so none is dropped from the vault.
+    for path in cfg.get("publish_with", []):
+        other = load_cfg(path)
+        rows = [(b, merge.merge(other, b)) for b in other["books"]]
+        pairs += [(b, r) for b, r in rows if any(x["agents"] for x in r)]  # a book with no labels yet gets no empty notes
     for b in cfg["books"]:
         if b["id"] not in books:
             continue
@@ -128,14 +136,14 @@ def publish(cfg, books):
                 p = meas.setdefault(kind, {}).get(k, (0, 0))
                 meas[kind][k] = (p[0] + x, p[1] + n)
     db = pathlib.Path(cfg["out_dir"]) / "results.sqlite"
-    print(f"{db}:", export.build(db, {b["id"]: rows for b, rows in pairs}, domains))
+    print(f"{db}:", export.build(db, {b["id"]: rows for b, rows in pairs if b["id"] in own}, domains))
     root = pathlib.Path(cfg["vault_dir"])
     print(f"{root}:", vault.write(root, vault.Vault(cfg, cb, pairs, meas).build()))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish"])
+    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish", "estimate", "twins"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
     ap.add_argument("--chapter", type=int, help="run: only this chapter")
@@ -147,6 +155,7 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, help="only the first N windows")
     ap.add_argument("--windows", type=int, default=36, help="reference: how many windows")
     ap.add_argument("--max-usd", type=float, help="hard stop for all Claude spend on this book (default 2; trial 4 and panel 25, counted apart from the reference set)")
+    ap.add_argument("--redo", action="store_true", help="panel: label a finished book again (costs money)")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation before spending")
     a = ap.parse_args(argv)
     if a.max_usd is None:
@@ -158,7 +167,14 @@ def main(argv=None):
     books = book_ids(cfg, a.book)
     out = pathlib.Path(cfg["out_dir"])
 
-    if a.command == "split":
+    if a.command == "split" and "edition_root" in cfg:
+        for m in edition.run_split(cfg, books):
+            print(json.dumps(m, indent=1, ensure_ascii=False))
+    elif a.command == "estimate":
+        for b in books:
+            e = panel.estimate(cfg, b)
+            print(f"{b:<14} {e['passages']:>5} passages  readers ${e['readers']:.2f}  judge ${e['judge']:.2f}  total ${e['total']:.2f}")
+    elif a.command == "split":
         for m in greek.run_split(cfg, books):
             print(json.dumps(m, indent=1, ensure_ascii=False))
         for b, m in published.run(cfg, books).items():
@@ -191,10 +207,21 @@ def main(argv=None):
         print(panel.run(cfg, books, a, trial=True))
         print(panel.show(panel.trial_report(cfg, books)))
     elif a.command == "panel":
-        t = panel.panel_dir(cfg) / "trial.json"
+        # A book in another config can rest on the trial of an earlier book: trial_file: ./data/john/panel/trial.json
+        t = pathlib.Path(cfg.get("trial_file") or panel.panel_dir(cfg) / "trial.json")
         if not t.exists() or not json.loads(t.read_text(encoding="utf-8"))["passed"]:
             sys.exit("The full run needs a trial that passed. Run `python -m pipeline.local trial` first.")
+        done = [b for b in books if panel.finished(cfg, b)]
+        if done and not a.redo:
+            sys.exit(f"Already finished: {', '.join(done)}. The rule cards may have changed since, so running again could cost "
+                     "the whole book. Add --redo only if that is wanted.")
         print(panel.run(cfg, books, a, trial=False))
+    elif a.command == "twins":
+        names = panel._label_names(Codebook())
+        for b in books:
+            for x in panel.twins(cfg, b):
+                print(f"{b} {x['a']} and {x['b']} ({x['score']}): only the first has {[names[t] for t in x['only_a']]}, "
+                      f"only the second {[names[t] for t in x['only_b']]}")
     elif a.command == "sample":
         print(panel.sample(cfg, books))
     elif a.command == "status":

@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import itertools
 import json
+import math
 import pathlib
 import re
 import sys
@@ -28,6 +30,7 @@ from .verify import verify
 
 READERS = [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "medium")]
 STEPS = {"R2": "J2", "R3": "J3", "R5": "J5"}  # reader card -> judge card
+SYSTEM_TOKENS = {"R2": 14300, "R3": 6600, "R5": 2200}  # length of the cached instructions, from the John ledger
 CENTRAL = 2  # salience from which a label counts as a finding; 1 = in passing
 
 
@@ -185,6 +188,28 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     return out
 
 
+def estimate(cfg: dict, book: str) -> dict:
+    """Cost of a whole book from what John really cost, not from the runner's cautious rule. Sends nothing.
+
+    John, 184 windows and 866 verses, by the ledger: input grew with the text (about one token per Greek character
+    in the window), output with the number of verses. Passages of teaching carry more labels than narrative verses,
+    so `dense` raises the output and the judge's share."""
+    dense = cfg.get("dense", 1.5)
+    wins, r = windows(cfg, book, False), Runner({**cfg, "out_dir": str(panel_dir(cfg)), "ledger": ":memory:"})
+    n = sum(len(w["targets"]) for w in wins)
+    out_per = {("R2", 0): 115, ("R2", 1): 250, ("R3", 0): 54, ("R3", 1): 94, ("R5", 0): 56, ("R5", 1): 130}  # tokens per verse
+    readers = 0.0
+    for card in STEPS:
+        for k, (model, effort) in enumerate(READERS):
+            ag, p = r.agent(card, model, effort), r.prices[model]["batch"]
+            for w in wins:
+                user = sum(len(t["text"]) + 25 for part in ("targets", "context_before", "context_after") for t in w[part]) + 250
+                readers += (user * p["input"] + SYSTEM_TOKENS[card] * (0.99 * p["cache_read"] + 0.01 * p["cache_write"])
+                            + out_per[card, k] * dense * len(w["targets"]) * p["output"]) / 1e6
+    judge = 3.93 / 866 * n * dense  # Fable's bill for John, per verse
+    return {"passages": n, "readers": readers, "judge": judge, "total": readers + judge}
+
+
 # ---------- final labels ----------
 def rescue(cfg: dict, book: str) -> int:
     """Check rejected replies again with the present verifier. Nothing is sent, so an improved check costs nothing."""
@@ -258,6 +283,36 @@ def decide(cfg: dict, book: str) -> dict:
     _write(d / "decided.jsonl", out)
     return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out), "review": sum(bool(x.get("review") or x["unsettled"]) for x in out),
             "unsettled": sum(bool(x["unsettled"]) for x in out)}
+
+
+def finished(cfg: dict, book: str) -> bool:
+    """Every verse has its final labels. Changed cards give every job a new key, so running again would pay for all of it."""
+    rows = {r["unit_id"]: r for r in _jsonl(panel_dir(cfg) / book / "decided.jsonl")}
+    ids = [s["id"] for s in _jsonl(pathlib.Path(cfg["out_dir"]) / book / "sentences.jsonl")]
+    return bool(ids) and all(i in rows and complete(rows[i]) and not rows[i]["unsettled"] for i in ids)
+
+
+def twins(cfg: dict, book: str, at_least: float = 0.6) -> list[dict]:
+    """Passages in nearly the same words whose central themes differ, for a last look after the judge. No model is involved.
+
+    Words are cut to five letters, a rough stand-in for Greek and Latin endings, and rare words weigh more. Two passages
+    that say the same in other words are not found: John 6:44 and 6:65 score only 0.35."""
+    text = {s["id"]: s for s in _jsonl(pathlib.Path(cfg["out_dir"]) / book / "sentences.jsonl") if s["text"]}
+    themes = {r["unit_id"]: {t["id"] for t in r.get("themes", []) if t["salience"] >= CENTRAL}
+              for r in _jsonl(panel_dir(cfg) / book / "decided.jsonl")}
+    words = {i: {w[:5] for w in _words(s["text"]) if len(w) > 2} for i, s in text.items() if i in themes}
+    seen = collections.Counter(w for ws in words.values() for w in ws)
+    weigh = lambda ws: sum(math.log(len(words) / seen[w]) for w in ws)  # noqa: E731
+    out = []
+    for a, b in itertools.combinations(words, 2):
+        both = words[a] & words[b]
+        if len(both) < 4 or themes[a] == themes[b]:
+            continue
+        score = weigh(both) / (min(weigh(words[a]), weigh(words[b])) or 1)
+        if score >= at_least:
+            out.append({"a": text[a]["ref"], "b": text[b]["ref"], "score": round(score, 2),
+                        "only_a": sorted(themes[a] - themes[b]), "only_b": sorted(themes[b] - themes[a])})
+    return sorted(out, key=lambda x: -x["score"])
 
 
 def complete(row: dict) -> bool:

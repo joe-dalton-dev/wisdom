@@ -338,3 +338,60 @@ def score(cfg: dict, agent: str, against: str = "", split: str = "", source: str
     tag = ("@" + against if against else ("" if source == "pilot" else "@" + source)) + (f".{split}" if split else "")
     (g / f"score_{agent}{tag}.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     return res
+
+
+def agreement(cfg: dict, split: str = "") -> dict:
+    """How well the two reference models match each other: the most a candidate's score can sensibly mean."""
+    g, c = gold_dir(cfg), collections.Counter()
+    (m_a, _), (m_b, _) = REF_MODELS
+    for book in cfg["books"]:
+        b = book["id"]
+        keep = split_units(cfg, b, split)
+        for agent in GOLD_AGENTS:
+            ra, rb = (_latest(g / b / f"out_{agent}@{m}.jsonl") for m in (m_a, m_b))
+            for uid in ra.keys() & rb.keys():
+                if keep is not None and uid not in keep:
+                    continue
+                for kind in (("themes", "topics") if agent == "S2" else ("rules",)):
+                    A, B = (collections.Counter(_s3_key(r) if kind == "rules" else {t["id"] for t in r.get(kind, [])})
+                            for r in (ra[uid], rb[uid]))
+                    c[kind, "tp"] += sum((A & B).values())
+                    c[kind, "fp"] += sum((B - A).values())
+                    c[kind, "fn"] += sum((A - B).values())
+    return {k: _prf(c[k, "tp"], c[k, "fp"], c[k, "fn"])["f1"] for k in ("themes", "topics", "rules")}
+
+
+def errors(cfg: dict, model: str, tag: str, top: int = 12, examples: int = 12) -> str:
+    """Error report on the dev part. Test windows are never shown, only scored."""
+    g, cb = gold_dir(cfg), Codebook()
+    info = {t["id"]: (t["label"], t.get("domain") or t.get("group")) for t in cb.themes["themes"] + cb.topics["topics"]}
+    out = [f"== {tag} (dev part)"]
+    for book in cfg["books"]:
+        b = book["id"]
+        keep = split_units(cfg, b, "dev")
+        texts = {s["id"]: s for s in _jsonl(g / b / "sentences.jsonl")}
+        gold, pred = _latest(g / b / "gold_S2.jsonl"), _latest(g / b / f"out_S2@{tag}.jsonl")
+        shown = 0
+        for kind in ("themes", "topics"):
+            extra, missed, near, wrong, n_g, n_p = collections.Counter(), collections.Counter(), 0, 0, 0, 0
+            for uid in sorted(keep & gold.keys() & pred.keys()):
+                G, P = ({t["id"] for t in r.get(kind, [])} for r in (gold[uid], pred[uid]))
+                n_g, n_p = n_g + len(G), n_p + len(P)
+                extra.update(P - G)
+                missed.update(G - P)
+                doms = {info[i][1] for i in G - P}
+                near += sum(info[i][1] in doms for i in P - G)
+                wrong += len(P - G)
+                if kind == "themes" and G != P and shown < examples:
+                    shown += 1
+                    name = lambda ids: ", ".join(info[i][0] for i in sorted(ids)) or "none"  # noqa: E731
+                    out.append(f"{uid} {texts[uid].get('asv') or texts[uid]['text']}\n    reference: {name(G)}\n    model: {name(P)}")
+            fmt = lambda c: "; ".join(f"{info[i][0]} {n}" for i, n in c.most_common(top)) or "none"  # noqa: E731
+            out.append(f"{kind}: reference {n_g} labels, model {n_p}; {near} of {wrong} wrong labels are in the right domain\n"
+                       f"  added too often: {fmt(extra)}\n  missed: {fmt(missed)}")
+        g3, p3 = _latest(g / b / "gold_S3.jsonl"), _latest(g / b / f"out_S3@{tag}.jsonl")
+        for uid in sorted(keep & g3.keys() & p3.keys()):
+            if _s3_key(g3[uid]) != _s3_key(p3[uid]):
+                show = lambda r: "; ".join(f"{n['modality']}: {n['action']}" for n in r.get("norms", [])) or "none"  # noqa: E731
+                out.append(f"rules {uid} {texts[uid].get('asv', '')}\n    reference: {show(g3[uid])}\n    model: {show(p3[uid])}")
+    return "\n".join(out)

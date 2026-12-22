@@ -88,9 +88,13 @@ def variant_tag(model: str, lane: str = "") -> str:
     return "@".join(x for x in (re.sub(r"[^A-Za-z0-9._-]+", "-", model or ""), lane) if x)
 
 
+def local_rules(root: pathlib.Path = ROOT) -> dict:
+    return yaml.safe_load((root / "agents/local_rules.yaml").read_text(encoding="utf-8"))
+
+
 class Agent:
     def __init__(self, short: str, codebook: Codebook | None = None, root: pathlib.Path = ROOT,
-                 model: str | None = None, effort: str | None = None, lane: str = ""):
+                 model: str | None = None, effort: str | None = None, lane: str = "", rules: bool = False):
         self.short = short
         self.card = yaml.safe_load((root / "agents" / f"{ALL_CARDS[short]}.yaml").read_text(encoding="utf-8"))
         self.default_model = self.card["model"]
@@ -99,6 +103,7 @@ class Agent:
         if effort:
             self.card["effort"] = effort
         # A lane is another rendering of the same sentence windows ("en" = with an English line as an aid).
+        self.rules = local_rules(root).get(short, "").strip() if rules else ""
         self.lane = lane if self.card["unit"] == "sentence" else ""
         self.codebook = codebook or Codebook(root)
         base = (root / "agents/_base.md").read_text(encoding="utf-8")
@@ -137,6 +142,8 @@ class Agent:
         parts += [self.codebook.render(lbl) for lbl in self.card["labels"]]
         if self.card.get("examples"):
             parts.append("EXAMPLES\n" + "\n\n".join(self.card["examples"]))
+        if self.rules:
+            parts.append(self.rules)
         return "\n\n".join(parts)
 
     @staticmethod

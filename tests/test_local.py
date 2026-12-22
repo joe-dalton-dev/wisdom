@@ -197,7 +197,18 @@ class LocalTest(unittest.TestCase):
         out = self.cli("compare")
         self.assertIn("Best on dev: gemma4:12b", out)
         self.assertIn("Second opinion: qwen3.5:9b", out)
+        self.assertIn("Claude Opus against Claude Sonnet on dev: themes", out)
         self.assertTrue((self.tmp / "out/gold/john/out_S2@gemma4-12b@en.jsonl").exists())
+
+        # A recipe calls the same model with extra rules and reasoning, and keeps its labels apart.
+        Handler.seen.clear()
+        out = self.cli("compare", "--model", "gemma4:12b+think", "--text", "en")
+        body = Handler.seen[0]
+        self.assertEqual((body["model"], body["think"], body["options"]["num_predict"]), ("gemma4:12b", True, 8192))
+        self.assertTrue(any("LAST CHECKS" in x["messages"][0]["content"] for x in Handler.seen))
+        self.assertIn("Second opinion: qwen3.5:9b", out)
+        self.assertTrue((self.tmp / "out/gold/john/out_S2@gemma4-12b-think@en.jsonl").exists())
+        self.assertIn("themes: reference", self.cli("errors", "--model", "gemma4:12b+think", "--text", "en"))
 
         self.cli("run", "--chapter", "5")
         self.cli("run")

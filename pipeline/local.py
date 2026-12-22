@@ -4,6 +4,7 @@
   split      download the Greek text, cut it into verses, line up the English translations
   reference  Claude labels 36 windows as the reference set (costs money; asks first; see --max-usd)
   compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
+  errors     where one model's labels differ from the reference set, on the dev part only
   run        label the book with the chosen model (--second: with the second-opinion model)
   status     how far each model has got
   publish    write results.sqlite and the Obsidian vault
@@ -20,6 +21,7 @@ import sys
 from . import export, gold, greek, merge, vault
 from .__main__ import load_cfg, send
 from .assemble import AGENTS, Codebook, variant_tag
+from .ledger import MAX_ATTEMPTS
 from .ollama import doctor
 from .runner import Runner, book_ids
 
@@ -61,20 +63,22 @@ def reference(cfg, books, a):
 
 def compare(cfg, books, a):
     r = Runner(gold.gold_cfg(cfg))
-    cands = [(m, lane) for m in (a.model or cfg["candidates"]) for lane in LANES]
+    cands = [(m, lane) for m in (a.model or cfg["candidates"]) for lane in (LANES if a.text is None else [a.text])]
     if a.haiku:
         cands = [(HAIKU, "")]
     rows = []
     for model, lane in cands:
-        # Haiku is the cards' own model, so its lane has no model tag.
-        jobs = r.plan(gold.GOLD_AGENTS, books, a.limit, model=model, lane=lane)
-        if jobs:
+        for _ in range(MAX_ATTEMPTS):  # later passes only redo windows with gaps
+            # Haiku is the cards' own model, so its lane has no model tag.
+            jobs = r.plan(gold.GOLD_AGENTS, books, a.limit, model=model, lane=lane)
+            if not jobs:
+                break
             print(f"\n{model}, {LANES[lane]}: {len(jobs)} windows")
             res = r.run_sync(jobs, a.max_usd, workers=1 if r.is_local(model) else 4)
             print("  ", res["counts"])
             if res["stopped_by_cap"]:
                 sys.exit("Stopped early. Run the same command again to continue.")
-    for model in [HAIKU, *cfg["candidates"]]:
+    for model in [HAIKU, *(m for m, s in r.prices.items() if s["provider"] == "ollama")]:
         for lane in LANES:
             tag = variant_tag("" if model == HAIKU else model, lane)
             if not all((gold.gold_dir(cfg) / b / (f"out_S2@{tag}.jsonl" if tag else "out_S2.jsonl")).exists() for b in books):
@@ -93,9 +97,13 @@ def compare(cfg, books, a):
         print(f"{x['model']:<18} {x['shown']:<16} " + " ".join(f"{x['dev_' + k]:>5.2f} / {x['test_' + k]:.2f}" for k in ("themes", "topics", "rules"))
               + f" {x['dev_missing']:>3}/{x['test_missing']}")
     (gold.gold_dir(cfg) / "compare.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    for split in ("dev", "test"):
+        ag = gold.agreement(cfg, split)
+        print(f"For scale, Claude Opus against Claude Sonnet on {split}: " + ", ".join(f"{k} {v:.2f}" for k, v in ag.items()))
     local = [x for x in rows if x["model"] != HAIKU]
+    base = lambda x: r.prices[x["model"]].get("model", x["model"])  # noqa: E731 - recipes of one model are not a second opinion
     if local:
-        second = next((x for x in local if x["model"] != local[0]["model"]), None)
+        second = next((x for x in local if base(x) != base(local[0])), None)
         print(f"\nBest on dev: {local[0]['model']} ({local[0]['shown']})"
               + (f". Second opinion: {second['model']} ({second['shown']})." if second else ".")
               + "\nPut them under primary and second in config/john.yaml.")
@@ -122,12 +130,13 @@ def publish(cfg, books):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "run", "status", "publish"])
+    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "status", "publish"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
     ap.add_argument("--chapter", type=int, help="run: only this chapter")
     ap.add_argument("--agent", action="append", choices=list(AGENTS))
     ap.add_argument("--model", action="append", help="doctor, compare: only these models")
+    ap.add_argument("--text", choices=list(LANES), help="compare: only Greek alone ('') or only Greek + English (en)")
     ap.add_argument("--second", action="store_true", help="run: use the second-opinion model")
     ap.add_argument("--haiku", action="store_true", help="compare: also score Claude Haiku (costs a few cents)")
     ap.add_argument("--limit", type=int, help="only the first N windows")
@@ -154,6 +163,10 @@ def main(argv=None):
         reference(cfg, books, a)
     elif a.command == "compare":
         compare(cfg, books, a)
+    elif a.command == "errors":
+        for m in a.model or cfg["candidates"]:
+            for lane in (LANES if a.text is None else [a.text]):
+                print(gold.errors(cfg, m, variant_tag(m, lane)))
     elif a.command == "run":
         pick = cfg.get("second" if a.second else "primary") or {}
         if not pick.get("model"):

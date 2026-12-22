@@ -72,10 +72,10 @@ class OllamaClient:
         return self._digests
 
     def chat(self, model: str, system: str, user: str, schema: dict | None, spec: dict, attempt: int = 0,
-             num_predict: int = NUM_PREDICT) -> dict:
-        body = {"model": model, "stream": False, "keep_alive": "30m", "truncate": False, "shift": False,
+             num_predict: int | None = None) -> dict:
+        body = {"model": spec.get("model", model), "stream": False, "keep_alive": "30m", "truncate": False, "shift": False,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                "options": {"num_ctx": spec.get("num_ctx", 20480), "num_predict": num_predict,
+                "options": {"num_ctx": spec.get("num_ctx", 20480), "num_predict": num_predict or spec.get("num_predict", NUM_PREDICT),
                             "temperature": 0 if attempt == 0 else 0.4, "seed": 7 + attempt}}
         if "think" in spec:
             body["think"] = spec["think"]
@@ -95,7 +95,7 @@ class OllamaClient:
         usage = types.SimpleNamespace(input_tokens=r.get("prompt_eval_count", 0), output_tokens=r.get("eval_count", 0),
                                       cache_read_input_tokens=0, cache_creation_input_tokens=0)
         return types.SimpleNamespace(
-            id=None, model=agent.model, digest=self.digests().get(agent.model, ""), usage=usage,
+            id=None, model=agent.model, digest=self.digests().get(spec.get("model", agent.model), ""), usage=usage,
             stop_reason="max_tokens" if r.get("done_reason") == "length" else "end_turn",
             content=[types.SimpleNamespace(type="text", text=r["message"]["content"])])
 
@@ -106,15 +106,16 @@ def doctor(client: OllamaClient, models: list[str], agent, window: dict, specs: 
     have = client.digests()
     out = []
     for m in models:
-        row = {"ollama": version, "model": m, "installed": m in have}
+        row = {"ollama": version, "model": m, "installed": specs[m].get("model", m) in have}
+        name = specs[m].get("model", m)
         if not row["installed"]:
-            row["fix"] = f"ollama pull {m}"
+            row["fix"] = f"ollama pull {name}"
             out.append(row)
             continue
         try:
             schema = window_schema(agent.schema, window)
             r = client.chat(m, agent.system, agent.user_message(window), schema, specs[m])
-            ps = next((p for p in client.call("/api/ps").get("models", []) if p["name"] == m), {})
+            ps = next((p for p in client.call("/api/ps").get("models", []) if p["name"] == name), {})
             row["gb"] = round(ps.get("size", 0) / 1e9, 1)
             row["on_gpu_pct"] = round(100 * ps.get("size_vram", 0) / ps["size"]) if ps.get("size") else None
             row["context"] = ps.get("context_length")
@@ -127,7 +128,7 @@ def doctor(client: OllamaClient, models: list[str], agent, window: dict, specs: 
                 row["format_ok"] = False
             # Ask for something from the start of a long prompt; a cut prompt cannot answer.
             probe = client.chat(m, "The password is KINGFISHER.\n\n" + agent.system, "Reply with the password only.",
-                                None, specs[m], num_predict=300)
+                                None, specs[m], num_predict=2000)
             row["full_prompt_read"] = bool(re.search("kingfisher", probe["message"]["content"], re.I))
         except OllamaError as e:
             row["error"] = str(e)

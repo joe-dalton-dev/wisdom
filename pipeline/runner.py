@@ -84,7 +84,8 @@ class Runner:
     def agent(self, short: str, model: str | None = None, effort: str | None = None, lane: str = "") -> Agent:
         key = (short, model or "", effort or "", lane)
         if key not in self._agents:
-            self._agents[key] = Agent(short, self.codebook, model=model, effort=effort, lane=lane)
+            self._agents[key] = Agent(short, self.codebook, model=model, effort=effort, lane=lane,
+                                      rules=bool(self.prices.get(model or "", {}).get("rules")))
         return self._agents[key]
 
     def ag(self, job: dict) -> Agent:

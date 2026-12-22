@@ -99,11 +99,14 @@ python -m pipeline.local split
 python -m pipeline.local doctor                      # each model: installed, on the GPU, format kept, full prompt read
 python -m pipeline.local reference                   # Claude reference set; asks before spending; $2 cap
 python -m pipeline.local compare                     # scores every model, Greek alone and Greek + English
+python -m pipeline.local errors --model gemma4:12b     # where a model goes wrong (dev part only)
 # put the winner and runner-up into config\john.yaml
 python -m pipeline.local run --chapter 3
 python -m pipeline.local run --second --chapter 3
 python -m pipeline.local publish                     # results.sqlite and the vault
 ```
+
+Names such as `gemma4:12b+think` in `agents/models.lock` are recipes: the same model with the extra rules in `agents/local_rules.yaml`, with or without reasoning.
 
 Every command can be stopped with Ctrl+C and run again; finished work is kept. The vault script only touches files it wrote itself.
 

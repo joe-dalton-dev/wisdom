@@ -316,7 +316,19 @@ class LocalTest(unittest.TestCase):
         for bad in ({"remove": "T0101"}, {"add": {**change["add"], "id": "T9999"}}, {"add": {**change["add"], "span": "λόγος"}}):
             with self.assertRaises(ValueError):
                 merge.correct({"themes": []}, rows["5:3"]["text"], [{**change, **bad}], {"T0401": ("x", "y")})
+        # Another config's book joins the vault only once it has labels.
+        other, unit = {**self.cfg, "out_dir": str(self.tmp / "other"), "books": [{**self.cfg["books"][0], "id": "mark", "short": "Mark"}]}, self.tmp / "other/mark"
+        unit.mkdir(parents=True)
+        (unit / "sentences.jsonl").write_bytes((self.tmp / "out/john/sentences.jsonl").read_bytes())
+        (self.tmp / "other.yaml").write_text(json.dumps(other), encoding="utf-8")
+        self.cfg_path.write_text(json.dumps({**self.cfg, "publish_with": [str(self.tmp / "other.yaml")]}), encoding="utf-8")
         self.cli("publish")
+        self.assertFalse((self.tmp / "vault/Verses/Mark").exists())
+        labels = self.tmp / "other/panel/mark/decided.jsonl"
+        labels.parent.mkdir(parents=True)
+        labels.write_bytes(path.with_name("decided.jsonl").read_bytes())
+        self.cli("publish")
+        self.assertTrue((self.tmp / "vault/Verses/Mark").exists())
         text = (self.tmp / "vault/Verses/John/John 5.3.md").read_text(encoding="utf-8")
         self.assertIn("2026-12-22, A person: added Compassion & mercy. It says so.", text)
         self.assertEqual(path.with_name("decided.jsonl").read_bytes(), before)

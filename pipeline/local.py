@@ -124,7 +124,8 @@ def publish(cfg, books):
     # The vault holds every book. Books of another config are read from its results, so none is dropped from the vault.
     for path in cfg.get("publish_with", []):
         other = load_cfg(path)
-        pairs += [(b, merge.merge(other, b)) for b in other["books"]]
+        rows = [(b, merge.merge(other, b)) for b in other["books"]]
+        pairs += [(b, r) for b, r in rows if any(x["agents"] for x in r)]  # a book with no labels yet gets no empty notes
     for b in cfg["books"]:
         if b["id"] not in books:
             continue

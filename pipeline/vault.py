@@ -212,7 +212,7 @@ class Vault:
             b[-1] = ("## How the labels were made\n\nTwo models read every verse without seeing each other's answer. A third, "
                      "stronger model decided where they differed, without knowing whose answer was whose. "
                      "High: both readers gave the label. Medium: one did, and the judge kept it. Low: the judge found two readings equally "
-                     "possible; these are the verses to review. This measures agreement between models, not scholarly truth.\n\n"
+                     "possible; if it concerns a rule or a central label, the verse is marked for review. This measures agreement between models, not scholarly truth.\n\n"
                      + table(["Labels", "Readers agreed", "Judge decided", "Still open"], [
                          [names[k], pct(sum(k in r["agreed"] for r in two), n), sum(k in r["reasons"] for r in two),
                           sum(k in r["open"] for r in two)] for k in names]))

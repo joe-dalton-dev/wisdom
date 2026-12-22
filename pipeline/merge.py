@@ -88,7 +88,7 @@ def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
         main = r["themes"][:1] or r["topics"][:1] or r["norms"][:1]
         r["confidence"] = (main[0]["level"] if main else "none" if not done else "low" if "R2" in r["open"]
                            else "high" if "R2" in x["agreed"] else "medium")
-        r["review"] = bool(x.get("open") or x.get("unsettled"))
+        r["review"] = bool(x.get("review") or x.get("unsettled"))
         out.append(r)
     return sorted(out, key=lambda r: (r["chapter"], r["verse"]))
 

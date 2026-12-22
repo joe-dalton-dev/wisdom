@@ -193,6 +193,9 @@ def decide(cfg: dict, book: str) -> dict:
                 row["reasons"][card] = J["reason"]
                 if J["open"]:
                     row["open"].append(card)
+                    # Worth a person's time: a rule, or a label that at least one of the three calls central.
+                    row["review"] = row.get("review", False) or card == "R3" or (card == "R2" and any(
+                        s >= CENTRAL for r in (A, B, J) for s in _labels(r).values()))
             final = A if agreed else J or {}
             one = "low" if J and J["open"] else "medium"  # level of a label only one reader gave
             if card == "R2":
@@ -218,7 +221,7 @@ def decide(cfg: dict, book: str) -> dict:
                                    for s in f["social"] if final or (s["category"], s["role"]) in both]}
     out = [rows[i] for i in sorted(rows)]
     _write(d / "decided.jsonl", out)
-    return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out),
+    return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out), "review": sum(bool(x.get("review") or x["unsettled"]) for x in out),
             "unsettled": sum(bool(x["unsettled"]) for x in out)}
 
 

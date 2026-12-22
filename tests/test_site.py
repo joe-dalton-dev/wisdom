@@ -1,6 +1,7 @@
 """The website's graph export. Run: python -m unittest tests.test_site"""
 from __future__ import annotations
 
+import json
 import pathlib
 import sqlite3
 import tempfile
@@ -68,6 +69,16 @@ class BuildTest(unittest.TestCase):
         # Nothing leaves the PC that the config does not name.
         sql = (self.tmp / "site/graph.sql").read_text(encoding="utf-8")
         self.assertNotIn("SECRET", sql)
+
+    def test_english_by_chapter(self):
+        f = self.tmp / "sentences.jsonl"
+        f.write_text("".join(json.dumps({"book": b, "chapter": 1, "chapter_english": e}) + "\n" for b, e in (("john", "Whole"), ("john", "Whole"), ("x", "Other"))), encoding="utf-8")
+        self.cfg["books"][0] |= {"unit": "passage", "translations": {"h": {"name": "H", "licence": "PD", "status": "published", "chapters": str(f)}}}
+        site.build(self.cfg, "2026-12-22")
+        db = sqlite3.connect(self.tmp / "site/graph.sqlite")
+        self.assertEqual(db.execute("SELECT * FROM chapter_texts").fetchall(), [("john", 1, "john.h", "Whole")])
+        self.assertEqual(db.execute("SELECT unit FROM books").fetchone()[0], "passage")
+        db.close()
 
     def test_history_keeps_one_line_a_day(self):
         site.build(self.cfg, "2026-12-22")

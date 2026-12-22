@@ -73,6 +73,10 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 .tag{display:inline-block;padding:2px 12px;border-radius:2px;font-size:15px;font-weight:500}.agrees{background:#fff;border:1px solid var(--line)}.smoothed{background:var(--ink);color:#fff}.two-meanings{background:var(--hit)}.copies-differ{background:#a3541a;color:#fff}
 .words{list-style:none;padding:0;margin:6px 0 30px;display:flex;flex-wrap:wrap;gap:12px 22px}.words span{display:block;font:20px/1.4 var(--serif)}.words small{font-size:15px;color:var(--soft)}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 44px}.notes p{margin:0;max-width:62ch}.notes [lang]{font-family:var(--serif)}.notes+.src{margin-bottom:36px}
+.whole{margin:18px 0 32px}.whole p{max-width:75ch}.whole p.src{margin-bottom:8px}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px 56px;margin-bottom:44px}.compare>div>a{display:inline-block;padding:4px 0;font-weight:500}
+.compare ul{list-style:none;margin:0;padding:0}.compare li{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:12px;align-items:center;font-size:15px}.compare b{font-weight:500;text-align:right}
+.compare i{display:block;height:12px;background:#fff}.compare i span{display:block;height:100%;border-radius:0 4px 4px 0}.compare .b0{background:var(--ink)}.compare .b1{background:#b4561c}
 /* Maps of writers, verses and themes (src/map.js) */
 .map{display:block;width:100%;height:auto;font-family:Jost,"Segoe UI",system-ui,sans-serif}.map a{text-decoration:none}
 .map.tall,div.tall{display:none}.map .halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}

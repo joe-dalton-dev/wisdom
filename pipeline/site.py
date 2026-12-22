@@ -58,9 +58,9 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     db.row_factory = sqlite3.Row
     have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
-    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "labels", "findings", *readings.TABLES)}
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "chapter_texts", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
-                         book["licence"], book["missing_note"], int(book["published"] is True)))
+                         book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse")))
     text, labels = {}, {}
     verses = sorted((v for v in rows("verses") if v["book"] == book["id"]), key=lambda v: (v["chapter"], v["verse"]))
     for k, v in enumerate(verses):
@@ -73,7 +73,14 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
         if t["status"] == "checked" and not t.get("checked_by"):
             sys.exit(f"{tid}: a checked translation needs checked_by and checked_on.")
         out["translators"].append((tid, k, t["name"], t["licence"], t["status"], t.get("checked_by", ""), str(t.get("checked_on", ""))))
-        if t.get("file"):  # our own, with notes; listed after the translations it is compared with
+        if t.get("chapters"):  # divided into chapters only; the file is the pipeline's sentences.jsonl
+            whole = {}
+            for line in pathlib.Path(t["chapters"]).read_text(encoding="utf-8").splitlines():
+                u = json.loads(line)
+                if u["book"] == book["id"] and u.get("chapter_english"):
+                    whole.setdefault(u["chapter"], u["chapter_english"])
+            out["chapter_texts"] += [(book["id"], c, tid, s) for c, s in sorted(whole.items())]
+        elif t.get("file"):  # our own, with notes; listed after the translations it is compared with
             beside = {x[0]: {p: s for p, x_id, s, _ in out["translations"] if x_id == x[0]} for x in out["translators"][:-1]}
             for table, found in readings.read(t["file"], tid, {v["ref"]: (v["id"], text[v["id"]]) for v in verses}, beside).items():
                 out[table] += found

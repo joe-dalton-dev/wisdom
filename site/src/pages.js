@@ -4,6 +4,7 @@ import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
+const COMPARED = 16; // themes in the comparison between books
 const CUT = 280; // letters of a note shown there
 const STATUS = { published: "Published translation", ai: "AI translation, not yet checked", checked: "AI translation, checked" };
 const KIND = { theme: "Theme", topic: "Topic", rule: "Rule", social: "Social group", mention: "Mentioned" };
@@ -84,6 +85,8 @@ function showReading(p, r, trs, pick) {
 ${r.notes.length > 0 && html`<div class="notes">${r.notes.map((n) => html`<div><h3>${n.title}</h3><p>${greekIn(n.text)}</p></div>`)}</div><p class="src">These notes were made by AI, like our translation, and no scholar has checked them.</p>`}`;
 }
 
+const chapterText = (s, book, n) => first(s, "SELECT c.text whole, r.* FROM chapter_texts c JOIN translators r ON r.id = c.translator WHERE c.book = ? AND c.chapter = ? ORDER BY r.position", book, n);
+
 /** Everything older sources say about one verse. */
 async function around(s, p) {
   const [notes, differ, cross, heads] = await Promise.all([
@@ -130,18 +133,18 @@ ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Sup
 }
 
 export async function read(s) {
-  const rows = await all(s, `SELECT b.id, b.title, b.edition, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
+  const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
   return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${books.size === 0 && html`<p>No book is open to read yet.</p>`}
 ${[...books.values()].map((cs) => html`<h2>${cs[0].title}</h2><p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
-<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} verses labelled">${c.chapter}</a>`)}</div>`)}</div>`);
+<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>`)}</div>`);
 }
 
 export async function chapter(s, book, n) {
   const b = await first(s, `SELECT * FROM books b WHERE b.id = ? AND ${visible(s)}`, book);
   if (!b) return null;
-  const [verses, found, last, trs, noted, data, parted] = await Promise.all([
+  const [verses, found, last, trs, noted, data, parted, whole] = await Promise.all([
     all(s, `SELECT p.*, t.text tr FROM passages p LEFT JOIN translations t ON t.passage = p.id
       AND t.translator = (SELECT id FROM translators WHERE id IN (SELECT translator FROM translations WHERE passage = p.id) ORDER BY position LIMIT 1)
       WHERE p.book = ? AND p.chapter = ? ORDER BY p.position`, book, +n),
@@ -153,6 +156,7 @@ export async function chapter(s, book, n) {
       WHERE p.book = ? AND p.chapter = ? AND ${visibleSource(s)} GROUP BY np.passage`, book, +n),
     mapped(s, book, +n),
     all(s, "SELECT r.passage, r.label FROM readings r JOIN passages p ON p.id = r.passage WHERE p.book = ? AND p.chapter = ? AND r.status <> 'agrees'", book, +n),
+    chapterText(s, book, +n),
   ]);
   const parts = new Map(parted.map((x) => [x.passage, x.label]));
   const notes = new Map(noted.map((x) => [x.passage, x.n]));
@@ -161,8 +165,8 @@ export async function chapter(s, book, n) {
   const step = html`<nav class="step" aria-label="Chapters">${+n > 1 && html`<a class="btn" href="/wisdom/${book}/${+n - 1}">Chapter ${+n - 1}</a>`}${+n < last.n && html`<a class="btn" href="/wisdom/${book}/${+n + 1}">Chapter ${+n + 1}</a>`}</nav>`;
   return layout(s, `${b.short} ${+n}`, "Read", html`<div class="wrap"><h1>${b.short} ${+n}</h1>
 <p class="src">${b.edition}${trs.map((t) => html`, beside the ${t.name}. ${badge(t)}`)}</p>
-${chapterMap(data, b, +n, verses)}<div id="verses"></div>
-${verses.map((v) => html`<article class="verse"><a class="num" href="${at(v)}" aria-label="${b.short} ${v.ref}">${v.verse}</a>${original({ ...v, ...b }, null, "or small")}<div><p class="tr">${v.tr}</p>${parts.has(v.id) && html`<p class="src"><a href="${at(v)}">${parts.get(v.id)}</a></p>`}
+${whole && html`<section class="panel whole"><h2>In English</h2>${paragraphs(whole.whole)}<p class="src">${whole.name}</p>${badge(whole)}</section><h2>In Greek, passage by passage</h2>`}${chapterMap(data, b, +n, verses)}<div id="verses"></div>
+${verses.map((v) => html`<article class="verse"><a class="num" href="${at(v)}" aria-label="${b.short} ${v.ref}">${b.unit === "verse" ? v.verse : v.ref}</a>${original({ ...v, ...b }, null, "or small")}<div>${v.tr && html`<p class="tr">${v.tr}</p>`}${parts.has(v.id) && html`<p class="src"><a href="${at(v)}">${parts.get(v.id)}</a></p>`}
 ${by.has(v.id) && html`<p class="chips">${by.get(v.id).map((f) => html`<a href="${at(v)}?finding=${f.id}">${f.name}</a>`)}</p>`}${notes.has(v.id) && html`<p class="src"><a href="${at(v)}#commentary">${plural(notes.get(v.id), "older comment")}</a></p>`}</div></article>`)}${step}</div>`);
 }
 
@@ -170,21 +174,22 @@ export async function passage(s, book, c, v) {
   const p = await first(s, `SELECT p.*, b.short, b.language, b.direction, b.edition, b.missing_note FROM passages p JOIN books b ON b.id = p.book
     WHERE p.book = ? AND p.chapter = ? AND p.verse = ? AND ${visible(s)}`, book, +c, +v);
   if (!p) return null;
-  const [trs, found, near, more, map, reading] = await Promise.all([
+  const [trs, found, near, more, map, reading, whole] = await Promise.all([
     all(s, "SELECT t.text, t.ref, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id),
     all(s, "SELECT * FROM findings WHERE passage = ? ORDER BY in_passing, CASE kind WHEN 'theme' THEN 0 WHEN 'rule' THEN 1 WHEN 'topic' THEN 2 ELSE 3 END, weight DESC, id", p.id),
     all(s, "SELECT book, chapter, verse, ref, position FROM passages WHERE book = ? AND position IN (?, ?) ORDER BY position", book, p.position - 1, p.position + 1),
     around(s, p),
     verseMapped(s, p),
     closeReading(s, p),
+    chapterText(s, book, +c),
   ]);
   const pick = found.find((f) => String(f.id) === s.query.get("finding")) ?? (reading ? undefined : found.find((f) => f.start != null));
   const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
   const main = found.filter((f) => !f.in_passing);
   const passing = found.filter((f) => f.in_passing);
-  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><div class="ends"><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a><nav aria-label="Verses">${near.map((x) => html`<a class="btn" href="${at(x)}" rel="${x.position < p.position ? "prev" : "next"}">${x.position < p.position && html`<span aria-hidden="true">←</span>`}${p.short} ${x.ref}${x.position > p.position && html`<span aria-hidden="true">→</span>`}</a>`)}</nav></div><h1>${p.short} ${p.ref}</h1>${reading && html`<p><span class="tag ${reading.status.replace(" ", "-")}">${reading.label}</span></p>${showReading(p, reading, trs, pick)}`}
+  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><div class="ends"><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a><nav aria-label="Before and after">${near.map((x) => html`<a class="btn" href="${at(x)}" rel="${x.position < p.position ? "prev" : "next"}">${x.position < p.position && html`<span aria-hidden="true">←</span>`}${p.short} ${x.ref}${x.position > p.position && html`<span aria-hidden="true">→</span>`}</a>`)}</nav></div><h1>${p.short} ${p.ref}</h1>${reading && html`<p><span class="tag ${reading.status.replace(" ", "-")}">${reading.label}</span></p>${showReading(p, reading, trs, pick)}`}
 <div class="two wide"><div>${!reading && html`<div class="panel pair"><div>${original(p, pick)}<p class="src">${p.edition}</p></div>
-<div>${trs.map((t) => html`${badge(t)}<p class="tr">${t.text}</p><p class="src">${t.name}${t.ref && `, ${t.ref}`}</p>`)}</div></div>`}
+<div>${trs.map((t) => html`${badge(t)}<p class="tr">${t.text}</p><p class="src">${t.name}${t.ref && `, ${t.ref}`}</p>`)}${!trs.length && whole && html`<h2>Chapter ${p.chapter} in English</h2><p class="src">This translation is not divided into passages, so here is the whole chapter.</p><details${whole.whole.length < 900 && css(" open")}><summary>${whole.name}</summary>${paragraphs(whole.whole)}</details>`}</div></div>`}
 ${p.speaker && html`<p>Speaker: ${p.speaker}${level(p.speaker_confidence) && `, ${level(p.speaker_confidence)}`}${p.addressee && `. Speaking to: ${p.addressee}`}</p>`}
 ${p.note && html`<p class="note">${p.note}</p>`}
 ${more.jump}</div>
@@ -197,9 +202,16 @@ ${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing
 export async function ideas(s) {
   const rows = await all(s, `SELECT l.id, l.kind, l.name, l.grouping, COUNT(DISTINCT f.passage) n FROM labels l JOIN findings f ON f.label = l.id AND f.in_passing = 0
     JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} GROUP BY l.id ORDER BY l.kind DESC, l.grouping, n DESC, l.name`);
+  const shares = await all(s, `SELECT b.id, b.short, l.id label, l.name, 1.0 * COUNT(DISTINCT p.id) / (SELECT COUNT(*) FROM passages x WHERE x.book = b.id AND x.labels IN ('draft', 'final')) share
+    FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
+    WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id, l.id ORDER BY b.position`);
+  const books = [...new Map(shares.map((x) => [x.id, x.short]))];
+  const top = [...Map.groupBy(shares, (x) => x.label).values()].map((xs) => ({ ...xs[0], by: new Map(xs.map((x) => [x.id, x.share])), most: Math.max(...xs.map((x) => x.share)) })).sort((a, b) => b.most - a.most).slice(0, COMPARED);
+  const compare = books.length > 1 && html`<h2>How the books compare</h2><p class="src">The ${COMPARED} strongest themes, as a share of each book’s labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences.</p>
+<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${books.map(([id, short], i) => html`<li><span>${short}</span><i><span class="b${i % 2}" style="width:${pct(t.by.get(id) ?? 0, top[0].most)}%"></span></i><b>${pct(t.by.get(id) ?? 0, 1)}%</b></li>`)}</ul></div>`)}</div>`;
   const block = (kind) => [...Map.groupBy(rows.filter((r) => r.kind === kind), (r) => r.grouping)].map(([g, ls]) => html`<div><h3>${g}</h3><ul class="plain">${ls.map((l) => html`<li><a href="/wisdom/ideas/${l.id}">${l.name}</a> <span class="src">${number(l.n)}</span></li>`)}</ul></div>`);
   return layout(s, "Follow an idea", "Ideas", html`<div class="wrap"><h1>Follow an idea</h1><p class="lead">Pick one to see every passage that carries it. The number is how many passages do.</p>
-${rows.length === 0 && html`<p>No labels to show yet.</p>`}<h2>Themes</h2><div class="three">${block("theme")}</div><h2>Topics</h2><div class="three">${block("topic")}</div></div>`);
+${rows.length === 0 && html`<p>No labels to show yet.</p>`}${compare}<h2>Themes</h2><div class="three">${block("theme")}</div><h2>Topics</h2><div class="three">${block("topic")}</div></div>`);
 }
 
 export async function idea(s, id) {
@@ -213,7 +225,7 @@ export async function idea(s, id) {
   const total = book ? book.n : shown.reduce((a, b) => a + b.n, 0);
   const pages = Math.ceil(total / PER_PAGE);
   const page = Math.min(pages, Math.max(1, Number.parseInt(s.query.get("page"), 10) || 1));
-  const rows = await all(s, `SELECT f.id finding, f.start, f.length, f.confidence, p.*, b.short, b.language, b.direction, b.missing_note,
+  const rows = await all(s, `SELECT f.id finding, f.start, f.length, f.confidence, p.*, b.short, b.language, b.direction, b.missing_note, b.unit,
       (SELECT t.text FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = p.id ORDER BY r.position LIMIT 1) tr
     FROM findings f JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
     WHERE f.label = ?1 AND f.in_passing = 0 AND (?2 = '' OR b.id = ?2) AND ${visible(s)}
@@ -221,16 +233,16 @@ export async function idea(s, id) {
     id, book?.id ?? "", PER_PAGE, (page - 1) * PER_PAGE);
   const link = (n) => `?${book ? `book=${book.id}&` : ""}page=${n}`;
   return layout(s, l.name, "Ideas", html`<div class="wrap"><p><a href="/wisdom/ideas">All ideas</a></p><h1>${l.name}</h1><p class="lead">${l.definition}</p>
-<div class="two narrow"><div><h2>How often it appears</h2><p class="src">Share of each book’s labelled verses</p>
+<div class="two narrow"><div><h2>How often it appears</h2><p class="src">Share of each book’s labelled verses or passages</p>
 ${books.filter((b) => b.labelled).map((b) => html`<div class="bar"><a href="?book=${b.id}">${b.short}</a><i><span style="width:${pct(b.n, b.labelled)}%"></span></i><b>${pct(b.n, b.labelled)}%</b></div>`)}
 ${book && shown.length > 1 && html`<p><a href="/wisdom/ideas/${id}">Show every book</a></p>`}</div>
-<div><h2>${book ? `What ${book.short} says` : "What each book says"}</h2>${rows.map((r) => html`<article class="quote">${original(r, r, "or small")}<p class="tr">${r.tr}</p><p class="src"><a href="${at(r)}?finding=${r.finding}">${r.short} ${r.ref}</a>${level(r.confidence) && `, ${level(r.confidence)}`}${r.labels === "draft" && ", draft label"}</p></article>`)}
+<div><h2>${book ? `What ${book.short} says` : "What each book says"}</h2>${rows.map((r) => html`<article class="quote">${original(r, r, "or small")}${r.tr && html`<p class="tr">${r.tr}</p>`}<p class="src"><a href="${at(r)}?finding=${r.finding}">${r.short} ${r.ref}</a>${!r.tr && html`, <a href="/wisdom/${r.book}/${r.chapter}">chapter ${r.chapter} in English</a>`}${level(r.confidence) && `, ${level(r.confidence)}`}${r.labels === "draft" && ", draft label"}</p></article>`)}
 ${pages > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${link(page - 1)}">Previous</a>`}<span>Page ${page} of ${pages}</span>${page < pages && html`<a class="btn" href="${link(page + 1)}">Next</a>`}</nav>`}</div></div></div>`);
 }
 
 export async function progress(s) {
   const [books, domains, levels, history, meta] = await Promise.all([
-    all(s, `SELECT b.id, b.title, b.short, SUM(p.text <> '') n, SUM(p.labels = 'draft') draft, SUM(p.labels = 'final') final, SUM(p.review) review
+    all(s, `SELECT b.id, b.title, b.short, b.unit, SUM(p.text <> '') n, SUM(p.labels = 'draft') draft, SUM(p.labels = 'final') final, SUM(p.review) review
       FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`),
     all(s, `SELECT l.grouping name, COUNT(*) n FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
       WHERE f.in_passing = 0 AND ${visible(s)} GROUP BY l.grouping ORDER BY n DESC`),
@@ -242,7 +254,7 @@ export async function progress(s) {
   const most = Math.max(1, ...domains.map((d) => d.n));
   const sum = levels.reduce((a, x) => a + x.n, 0);
   return layout(s, "Progress", "Progress", html`<div class="wrap"><h1>Progress</h1><p class="src">Updated ${meta?.value}</p>
-${books.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">${number(b.draft + b.final)} <span>of ${number(b.n)} verses labelled</span></p>
+${books.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">${number(b.draft + b.final)} <span>of ${number(b.n)} ${b.unit}s labelled</span></p>
 <div class="meter"><span class="final" style="width:${(100 * b.final) / b.n}%"></span><span class="draft" style="width:${(100 * b.draft) / b.n}%"></span></div>
 <p>${number(b.final)} final, ${number(b.draft)} draft, ${number(b.review)} marked for review. <a href="/wisdom/read">See the chapters</a></p></section>`)}
 <div class="two even"><section><h2>Which ideas come up</h2><p class="src">Number of theme findings</p>${domains.map((d) => html`<div class="bar long"><span>${d.name}</span><i><span style="width:${pct(d.n, most)}%"></span></i><b>${number(d.n)}</b></div>`)}</section>

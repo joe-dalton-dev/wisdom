@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS headings;
 DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
+DROP TABLE IF EXISTS chapter_texts;
 DROP TABLE IF EXISTS translations;
 DROP TABLE IF EXISTS translators;
 DROP TABLE IF EXISTS passages;
@@ -29,7 +30,8 @@ CREATE TABLE books (
   direction TEXT NOT NULL CHECK (direction IN ('ltr', 'rtl')),
   edition TEXT NOT NULL, licence TEXT NOT NULL,
   missing_note TEXT NOT NULL,                   -- shown where this edition leaves a verse out
-  published INTEGER NOT NULL DEFAULT 0          -- 1 = may be shown when the site is public
+  published INTEGER NOT NULL DEFAULT 0,         -- 1 = may be shown when the site is public
+  unit TEXT NOT NULL DEFAULT 'verse'            -- what one passage is called: verse, passage
 );
 CREATE TABLE passages (
   id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books(id), position INTEGER NOT NULL,
@@ -62,6 +64,10 @@ CREATE TABLE reading_marks (                    -- where the versions part, or t
 ) WITHOUT ROWID;
 CREATE TABLE reading_words (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, original TEXT NOT NULL, gloss TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
+CREATE TABLE chapter_texts (                    -- a translation that is only divided into chapters
+  book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
+  PRIMARY KEY (book, chapter, translator)
+) WITHOUT ROWID;
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic
   name TEXT NOT NULL, grouping TEXT NOT NULL, definition TEXT NOT NULL

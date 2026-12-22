@@ -1,12 +1,15 @@
 # What the website shows. Copy to config/site.yaml (gitignored).
 out_dir: ./data/site
 support_url: ""                       # where "Support the next book" leads; empty hides the button
-featured: {passage: john.003.016, label: T0302}   # the verse worked through on the first page
+featured:                             # the passage worked through on each tab of the first page
+  - {passage: john.003.016, label: T0302}
+  - {passage: enchiridion.005.001, label: T0204}
 
 books:
   - id: john
     title: Gospel of John
     short: John
+    shelf: religious                  # its tab on the first page: religious or philosophical
     results: ./data/john/results.sqlite
     language: grc                     # HTML language code: grc, he, ar, la
     direction: ltr                    # rtl for Hebrew and Arabic
@@ -26,6 +29,7 @@ books:
   - id: enchiridion
     title: The Enchiridion of Epictetus
     short: Enchiridion
+    shelf: philosophical
     unit: passage                     # what one numbered piece is called; verse if left out
     results: ./data/stoics/results.sqlite
     language: grc
@@ -43,5 +47,5 @@ commentary:                           # older commentary beside a book; leave ou
   - {config: ./config/commentary.yaml, folder: ./data/commentary}
 
 plan:                                 # the list of books on the first page, in order
-  - {title: Gospel of John, status: Being labelled, note: Free to read here once it is checked.}
-  - {title: Old Testament, status: Needs funding, note: Read in Hebrew.}
+  - {title: Gospel of John, shelf: religious, status: Being labelled, note: Free to read here once it is checked.}
+  - {title: Old Testament, shelf: religious, status: Needs funding, note: Read in Hebrew.}

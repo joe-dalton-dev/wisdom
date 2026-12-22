@@ -1,5 +1,6 @@
 -- The graph behind the website. Built by `python -m pipeline.site`; the master copy stays in results.sqlite on the PC.
 -- Findings point at words in the original text, never at a translation.
+DROP TABLE IF EXISTS featured;
 DROP TABLE IF EXISTS reading_notes;
 DROP TABLE IF EXISTS reading_words;
 DROP TABLE IF EXISTS reading_marks;
@@ -32,7 +33,8 @@ CREATE TABLE books (
   edition TEXT NOT NULL, licence TEXT NOT NULL,
   missing_note TEXT NOT NULL,                   -- shown where this edition leaves a verse out
   published INTEGER NOT NULL DEFAULT 0,         -- 1 = may be shown when the site is public
-  unit TEXT NOT NULL DEFAULT 'verse'            -- what one passage is called: verse, passage
+  unit TEXT NOT NULL DEFAULT 'verse',           -- what one passage is called: verse, passage
+  shelf TEXT NOT NULL CHECK (shelf IN ('religious', 'philosophical'))  -- its tab on the first page
 );
 CREATE TABLE passages (
   id TEXT PRIMARY KEY, book TEXT NOT NULL REFERENCES books(id), position INTEGER NOT NULL,
@@ -114,6 +116,7 @@ CREATE TABLE textual (source TEXT NOT NULL REFERENCES sources(id), passage TEXT 
 CREATE TABLE crossrefs (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, phrase TEXT NOT NULL, ref TEXT NOT NULL, target TEXT REFERENCES passages(id), PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE headings (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), heading TEXT NOT NULL, PRIMARY KEY (passage, source, heading)) WITHOUT ROWID;
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);
-CREATE TABLE plan (position INTEGER PRIMARY KEY, title TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL);
+CREATE TABLE plan (position INTEGER PRIMARY KEY, title TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, shelf TEXT NOT NULL);
+CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

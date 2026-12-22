@@ -48,9 +48,9 @@ class BuildTest(unittest.TestCase):
                  "words": [{"word": "ἦν", "lemma": "SECRETLEMMA", "pos": "V-", "parse": "x"}]},
                 {**base, "id": "john.001.002", "verse": 2, "ref": "1:2", "text": "", "web": "x", "status": "not in Greek text", "review": False}]
         export.build(self.tmp / "results.sqlite", {"john": rows}, {"D03": "Transcendence & Spirituality"})
-        self.cfg = {"out_dir": str(self.tmp / "site"), "featured": {"passage": "john.001.001", "label": "T0302"},
-                    "plan": [{"title": "John", "status": "Done", "note": ""}],
-                    "books": [{"id": "john", "title": "Gospel of John", "short": "John", "results": str(self.tmp / "results.sqlite"), "language": "grc",
+        self.cfg = {"out_dir": str(self.tmp / "site"), "featured": [{"passage": "john.001.001", "label": "T0302"}],
+                    "plan": [{"title": "John", "status": "Done", "note": "", "shelf": "religious"}],
+                    "books": [{"id": "john", "title": "Gospel of John", "short": "John", "shelf": "religious", "results": str(self.tmp / "results.sqlite"), "language": "grc",
                                "direction": "ltr", "edition": "E", "licence": "L", "missing_note": "M", "published": False, "credits": [],
                                "translations": {"web": {"name": "WEB", "licence": "public domain", "status": "published"}}}]}
 
@@ -103,6 +103,11 @@ class BuildTest(unittest.TestCase):
         site.build(self.cfg, "2026-12-22")
         site.build(self.cfg, "2026-12-22")
         self.assertEqual(site.build(self.cfg, "2026-12-23")["history"], 2)
+
+    def test_every_book_has_a_tab(self):
+        self.cfg["books"][0]["shelf"] = "other"
+        with self.assertRaises(SystemExit):
+            site.build(self.cfg)
 
     def test_checked_translation_needs_a_name(self):
         self.cfg["books"][0]["translations"]["web"]["status"] = "checked"

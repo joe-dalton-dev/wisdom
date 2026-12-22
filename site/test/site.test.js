@@ -11,7 +11,7 @@ registerHooks({
 const { default: worker } = await import("../src/index.js");
 
 const ROWS = `
-INSERT INTO books VALUES ('gen',0,'Genesis','Gen','he','rtl','Hebrew edition','PD','Not here',1,'verse'),('john',1,'HIDDEN John','HIDDENJ','grc','ltr','HIDDEN edition','PD','HIDDEN missing',0,'verse'),('ench',2,'Handbook','Ench','grc','ltr','Schenkl','PD','',1,'passage');
+INSERT INTO books VALUES ('gen',0,'Genesis','Gen','he','rtl','Hebrew edition','PD','Not here',1,'verse','religious'),('john',1,'HIDDEN John','HIDDENJ','grc','ltr','HIDDEN edition','PD','HIDDEN missing',0,'verse','religious'),('ench',2,'Handbook','Ench','grc','ltr','Schenkl','PD','',1,'passage','philosophical');
 INSERT INTO passages VALUES ('gen.001.001','gen',0,1,1,'1:1','בָּרָא אֱלֹהִים','final','','none','','',0),('gen.001.002','gen',1,1,2,'1:2','','','','none','','',0),('john.001.001','john',0,1,1,'1:1','HIDDEN λόγος','draft','HIDDEN speaker','high','','HIDDEN note',1);
 INSERT INTO translators VALUES ('gen.ours',0,'Our own','ours','ai','',''),('john.web',0,'HIDDEN WEB','PD','published','','');
 INSERT INTO translations VALUES ('gen.001.001','gen.ours','<script>alert(1)</script> God created',''),('john.001.001','john.web','HIDDEN word','');
@@ -45,9 +45,10 @@ INSERT INTO textual VALUES ('sbl','gen.001.001',0,'λόγος','WH','leave this 
 INSERT INTO crossrefs VALUES ('tsk','gen.001.001',0,'beginning','Gen 1:2','gen.001.002'),('tsk','gen.001.001',1,'beginning','Heb 11:3',NULL);
 INSERT INTO headings VALUES ('nave','gen.001.001','Creation'),('nave','gen.001.001','God');
 INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD',''),(1,'john','HIDDEN','HIDDEN','https://example.com','PD','');
-INSERT INTO plan VALUES (0,'Genesis','Done','Read it');
+INSERT INTO plan VALUES (0,'Genesis','Done','Read it','religious'),(1,'Stoics','Next','Later','philosophical');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
-INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('featured_passage','john.001.001'),('featured_label','T0302');`;
+INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url','');
+INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 let proxy, DB;
 const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, SITE_MODE }, ctx);
@@ -170,7 +171,16 @@ test("a book cut into passages shows their numbers and its English by chapter", 
 
 test("the first page offers every labelled book people may see", async () => {
   const t = await page("");
-  assert.match(t, /href="\/wisdom\/gen\/1">Read Gen<\/a>.*href="\/wisdom\/ench\/1">Read Ench<\/a>/);
+  assert.match(t, /Read Gen<\/a>/);
+  assert.doesNotMatch(t, /Read Ench|Stoics/);
+  assert.match(t, /<a href="\/wisdom" aria-current="page">Religious texts<\/a><a href="\/wisdom\?texts=philosophical">Philosophical texts/);
+  assert.equal(await page("?texts=constructor"), t);
+  const other = await page("?texts=philosophical");
+  assert.match(other, /Read Ench<\/a>/);
+  assert.match(other, /Stoics/);
+  assert.match(other, /of &lt;two&gt;/); // the passage worked through
+  assert.doesNotMatch(other, /Read Gen|connect to the ideas/);
+  assert.match(await page("/read"), /Religious texts.*Philosophical texts/s);
   assert.match(await (await get("", "private", { access: { aud: "x" } })).text(), /Read HIDDENJ/);
 });
 

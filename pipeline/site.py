@@ -27,8 +27,15 @@ RULES = {"obligation": "Must", "prohibition": "Must not", "permission": "May", "
 SCOPES = {"general": "Meant for everyone", "occasion": "For that moment in the story"}
 GROUPS = {"foreigners_outsiders": "Foreigners & outsiders", "nonbelievers_apostates": "Nonbelievers & apostates", "priests_clergy": "Priests & clergy",
           "sick_disabled": "Sick & disabled", "slaves_servants": "Slaves & servants"}
+SHELVES = ("religious", "philosophical")  # the tabs on the first page
 MAX_STATEMENT = 60_000  # bytes; D1 refuses statements over 100 KB
 MAX_ROW = 95_000
+
+
+def shelf(entry: dict) -> str:
+    if entry.get("shelf") not in SHELVES:
+        sys.exit(f"{entry['title']}: shelf must be one of {', '.join(SHELVES)}.")
+    return entry["shelf"]
 
 
 def matched(path: str, tid: str, passages: dict[str, tuple[int, str]], whole: dict[int, str]) -> tuple[list[tuple], list[tuple]]:
@@ -110,7 +117,7 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
     out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
-                         book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse")))
+                         book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse"), shelf(book)))
     text, labels = {}, {}
     verses = sorted((v for v in rows("verses") if v["book"] == book["id"]), key=lambda v: (v["chapter"], v["verse"]))
     for k, v in enumerate(verses):
@@ -225,10 +232,9 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables["history"] = [tuple(h) for h in history]
     credits = [(b["id"], c["about"], c["text"], c["url"], c["licence"], c["licence_url"]) for b in cfg["books"] for c in b["credits"]]
     tables["credits"] = [(i, *c) for i, c in enumerate(credits)]
-    tables["plan"] = [(i, p["title"], p["status"], p["note"]) for i, p in enumerate(cfg["plan"])]
-    f = cfg.get("featured") or {}
-    tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or ""),
-                      ("featured_passage", f.get("passage", "")), ("featured_label", f.get("label", ""))]
+    tables["plan"] = [(i, p["title"], p["status"], p["note"], shelf(p)) for i, p in enumerate(cfg["plan"])]
+    tables["featured"] = [(f["passage"], f["label"]) for f in cfg.get("featured") or []]
+    tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or "")]
 
     sql = SCHEMA.read_text(encoding="utf-8") + "\n" + "\n".join(statements(tables)) + "\n"
     tmp = out / "graph.tmp"

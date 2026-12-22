@@ -4,6 +4,10 @@ import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
+const SHELVES = {
+  religious: { name: "Religious texts", title: "What do the sacred books really share?" },
+  philosophical: { name: "Philosophical texts", title: "What do the philosophers really share?" },
+};
 const BUTTONS = 4; // books with a button of their own on the first page
 const COMPARED = 16; // themes in the comparison between books
 const CUT = 280; // letters of a note shown there
@@ -51,7 +55,7 @@ function opening(t) {
   return flat.length <= CUT ? flat : `${flat.slice(0, CUT).replace(/\s+\S*$/, "")} …`;
 }
 
-const mapped = (s, book, chapter) => load(s.db, { visible: visible(s), visibleSource: visibleSource(s), book, chapter });
+const mapped = (s, book, chapter, only = "") => load(s.db, { visible: visible(s) + only, visibleSource: visibleSource(s), book, chapter });
 
 /** The map on a verse page, with the words of the writer picked in the address, or else of the one with most to say. */
 async function verseMapped(s, p) {
@@ -126,17 +130,20 @@ ${heads.length > 0 && html`<h2 id="topics">Where older indexes file this verse</
 
 export async function home(s) {
   const meta = Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
-  const plan = await all(s, "SELECT * FROM plan ORDER BY position");
-  const p = await first(s, `SELECT p.*, b.short, b.language, b.direction, b.missing_note FROM passages p JOIN books b ON b.id = p.book WHERE p.id = ? AND ${visible(s)}`, meta.featured_passage);
-  const t = p && (await first(s, "SELECT t.text FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position LIMIT 1", p.id));
-  const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, meta.featured_label));
-  const map = web(await mapped(s));
-  const books = await all(s, `SELECT b.id, b.short, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
-  return layout(s, "What do the sacred books really share?", "Wisdom", html`
-<div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
-<div class="wrap two"><div><h1>What do the sacred books really share?</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
-<p>${books.slice(0, BUTTONS).map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > BUTTONS && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${books.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
-${p && html`<div class="panel">${original(p, f)}<p class="tr">${t?.text}</p><p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>${map}
+  const shelf = Object.hasOwn(SHELVES, s.query.get("texts") ?? "") ? s.query.get("texts") : "religious";
+  const on = `b.shelf = '${shelf}'`; // one of our own keys, never what the visitor typed
+  const plan = await all(s, "SELECT * FROM plan WHERE shelf = ? ORDER BY position", shelf);
+  const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} LIMIT 1`);
+  const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
+  const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
+  const map = web(await mapped(s, undefined, undefined, ` AND ${on}`));
+  const labelled = await all(s, `SELECT b.id, b.short, b.shelf, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
+  const books = labelled.filter((b) => b.shelf === shelf);
+  return layout(s, SHELVES[shelf].title, "Wisdom", html`
+<nav class="tabs" aria-label="Kinds of text">${Object.entries(SHELVES).map(([k, x]) => html`<a href="/wisdom${k !== "religious" && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav><div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
+<div class="wrap two"><div><h1>${SHELVES[shelf].title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
+<p>${books.slice(0, BUTTONS).map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > BUTTONS && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
+${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>${map}
 <section class="${map ? "" : "white"}" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">${x.status}</span><span>${x.note}</span></div>`)}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
@@ -146,12 +153,12 @@ ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Sup
 }
 
 export async function read(s) {
-  const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
+  const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, b.shelf, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
   return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${books.size === 0 && html`<p>No book is open to read yet.</p>`}
-${[...books.values()].map((cs) => html`<h2>${cs[0].title}</h2><p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
-<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>`)}</div>`);
+${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`<h3>${cs[0].title}</h3><p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
+<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>`)}</section>`)}</div>`);
 }
 
 export async function chapter(s, book, n) {

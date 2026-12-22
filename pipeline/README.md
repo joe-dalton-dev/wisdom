@@ -90,6 +90,7 @@ T1/T2 (embeddings, triage), V2 judge, Gemma 4 for the bake-off, levels 2–4.
 | --- | --- |
 | `greek.py` | Downloads the pinned Greek text, cuts it into verses, lines up ASV, KJV and WEB, adds lemmas |
 | `ollama.py` | Talks to Ollama. Sets the context size, refuses to cut long prompts, tightens the output schema per window |
+| `openrouter.py` | Scores larger open models rented online, before buying hardware for them. Own $1 cap; needs `OPENROUTER_API_KEY` |
 | `merge.py` | Joins all labels per verse and works out confidence from the second model |
 | `export.py`, `vault.py` | Write `results.sqlite` and the Obsidian vault |
 

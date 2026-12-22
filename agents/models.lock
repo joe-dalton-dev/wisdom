@@ -78,6 +78,22 @@ models:
     num_ctx: 20480
     num_predict: 8192
     standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  # Rented through OpenRouter, only to see whether a larger open model is worth new hardware.
+  # Listed prices, read 2026-12-22; the ledger stores the cost that OpenRouter reports for each call.
+  gemma4-31b-online+rules:
+    provider: openrouter
+    model: google/gemma-4-31b-it
+    rules: true
+    think: false
+    num_predict: 8192
+    standard: {input: 0.10, output: 0.34, cache_read: 0.10, cache_write: 0.10}
+  qwen3.8-27b-online+rules:
+    provider: openrouter
+    model: qwen/qwen3.8-27b
+    rules: true
+    think: false
+    num_predict: 8192
+    standard: {input: 0.035, output: 1.50, cache_read: 0.035, cache_write: 0.035}
   gpt-oss:20b:
     provider: ollama
     think: low

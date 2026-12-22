@@ -15,12 +15,14 @@ import yaml
 from .assemble import ROOT, Agent, Codebook, sha256
 from .ledger import Ledger
 from .ollama import OllamaClient, OllamaUnreachable
+from .openrouter import OpenRouterClient
 from .verify import verify
 
 # Rough output tokens per target unit, used only for estimates before a run.
 EST_OUT_PER_UNIT = {"S1": 60, "S2": 90, "S3": 70, "S4": 130, "A1T": 150, "A1N": 180}
 EFFORT_OUT_FACTOR = {"low": 1.0, "medium": 2.0, "high": 3.0}  # thinking adds output tokens
 BATCH_CHUNK = 5000
+RENTED_MAX_USD = 1.0  # all OpenRouter spend per ledger; separate from the Claude budget
 
 
 def load_prices() -> dict:
@@ -61,6 +63,7 @@ class Runner:
         self.prices = load_prices()
         self._client = client
         self._local = local_client
+        self._rented = None
         self._agents: dict[str, Agent] = {}
 
     @property
@@ -76,10 +79,23 @@ class Runner:
             self._local = OllamaClient(self.cfg.get("ollama_url"))
         return self._local
 
-    def is_local(self, model: str) -> bool:
+    @property
+    def rented(self) -> OpenRouterClient:
+        if self._rented is None:
+            self._rented = OpenRouterClient()
+        return self._rented
+
+    def provider(self, model: str) -> str:
         if model not in self.prices:
             raise SystemExit(f"{model} is not in agents/models.lock. Add it there first.")
-        return self.prices[model]["provider"] == "ollama"
+        return self.prices[model]["provider"]
+
+    def is_local(self, model: str) -> bool:
+        return self.provider(model) == "ollama"
+
+    def over_cap(self, model: str, max_usd: float) -> bool:
+        p = self.provider(model)
+        return p != "ollama" and self.spent(p) >= (RENTED_MAX_USD if p == "openrouter" else max_usd)
 
     def agent(self, short: str, model: str | None = None, effort: str | None = None, lane: str = "") -> Agent:
         key = (short, model or "", effort or "", lane)
@@ -91,8 +107,11 @@ class Runner:
     def ag(self, job: dict) -> Agent:
         return self.agent(job["agent"], job.get("model"), job.get("effort"), job.get("lane", ""))
 
-    def spent(self) -> float:
-        return self.ledger.spent() + sum(lg.spent() for lg in self.spend_ledgers)
+    def spent(self, provider: str = "anthropic") -> float:
+        """Claude spend is everything not known to be another provider's, so an unknown model still counts against the cap."""
+        ledgers = [self.ledger, *self.spend_ledgers]
+        rented = sum(lg.spent({m for m, s in self.prices.items() if s["provider"] == "openrouter"}) for lg in ledgers)
+        return rented if provider == "openrouter" else sum(lg.spent() for lg in ledgers) - rented
 
     # ---------- planning ----------
     def windows(self, book: str, agent: Agent, limit: int | None = None) -> list[dict]:
@@ -153,7 +172,8 @@ class Runner:
     def process(self, job: dict, message, mode: str, batch_id: str | None = None) -> str:
         ag = self.ag(job)
         usage = usage_of(message)
-        cost = cost_usd(usage, ag.model, mode, self.prices)
+        reported = getattr(message, "cost", None)
+        cost = reported if isinstance(reported, (int, float)) else cost_usd(usage, ag.model, mode, self.prices)
         reply = text_of(message)
         res = verify(job["agent"], job["window"], reply, self.enums)
         if getattr(message, "stop_reason", None) == "max_tokens":
@@ -177,6 +197,8 @@ class Runner:
 
     # ---------- sync mode ----------
     def run_sync(self, jobs: list[dict], max_usd: float, workers: int = 4) -> dict:
+        if any(self.provider(self.ag(j).model) == "openrouter" for j in jobs):
+            self.rented  # stop before using up attempts when the key is missing
         counts: dict[str, int] = {}
         stopped, t0 = False, time.time()
 
@@ -185,6 +207,8 @@ class Runner:
             try:
                 if self.is_local(ag.model):
                     return job, self.local.label(ag, job["window"], self.prices[ag.model], job["attempt"]), None
+                if self.provider(ag.model) == "openrouter":
+                    return job, self.rented.label(ag, job["window"], self.prices[ag.model], job["attempt"]), None
                 return job, self.client.messages.create(**ag.request(job["window"])), None
             except Exception as e:  # noqa: BLE001 - API errors are recorded and the run continues
                 return job, None, e
@@ -194,7 +218,7 @@ class Runner:
             futures = set()
             while pending or futures:
                 while pending and len(futures) < workers:
-                    if not self.is_local(self.ag(pending[0]).model) and self.spent() >= max_usd:
+                    if self.over_cap(self.ag(pending[0]).model, max_usd):
                         stopped = True
                         pending = []
                         break
@@ -237,7 +261,7 @@ class Runner:
             groups.setdefault((j["agent"], j.get("model") or "", j.get("effort") or ""), []).append(j)
         for (a, model, effort), js in groups.items():
             ag = self.agent(a, model or None, effort or None)
-            if self.is_local(ag.model) or any(j.get("lane") for j in js):
+            if self.provider(ag.model) != "anthropic" or any(j.get("lane") for j in js):
                 raise SystemExit("Batch mode is for Claude on the plain windows only. Use sync mode.")
             for i in range(0, len(js), BATCH_CHUNK):
                 chunk = js[i:i + BATCH_CHUNK]

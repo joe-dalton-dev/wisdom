@@ -81,8 +81,10 @@ class Ledger:
     def close_batch(self, batch_id, status):
         self.db.execute("UPDATE batches SET status=?, collected=? WHERE batch_id=?", (status, time.time(), batch_id))
 
-    def spent(self) -> float:
-        return self.db.execute("SELECT COALESCE(SUM(cost_usd),0) FROM jobs").fetchone()[0]
+    def spent(self, models: set | None = None) -> float:
+        """All spend, or only that of the given models."""
+        rows = self.db.execute("SELECT model, COALESCE(SUM(cost_usd),0) FROM jobs GROUP BY model").fetchall()
+        return sum(r[1] for r in rows if models is None or r[0] in models)
 
     def summary(self):
         return self.db.execute(

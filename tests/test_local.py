@@ -19,6 +19,7 @@ from unittest import mock
 
 from pipeline import gold, greek, local, merge, vault
 from pipeline.ollama import OllamaClient, window_schema
+from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
 from pipeline.verify import span_ok
 
@@ -85,6 +86,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Handler.seen.append(body)
+        if self.path == "/openrouter":
+            text = reply(body["model"], body["messages"][0]["content"], body["messages"][1]["content"])
+            return self._send({"id": "x", "model": body["model"], "provider": "Host", "usage": {"prompt_tokens": 9, "completion_tokens": 9, "cost": 0.2},
+                               "choices": [{"finish_reason": "stop", "message": {"content": text}}]})
         system, user = body["messages"][0]["content"], body["messages"][1]["content"]
         text = reply(body["model"], system, user) if "TARGETS:" in user else "KINGFISHER"
         self._send({"message": {"content": text}, "done_reason": "stop", "prompt_eval_count": 9000, "eval_count": 50,
@@ -209,6 +214,20 @@ class LocalTest(unittest.TestCase):
         self.assertIn("Second opinion: qwen3.5:9b", out)
         self.assertTrue((self.tmp / "out/gold/john/out_S2@gemma4-12b-think@en.jsonl").exists())
         self.assertIn("themes: reference", self.cli("errors", "--model", "gemma4:12b+think", "--text", "en"))
+
+        # Rented models: own cap, reported cost, never suggested as the local winner, no effect on the Claude budget.
+        before = Runner(gold.gold_cfg(self.cfg)).spent()
+        with mock.patch.dict("os.environ", {"OPENROUTER_API_KEY": ""}), self.assertRaises(SystemExit):
+            self.cli("compare", "--model", "gemma4-31b-online+rules", "--text", "en")
+        rented = OpenRouterClient(url=self.cfg["ollama_url"] + "/openrouter", key="k")
+        with mock.patch.object(Runner, "rented", rented):
+            out = self.cli("compare", "--model", "gemma4-31b-online+rules", "--text", "en")
+        self.assertIn("OpenRouter spend: $", out)
+        self.assertIn("Best on dev: gemma4:12b", out)
+        r = Runner(gold.gold_cfg(self.cfg))
+        self.assertAlmostEqual(r.spent(), before)
+        self.assertGreater(r.spent("openrouter"), 0.19)
+        self.assertTrue(r.over_cap("gemma4-31b-online+rules", 9) == (r.spent("openrouter") >= 1.0))
 
         self.cli("run", "--chapter", "5")
         self.cli("run")

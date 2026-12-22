@@ -78,7 +78,7 @@ def compare(cfg, books, a):
             print("  ", res["counts"])
             if res["stopped_by_cap"]:
                 sys.exit("Stopped early. Run the same command again to continue.")
-    for model in [HAIKU, *(m for m, s in r.prices.items() if s["provider"] == "ollama")]:
+    for model in [HAIKU, *(m for m, s in r.prices.items() if s["provider"] != "anthropic")]:
         for lane in LANES:
             tag = variant_tag("" if model == HAIKU else model, lane)
             if not all((gold.gold_dir(cfg) / b / (f"out_S2@{tag}.jsonl" if tag else "out_S2.jsonl")).exists() for b in books):
@@ -100,7 +100,9 @@ def compare(cfg, books, a):
     for split in ("dev", "test"):
         ag = gold.agreement(cfg, split)
         print(f"For scale, Claude Opus against Claude Sonnet on {split}: " + ", ".join(f"{k} {v:.2f}" for k, v in ag.items()))
-    local = [x for x in rows if x["model"] != HAIKU]
+    if r.spent("openrouter"):
+        print(f"OpenRouter spend: ${r.spent('openrouter'):.2f}")
+    local = [x for x in rows if r.is_local(x["model"])]
     base = lambda x: r.prices[x["model"]].get("model", x["model"])  # noqa: E731 - recipes of one model are not a second opinion
     if local:
         second = next((x for x in local if base(x) != base(local[0])), None)

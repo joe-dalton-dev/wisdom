@@ -29,6 +29,7 @@ models:
     num_ctx: 20480
     standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
   # Recipes: the same models with agents/local_rules.yaml added to the prompt, with or without reasoning.
+  # The +think recipes failed on 2026-12-22: both models used all 8,192 tokens on reasoning and gave no answer.
   # A recipe has its own name, so its labels never mix with those of another setup.
   gemma4:12b+rules:
     provider: ollama

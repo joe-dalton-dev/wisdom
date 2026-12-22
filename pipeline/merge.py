@@ -88,6 +88,8 @@ def merge(cfg: dict, book: dict) -> list[dict]:
                 other = canon(sec["S1"]["speaker"], aliases)
                 r["speaker_level"] = ("high" if other == r["speaker"] else
                                       "medium" if not other or not r["speaker"] else "low")
+                if u.get("flag") and r["speaker_level"] == "high":
+                    r["speaker_level"] = "medium"  # scholars disagree here, so two models agreeing settles nothing
         if got["S2"]:
             for kind in ("themes", "topics"):
                 other = {t["id"] for t in sec["S2"].get(kind, [])} if sec["S2"] else None

@@ -4,6 +4,7 @@ import { css, html, marked } from "./html.js";
 const PER_PAGE = 50;
 const STATUS = { published: "Published translation", ai: "AI translation, not yet checked", checked: "AI translation, checked" };
 const KIND = { theme: "Theme", topic: "Topic", rule: "Rule", social: "Social group", mention: "Mentioned" };
+const CONFIDENCE = html`<p class="src">High: two AI readers, working apart, both gave this label. Medium: one did, and a third AI kept it. Low: two readings seemed about equally good. This measures agreement between AI models, not scholarly truth.</p>`;
 const LABELS = { "": "Not labelled yet", partly: "Partly labelled", draft: "Draft labels", final: "Final labels" };
 
 // Every query that touches a book goes through this. On the public site it leaves out books that are not published.
@@ -51,7 +52,7 @@ ${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">$
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
 <div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
-<div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Every finding shows its confidence and the words it rests on, so you can judge for yourself.</p></div></section>`);
+<div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
 }
 
 export async function read(s) {
@@ -94,7 +95,7 @@ export async function passage(s, book, c, v) {
     all(s, "SELECT book, chapter, verse, ref, position FROM passages WHERE book = ? AND position IN (?, ?) ORDER BY position", book, p.position - 1, p.position + 1),
   ]);
   const pick = found.find((f) => String(f.id) === s.query.get("finding")) ?? found.find((f) => f.start != null);
-  const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], f.kind === "mention" || f.kind === "rule" ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
+  const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
   const main = found.filter((f) => !f.in_passing);
   const passing = found.filter((f) => f.in_passing);
   return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><p><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a></p><h1>${p.short} ${p.ref}</h1>
@@ -106,7 +107,7 @@ ${p.note && html`<p class="note">${p.note}</p>`}
 <div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the verse is not in this edition.</p>`}
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}
-${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}</div></div></div>`);
+${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>`);
 }
 
 export async function ideas(s) {
@@ -162,7 +163,7 @@ ${books.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">
 <p>${number(b.final)} final, ${number(b.draft)} draft, ${number(b.review)} marked for review. <a href="/wisdom/read">See the chapters</a></p></section>`)}
 <div class="two even"><section><h2>Which ideas come up</h2><p class="src">Number of theme findings</p>${domains.map((d) => html`<div class="bar long"><span>${d.name}</span><i><span style="width:${pct(d.n, most)}%"></span></i><b>${number(d.n)}</b></div>`)}</section>
 <section><h2>How sure the labels are</h2><p class="src">Themes, topics and rules together</p>${levels.map((x) => html`<div class="bar long"><span>${level(x.name) || "not compared yet"}</span><i><span style="width:${pct(x.n, sum)}%"></span></i><b>${pct(x.n, sum)}%</b></div>`)}
-<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${history.map((h) => html`<tr><td>${h.day}</td><td>${h.short}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
+${books.some((b) => b.final) && CONFIDENCE}<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${history.map((h) => html`<tr><td>${h.day}</td><td>${h.short}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
 }
 
 export const notFound = (s) => layout(s, "Not found", "", html`<div class="wrap"><h1>This page doesn’t exist</h1><p><a class="btn" href="/wisdom">Back to Wisdom</a></p></div>`);

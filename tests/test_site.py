@@ -41,7 +41,9 @@ class BuildTest(unittest.TestCase):
         rows = [{**base, "id": "john.001.001", "verse": 1, "ref": "1:1", "text": "ἦν ὁ λόγος,", "web": "It's the Word; DROP", "themes": [theme],
                  "passing": [{**theme, "id": "T0304", "label": "Devotion & prayer", "kind": "themes", "salience": 1}],
                  "norms": [{"modality": "prohibition", "action": "fear", "addressee": "", "target": "", "condition": "", "sanction": "",
-                            "topic": "none", "level": "low", "span": "ἦν"}],
+                            "topic": "none", "level": "low", "span": "ἦν", "scope": "occasion"}],
+                 "social": [{"category": "the_poor", "role": "target", "level": "high", "span": "λόγος"}],
+                 "mentions": [{"span": s, "name": "God", "type": "deity", "social_category": "", "role": ""} for s in ("ἦν", "λόγος")],
                  "words": [{"word": "ἦν", "lemma": "SECRETLEMMA", "pos": "V-", "parse": "x"}]},
                 {**base, "id": "john.001.002", "verse": 2, "ref": "1:2", "text": "", "web": "x", "status": "not in Greek text", "review": False}]
         export.build(self.tmp / "results.sqlite", {"john": rows}, {"D03": "Transcendence & Spirituality"})
@@ -53,10 +55,11 @@ class BuildTest(unittest.TestCase):
 
     def test_build(self):
         c = site.build(self.cfg, "2026-12-22")
-        self.assertEqual((c["passages"], c["translations"], c["findings"], c["findings_without_a_place"]), (2, 2, 3, 0))
+        self.assertEqual((c["passages"], c["translations"], c["findings"], c["findings_without_a_place"]), (2, 2, 5, 0))
         db = sqlite3.connect(self.tmp / "site/graph.sqlite")
         self.assertEqual(db.execute("SELECT kind, name, in_passing, start, length FROM findings ORDER BY id").fetchall(),
-                         [("theme", "Liberation & salvation", 0, 5, 5), ("theme", "Devotion & prayer", 1, 5, 5), ("rule", "Must not: fear", 0, 0, 2)])
+                         [("theme", "Liberation & salvation", 0, 5, 5), ("theme", "Devotion & prayer", 1, 5, 5), ("rule", "Must not: fear", 0, 0, 2),
+                          ("social", "The poor", 0, 5, 5), ("mention", "God", 0, 0, 2)])
         self.assertEqual(db.execute("SELECT labels FROM passages ORDER BY position").fetchall(), [("final",), ("",)])
         self.assertEqual(db.execute("SELECT text FROM translations LIMIT 1").fetchone()[0], "It's the Word; DROP")
         self.assertEqual(db.execute("SELECT published FROM books").fetchone()[0], 0)

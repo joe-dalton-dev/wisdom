@@ -23,6 +23,9 @@ from .verify import _norm
 SCHEMA = ROOT / "site" / "schema.sql"
 PANEL = "two readers and a judge"
 RULES = {"obligation": "Must", "prohibition": "Must not", "permission": "May", "recommendation": "Should", "exemption": "Need not"}
+SCOPES = {"general": "Meant for everyone", "occasion": "For that moment in the story"}
+GROUPS = {"foreigners_outsiders": "Foreigners & outsiders", "nonbelievers_apostates": "Nonbelievers & apostates", "priests_clergy": "Priests & clergy",
+          "sick_disabled": "Sick & disabled", "slaves_servants": "Slaves & servants"}
 MAX_STATEMENT = 60_000  # bytes; D1 refuses statements over 100 KB
 
 
@@ -83,11 +86,13 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
         add(t["verse_id"], "topic", t["topic_id"], t["topic"], t["topic_group"], t["salience"], t["confidence"], t.get("in_passing") or 0, t["greek_words"])
     for n in rows("norms"):
         add(n["verse_id"], "rule", None, f"{RULES.get(n['modality'], n['modality'])}: {n['action']}",
-            f"For: {n['addressee']}" if n["addressee"] else "", 2, n["confidence"], 0, n["greek_words"])
+            ". ".join(x for x in (SCOPES.get(n.get("scope"), ""), n["addressee"] and f"To: {n['addressee']}") if x), 2, n["confidence"], 0, n["greek_words"])
     for s in rows("social"):
-        add(s["verse_id"], "social", None, s["category"], s["role"], 2, s["confidence"], 0, s["greek_words"])
+        add(s["verse_id"], "social", None, GROUPS.get(s["category"]) or s["category"].replace("_", " ").capitalize(), s["role"], 2, s["confidence"], 0, s["greek_words"])
+    seen = set()
     for m in rows("mentions"):
-        if m["name"]:
+        if m["name"] and (m["verse_id"], m["name"]) not in seen:  # the published data marks every pronoun; once a verse is enough
+            seen.add((m["verse_id"], m["name"]))
             add(m["verse_id"], "mention", None, m["name"], m["type"], 1, "none", 0, m["greek_words"])
     out["labels"] = list(labels.values())
     db.close()

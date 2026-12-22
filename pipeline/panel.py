@@ -194,7 +194,7 @@ def estimate(cfg: dict, book: str) -> dict:
     John, 184 windows and 866 verses, by the ledger: input grew with the text (about one token per Greek character
     in the window), output with the number of verses. Passages of teaching carry more labels than narrative verses,
     so `dense` raises the output and the judge's share."""
-    dense = cfg.get("dense", 1.5)
+    dense = next((b["dense"] for b in cfg["books"] if b["id"] == book and "dense" in b), cfg.get("dense", 1.5))
     wins, r = windows(cfg, book, False), Runner({**cfg, "out_dir": str(panel_dir(cfg)), "ledger": ":memory:"})
     n = sum(len(w["targets"]) for w in wins)
     out_per = {("R2", 0): 115, ("R2", 1): 250, ("R3", 0): 54, ("R3", 1): 94, ("R5", 0): 56, ("R5", 1): 130}  # tokens per verse

@@ -178,6 +178,18 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(we["targets"][0]["en"], "ASV: Now there is a pool.")
         self.assertEqual(greek.read_english(self.tmp / "en", "kjv{5..6}.txt")[6, 1], "K After these things.")
 
+    def test_a_later_addition_inside_a_verse_is_left_out(self):
+        text = {(16, 8): "ἐφοβοῦντο γάρ. ⟦Πάντα δὲ τὰ παρηγγελμένα.⟧"}
+        greek.leave_out(text, {"16:8": "⟦"})
+        self.assertEqual(text[16, 8], "ἐφοβοῦντο γάρ.")
+        with self.assertRaises(SystemExit):
+            greek.leave_out(text, {"16:8": "⟦"})  # nothing to cut: the source or the config changed
+
+    def test_estimate_uses_the_density_of_each_book(self):
+        greek.run_split(self.cfg)
+        low, high = (panel.estimate({**self.cfg, "books": [{**self.cfg["books"][0], "dense": d}]}, "john")["total"] for d in (1.0, 2.0))
+        self.assertLess(low, high)
+
     def test_greek_spans(self):
         self.assertTrue(span_ok("αγαπη του θεου", "τὴν ἀγάπην· ἀγάπη τοῦ θεοῦ"))
         self.assertTrue(span_ok("δι' αὐτοῦ", "πάντα διʼ αὐτοῦ ἐγένετο"))

@@ -104,6 +104,11 @@ class Vault:
             what = {"R2": "themes and topics", "R3": "rules", "R5": "kind of speech"}
             b.append("## Where the two readers differed\n\n" + "\n".join(
                 f"- **{what[k].capitalize()}{' (still open)' if k in r['open'] else ''}:** {v}" for k, v in r["reasons"].items()))
+        if r.get("corrections"):
+            b.append("## Changed after the run\n\n" + "\n".join(
+                f"- {c['date']}, {c['by']}: " + ", ".join(x for x in (c["removed"] and f"removed {c['removed']}",
+                                                                      c["added"] and f"added {c['added']}") if x) + f". {c['why']}"
+                for c in r["corrections"]))
         if "speaker_votes" in r and (r["speaker"] or r["speech_act"]):
             who = (link("People", r["speaker"]) + (f" to {link('People', r['addressee'])}" if r["addressee"] else "")) if r["speaker"] else "The narrator"
             votes = f" In {r['speaker_votes']} English Bibles compared, this is the speaker" if r["speaker_votes"] else ""

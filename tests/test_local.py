@@ -304,8 +304,22 @@ class LocalTest(unittest.TestCase):
         self.assertEqual([(t["id"], t["level"]) for t in rows["5:3"]["themes"]], [("T0302", "medium")])  # T1204: nobody proposed it
         self.assertEqual([rows[k]["review"] for k in ("5:2", "5:3", "5:5")], [False, False, True])
         self.assertEqual((rows["5:8"]["norms"][0]["scope"], rows["5:8"]["norms"][0]["level"]), ("occasion", "high"))
+        # A label changed after the run shows in the vault, and decided.jsonl keeps the first answer.
+        uid, words = rows["5:3"]["id"], rows["5:3"]["text"].split()[0]
+        change = {"unit_id": uid, "kind": "themes", "remove": "", "by": "A person", "date": "2026-12-22", "why": "It says so.",
+                  "add": {"id": "T0401", "salience": 2, "span": words, "level": "medium"}}
+        path = self.tmp / "out/panel/john/corrections.jsonl"
+        before = path.with_name("decided.jsonl").read_bytes()
+        path.write_text(json.dumps(change, ensure_ascii=False) + "\n", encoding="utf-8")
+        fixed = {r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}["5:3"]
+        self.assertEqual({t["id"] for t in fixed["themes"]}, {"T0302", "T0401"})
+        for bad in ({"remove": "T0101"}, {"add": {**change["add"], "id": "T9999"}}, {"add": {**change["add"], "span": "λόγος"}}):
+            with self.assertRaises(ValueError):
+                merge.correct({"themes": []}, rows["5:3"]["text"], [{**change, **bad}], {"T0401": ("x", "y")})
         self.cli("publish")
         text = (self.tmp / "vault/Verses/John/John 5.3.md").read_text(encoding="utf-8")
+        self.assertIn("2026-12-22, A person: added Compassion & mercy. It says so.", text)
+        self.assertEqual(path.with_name("decided.jsonl").read_bytes(), before)
         self.assertIn("Kept the second.", text)
         self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
 

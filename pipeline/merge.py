@@ -16,6 +16,7 @@ import re
 
 from .assemble import ROOT, Codebook, variant_tag
 from .report import _latest, carry_speakers
+from .verify import span_ok
 
 LEVELS = ["high", "medium", "low", "none"]
 
@@ -59,15 +60,54 @@ def label_level(label: str, other: set[str], group: dict[str, str]) -> str:
     return "medium" if group.get(label) in {group.get(o) for o in other} else "low"
 
 
+def corrections(cfg: dict, book: dict) -> dict[str, list[dict]]:
+    """Labels changed after the run: <out_dir>/panel/<book>/corrections.jsonl, one change per line. The file is private,
+    like the labels, and decided.jsonl is never edited, so the first answer stays on record.
+
+    {"unit_id", "kind": "themes" or "topics", "remove": id or "", "add": {"id", "salience", "span", "level"} or null,
+     "settles": [suggested labels this answers], "by", "date", "why"}"""
+    out: dict[str, list[dict]] = {}
+    for c in _jsonl(pathlib.Path(cfg["out_dir"]) / "panel" / book["id"] / "corrections.jsonl"):
+        out.setdefault(c["unit_id"], []).append(c)
+    return out
+
+
+def correct(x: dict, text: str, changes: list[dict], known: dict) -> dict:
+    """The decided labels of one verse with its corrections. Stops on one that does not fit, rather than skip it."""
+    x = {**x, "corrections": changes}
+    for c in changes:
+        kind, add, gone, where = c["kind"], c.get("add"), c.get("remove"), f"correction for {c['unit_id']}"
+        have = [t["id"] for t in x.get(kind, [])]
+        if gone and gone not in have:
+            raise ValueError(f"{where}: {gone} is not on this verse")
+        labels = [t for t in x.get(kind, []) if t["id"] != gone]
+        if add:
+            if add["id"] not in known:
+                raise ValueError(f"{where}: {add['id']} is not in the codebook")
+            if add["id"] in [t["id"] for t in labels]:
+                raise ValueError(f"{where}: {add['id']} is already on this verse")
+            if not add["span"] or not span_ok(add["span"], text):
+                raise ValueError(f"{where}: the words '{add['span']}' are not in the verse")
+            labels.append(add)
+        settled = {s.lower() for s in c.get("settles", [])}
+        x[kind] = labels
+        x["proposals"] = [p for p in x.get("proposals", []) if p.lower() not in settled]
+    return x
+
+
 def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
     """Verses labelled by two readers and a judge (panel.py), with speakers and people from published data."""
-    d = pathlib.Path(cfg["out_dir"]) / book["id"]
+    d, fixes = pathlib.Path(cfg["out_dir"]) / book["id"], corrections(cfg, book)
     cb, aliases = Codebook(), load_aliases()
     info = {t["id"]: (t["label"], t.get("domain") or t.get("group")) for t in cb.themes["themes"] + cb.topics["topics"]}
     got, pub = {x["unit_id"]: x for x in decided}, _latest(d / "published.jsonl")
     out = []
+    if fixes.keys() - got.keys():
+        raise ValueError(f"corrections for verses without labels: {sorted(fixes.keys() - got.keys())}")
     for u in _jsonl(d / "sentences.jsonl") + _jsonl(d / "absent.jsonl"):
         x, p = got.get(u["id"], {}), pub.get(u["id"], {})
+        if u["id"] in fixes:
+            x = correct(x, u["text"], fixes[u["id"]], info)
         done = all(k in x for k in ("themes", "norms", "speech_act"))
         r = {**u, "in_greek": bool(u["text"]), "agents": ["panel"] if x else [],
              "status": "not in Greek text" if not u["text"] else "labelled" if done else "partly labelled" if x else "not labelled",
@@ -78,7 +118,10 @@ def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
              "speech_act": x.get("speech_act", ""), "force": x.get("force", ""), "social": x.get("social", []),
              "norms": x.get("norms", []), "passing": [], "proposal": "; ".join(dict.fromkeys(x.get("proposals", []))),
              "mentions": [{**m, "name": canon(m["referent"], aliases), "social_category": "", "role": ""} for m in p.get("mentions", [])],
-             "reasons": x.get("reasons", {}), "open": x.get("open", []), "agreed": x.get("agreed", []), "model": "two readers and a judge" if x else "", "card": ""}
+             "reasons": x.get("reasons", {}), "open": x.get("open", []), "agreed": x.get("agreed", []),
+             "corrections": [{**c, "added": info[c["add"]["id"]][0] if c.get("add") else "",
+                              "removed": info.get(c.get("remove"), ("",))[0]} for c in x.get("corrections", [])],
+             "model": "two readers and a judge" if x else "", "card": ""}
         for kind in ("themes", "topics"):
             full = [{"id": t["id"], "label": info[t["id"]][0], "group": info[t["id"]][1], "kind": kind, "salience": t["salience"],
                      "span": t["span"], "level": t["level"]} for t in x.get(kind, [])]

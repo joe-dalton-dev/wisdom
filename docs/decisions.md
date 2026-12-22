@@ -73,3 +73,9 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 ## 2026-12-22 · New theme: Divine love, T0307 (maintainer)
 
 - Found by the maintainer's reading check of 30 verses of John. Added in codebook 0.1.3, for later books and for 11 verses of John where the readers had suggested it. No model run. An exception to the 20-sentence, 3-book, 2-tradition rule for new labels.
+
+## 2026-12-22 · Labels changed after a run (maintainer)
+
+- Changes to decided labels go in `corrections.jsonl` beside `decided.jsonl`, one line per change with who, when and why. `decided.jsonl` stays as the panel wrote it. The file is private, like the labels.
+- `publish` applies the changes, and stops if one names an unknown label or words that are not in the verse. The note of a changed verse says what changed.
+- First use: Divine love (T0307), added to the verses of John where a reader had suggested it before the list had it.

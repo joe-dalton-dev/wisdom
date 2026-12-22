@@ -86,9 +86,26 @@ class Vault:
                      t["level"], t["span"]] for t in r["themes"] + r["topics"]]
             b.append("## Themes and topics\n\n" + table(["Label", "Weight", "Confidence", "Greek words behind it"], rows))
         if r["norms"]:
-            rows = [[n["modality"], n["action"], n["addressee"], n["condition"], n["level"], n["span"]] for n in r["norms"]]
-            b.append("## Rules and advice\n\n" + table(["Kind", "Action", "Who", "If", "Confidence", "Greek words"], rows))
-        if r["speaker"]:
+            rows = [[n["modality"], {"general": "for everyone", "occasion": "this moment only"}.get(n.get("scope"), ""), n["action"],
+                     n["addressee"], n["condition"], n["level"], n["span"]] for n in r["norms"]]
+            b.append("## Rules and advice\n\n" + table(["Kind", "Meant", "Action", "Who", "If", "Confidence", "Greek words"], rows))
+        if r.get("passing"):
+            b.append("## In passing\n\nSaid in the verse, but not what it is about. Not counted as findings.\n\n" + table(
+                ["Label", "Confidence", "Greek words behind it"],
+                [[link(t["kind"].capitalize(), t["label"]), t["level"], t["span"]] for t in r["passing"]]))
+        if r.get("social"):
+            b.append("## Groups of people named\n\n" + table(["Group", "Role", "Confidence", "Greek words"], [
+                [s["category"].replace("_", " "), s["role"], s["level"], s["span"]] for s in r["social"]]))
+        if r.get("reasons"):
+            what = {"R2": "themes and topics", "R3": "rules", "R5": "kind of speech"}
+            b.append("## Where the two readers differed\n\n" + "\n".join(
+                f"- **{what[k].capitalize()}{' (still open)' if k in r['open'] else ''}:** {v}" for k, v in r["reasons"].items()))
+        if "speaker_votes" in r and (r["speaker"] or r["speech_act"]):
+            who = (link("People", r["speaker"]) + (f" to {link('People', r['addressee'])}" if r["addressee"] else "")) if r["speaker"] else "The narrator"
+            votes = f" In {r['speaker_votes']} English Bibles compared, this is the speaker" if r["speaker_votes"] else ""
+            others = f"; others have {', '.join(r['speaker_others'])}" if votes and r["speaker_others"] else ""
+            b.append(f"## Voice\n\n{who}{', ' + r['speech_act'].replace('_', ' ') if r['speech_act'] else ''}." + (votes + others + "." if votes else ""))
+        elif r["speaker"]:
             b.append("## Voice\n\n" + f"{link('People', r['speaker'])}"
                      + (f" to {link('People', r['addressee'])}" if r["addressee"] else "")
                      + f", {r['speech_act'].replace('_', ' ')} (confidence: {r['speaker_level']})"
@@ -188,7 +205,21 @@ class Vault:
             "those models, not scholarly truth.\n\n" + table(["Labels", "Confidence", "Match", "Checked"], m)
             if m else "No reference labels yet."))
         p, s = (self.cfg.get(k) or {} for k in ("primary", "second"))
-        b.append(f"## Models\n\n- Labels: {p.get('model') or 'not chosen yet'}\n- Second opinion: {s.get('model') or 'not chosen yet'}")
+        two = [r for _, rs in self.books for r in rs if "reasons" in r and r["status"] == "labelled"]
+        if two:
+            from .panel import READERS
+            n, names = len(two), {"R2": "Themes and topics", "R3": "Rules and advice", "R5": "Kind of speech and groups"}
+            b[-1] = ("## How the labels were made\n\nTwo models read every verse without seeing each other's answer. A third, "
+                     "stronger model decided where they differed, without knowing whose answer was whose. "
+                     "High: both readers gave the label. Medium: one did, and the judge kept it. Low: the judge found two readings equally "
+                     "possible; these are the verses to review. This measures agreement between models, not scholarly truth.\n\n"
+                     + table(["Labels", "Readers agreed", "Judge decided", "Still open"], [
+                         [names[k], pct(sum(k in r["agreed"] for r in two), n), sum(k in r["reasons"] for r in two),
+                          sum(k in r["open"] for r in two)] for k in names]))
+            b.append(f"## Models\n\n- Readers: {READERS[0][0]} and {READERS[1][0]}\n- Judge: claude-fable-5-2\n"
+                     "- Speakers: seven published English Bibles (Clear Bible, CC BY 4.0)\n- People: MACULA Greek (Biblica, CC BY 4.0)")
+        else:
+            b.append(f"## Models\n\n- Labels: {p.get('model') or 'not chosen yet'}\n- Second opinion: {s.get('model') or 'not chosen yet'}")
         b.append("## All verses\n\n![[Dashboard/Verses.base]]")
         self.files["Dashboard.md"] = note({"built": self.stamp}, "\n\n".join(b))
         cols = ["file.name", "note.speaker", "note.themes", "note.confidence", "note.needs_review", "note.status"]

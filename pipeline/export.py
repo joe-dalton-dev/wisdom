@@ -8,10 +8,11 @@ TABLES = {
     "verses": ["id", "book", "chapter", "verse", "ref", "greek", "asv", "kjv", "web", "status", "speaker",
                "speaker_confidence", "speaker_carried_over", "addressee", "speech_act", "force", "confidence",
                "needs_review", "flag", "suggested_label", "model", "card"],
-    "themes": ["verse_id", "theme_id", "theme", "domain", "salience", "confidence", "greek_words"],
-    "topics": ["verse_id", "topic_id", "topic", "topic_group", "salience", "confidence", "greek_words"],
+    "themes": ["verse_id", "theme_id", "theme", "domain", "salience", "confidence", "greek_words", "in_passing"],
+    "topics": ["verse_id", "topic_id", "topic", "topic_group", "salience", "confidence", "greek_words", "in_passing"],
     "norms": ["verse_id", "modality", "action", "addressee", "target", "condition", "sanction", "topic_id",
-              "confidence", "greek_words"],
+              "confidence", "greek_words", "scope"],
+    "social": ["verse_id", "category", "role", "confidence", "greek_words"],
     "mentions": ["verse_id", "greek_words", "name", "type", "social_category", "role"],
     "words": ["verse_id", "position", "word", "lemma", "part_of_speech", "parsing"],
 }
@@ -36,13 +37,16 @@ def build(path: pathlib.Path, books: dict[str, list[dict]], domains: dict[str, s
                            r.get("kjv", ""), r.get("web", ""), r["status"], r["speaker"], r["speaker_level"],
                            int(r["speaker_inferred"]), r["addressee"], r["speech_act"], r["force"], r["confidence"],
                            int(r["review"]), r["flag"], r["proposal"], r["model"], r["card"]))
-            for t in r["themes"]:
-                add("themes", (i, t["id"], t["label"], domains[t["group"]], t["salience"], t["level"], t["span"]))
-            for t in r["topics"]:
-                add("topics", (i, t["id"], t["label"], t["group"], t["salience"], t["level"], t["span"]))
+            # in_passing = 1: said in the verse but not what it is about. Leave these out when counting findings.
+            for kind in ("themes", "topics"):
+                for t, passing in [(t, 0) for t in r[kind]] + [(t, 1) for t in r.get("passing", []) if t["kind"] == kind]:
+                    add(kind, (i, t["id"], t["label"], domains[t["group"]] if kind == "themes" else t["group"], t["salience"],
+                               t["level"], t["span"], passing))
+            for s in r.get("social", []):
+                add("social", (i, s["category"], s["role"], s["level"], s["span"]))
             for n in r["norms"]:
                 add("norms", (i, n["modality"], n["action"], n["addressee"], n["target"], n["condition"],
-                              n["sanction"], n["topic"], n["level"], n["span"]))
+                              n["sanction"], n["topic"], n["level"], n["span"], n.get("scope", "")))
             for m in r["mentions"]:
                 add("mentions", (i, m["span"], m["name"], m["type"], m["social_category"], m["role"]))
             for k, w in enumerate(r.get("words", []), start=1):

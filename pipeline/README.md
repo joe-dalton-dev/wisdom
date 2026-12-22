@@ -91,6 +91,8 @@ T1/T2 (embeddings, triage), V2 judge, Gemma 4 for the bake-off, levels 2–4.
 | `greek.py` | Downloads the pinned Greek text, cuts it into verses, lines up ASV, KJV and WEB, adds lemmas |
 | `ollama.py` | Talks to Ollama. Sets the context size, refuses to cut long prompts, tightens the output schema per window |
 | `openrouter.py` | Scores larger open models rented online, before buying hardware for them. Own $1 cap; needs `OPENROUTER_API_KEY` |
+| `published.py` | Speakers and people from published data (Clear Bible, MACULA Greek; both CC BY 4.0). No model |
+| `panel.py` | Two Claude readers and a judge: the most accurate labels. Own ledger; trial $4 cap, whole book $25 cap |
 | `merge.py` | Joins all labels per verse and works out confidence from the second model |
 | `export.py`, `vault.py` | Write `results.sqlite` and the Obsidian vault |
 
@@ -105,6 +107,14 @@ python -m pipeline.local errors --model gemma4:12b     # where a model goes wron
 python -m pipeline.local run --chapter 3
 python -m pipeline.local run --second --chapter 3
 python -m pipeline.local publish                     # results.sqlite and the vault
+```
+
+The most accurate method uses Claude and costs money. Its labels replace those of the local models:
+
+```
+python -m pipeline.local trial                       # on the reference windows; compares reader agreement with before
+python -m pipeline.local sample                      # read the trial's answers side by side
+python -m pipeline.local panel                       # the whole book; refuses to start unless the trial passed
 ```
 
 Names such as `gemma4:12b+think` in `agents/models.lock` are recipes: the same model with the extra rules in `agents/local_rules.yaml`, with or without reasoning.

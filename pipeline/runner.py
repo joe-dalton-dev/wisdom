@@ -19,7 +19,9 @@ from .openrouter import OpenRouterClient
 from .verify import verify
 
 # Rough output tokens per target unit, used only for estimates before a run.
-EST_OUT_PER_UNIT = {"S1": 60, "S2": 90, "S3": 70, "S4": 130, "A1T": 150, "A1N": 180}
+EST_OUT_PER_UNIT = {"S1": 60, "S2": 90, "S3": 70, "S4": 130, "A1T": 150, "A1N": 180,
+                    # Measured on 36 windows of John with Opus and Sonnet at medium effort (then doubled by the effort factor).
+                    "R2": 85, "R3": 40, "R5": 50, "J2": 120, "J3": 120, "J5": 90}
 EFFORT_OUT_FACTOR = {"low": 1.0, "medium": 2.0, "high": 3.0}  # thinking adds output tokens
 BATCH_CHUNK = 5000
 RENTED_MAX_USD = 1.0  # all OpenRouter spend per ledger; separate from the Claude budget
@@ -176,6 +178,8 @@ class Runner:
         cost = reported if isinstance(reported, (int, float)) else cost_usd(usage, ag.model, mode, self.prices)
         reply = text_of(message)
         res = verify(job["agent"], job["window"], reply, self.enums)
+        if getattr(message, "stop_reason", None) in ("refusal", "schema_enforcement_failed"):
+            res["fatal"] = f"{message.stop_reason}; {res['fatal'] or ''}"
         if getattr(message, "stop_reason", None) == "max_tokens":
             res["fatal"] = (res["fatal"] or "") + " (reply cut off at max_tokens)"
         prov = {"agent": job["agent"], "card": ag.version_tag, "base": ag.card["base"],

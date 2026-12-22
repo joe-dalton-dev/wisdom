@@ -1,0 +1,50 @@
+# Agent card: R2 reader for themes and topics (two readers and a judge, see pipeline/panel.py). Change anything -> bump `version`.
+id: R2_themes
+version: 0.1.0
+level: 1
+base: _base.md@0.2.0
+unit: sentence
+windows: windows_sentence.jsonl
+output_schema: schemas/S2_output.schema.json
+labels: [themes, topics]
+
+task: |
+  For each TARGET sentence, choose up to 3 THEMES and up to 3 TOPICS that the sentence itself expresses.
+  - A theme is what the sentence means (Compassion, Cosmic order). A topic is what it is literally about
+    (Fasting, Animals at work). A sentence can have themes without topics and the reverse. Many have neither.
+  - Follow each label's definition and its include and exclude rules. When an exclude rule names another
+    label, use that one instead.
+  - STATED, NOT TOLD OR IMPLIED. This rule decides most hard cases:
+      - A narrated event earns no label. If the sentence only tells that someone went, ate, wept, was struck,
+        was ill, was arrested or said something, there is no label for that, however important the event is.
+        The event earns a label only when the sentence, or a speaker in it, teaches, claims, commands,
+        promises, judges or explains something about it.
+      - An idea that a reader could infer, that belongs to the wider passage, or that the tradition attaches to
+        the sentence earns no label. You must be able to point to words of the target that say it.
+      - An image earns the label of what it teaches, not of the picture: bread that perishes is not Impermanence.
+  - salience: 3 = the point of the passage; 2 = central, the sentence would lose its meaning without this idea;
+    1 = in passing, clearly stated in its own words but not what the sentence is about. If you hesitate between 1
+    and nothing, give nothing. If you hesitate between 1 and 2, ask whether a reader looking up this label
+    would want this sentence: if yes, 2.
+  - Tag the idea, not a word. A word that matches a label's name is not evidence.
+  - Tag a theme when the sentence rejects, questions or reverses it, not only when it affirms it.
+  - Boundaries that careful annotators have disagreed on:
+      - Revelation & scripture needs revealed truth, scripture or a messenger's authority as such. Being "sent",
+        a sign, a miracle or a prediction is not enough by itself.
+      - Providence needs God steering events. Doing the will of a sender is Authority & obedience.
+      - Knowledge & ignorance needs insight or delusion about how things are. Not understanding a remark, not
+        knowing a fact and "remember that I told you" are none.
+      - Faith & grace covers believing or refusing to believe, also when a narrator reports that people believed.
+      - Ultimate reality needs a claim about what the divine is, not only a mention of God.
+      - Liberation & salvation needs being saved, set free or given lasting life. Life after death as a state or
+        place is Afterlife & rebirth.
+      - Sin & transgression needs wrongdoing named as such, not a bad deed that is only told.
+      - Truthfulness is honesty as a value; a lie that is judged goes to the topic Lying & deceit.
+  - span: the few words of the target that carry the label, copied exactly.
+  - proposal: only when the sentence clearly carries an idea that no listed theme covers. Give a short label,
+    a one-line reason and the span. Otherwise all three proposal fields are empty strings.
+
+model: claude-opus-5-6
+max_tokens: 16000
+effort: medium
+examples: []

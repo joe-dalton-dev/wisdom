@@ -17,7 +17,7 @@ import types
 import unittest
 from unittest import mock
 
-from pipeline import gold, greek, local, merge, vault
+from pipeline import gold, greek, local, merge, panel, vault
 from pipeline.ollama import OllamaClient, window_schema
 from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
@@ -48,6 +48,20 @@ def reply(model: str, system: str, user: str) -> str:
             r = {"themes": [{"id": "T0304", "salience": 2, "span": w}], "topics": [], "reason": "x"}
         elif "A1_norms" in system:
             r = {"norms": [], "reason": "x"}
+        elif "J2_themes" in system:
+            r = {"themes": [{"id": "T0302", "salience": 2, "span": w}, {"id": "T1204", "salience": 2, "span": w}], "topics": [],
+                 "reason": "Kept the second.", "open": uid == "john.005.005"}
+        elif "R2_themes" in system:
+            # The readers differ on 5:3 (another theme) and on 5:5 (central or in passing).
+            opus = model == "claude-opus-5-6"
+            tid = "T0302" if uid == "john.005.003" and not opus else "T0304"
+            r = {"themes": [{"id": tid, "salience": 1 if uid == "john.005.005" and opus else 2, "span": w}], "topics": [],
+                 "proposal": {"label": "", "reason": "", "span": ""}}
+        elif "R3_norms" in system:
+            r = {"norms": [{"modality": "obligation", "scope": "occasion", "action": "walk", "addressee": "", "target": "", "condition": "",
+                            "sanction": "", "topic": "none", "span": "περιπάτει"}] if "περιπάτει" in text else []}
+        elif "R5_voice" in system:
+            r = {"speech_act": "narration", "force": "descriptive", "social": []}
         elif "S1_discourse" in system:
             r = {"speech_act": "dialogue", "force": "descriptive", "addressee": "",
                  "speaker": "Jesus Christ" if model.startswith("gemma") else "Jesus"}
@@ -265,6 +279,40 @@ class LocalTest(unittest.TestCase):
         self.cli("publish")
         self.assertEqual((v / "Themes/Own.md").read_text(), "own")
         self.assertTrue((v / "My notes/mine.md").exists())
+
+    def test_panel(self):
+        self.cli("split")
+        with mock.patch.object(Runner, "client", FakeClaude()):
+            self.cli("reference", "--yes", "--windows", "3")
+            with self.assertRaises(SystemExit):  # no full run without a trial that passed
+                self.cli("panel", "--yes")
+            out = self.cli("trial", "--yes")
+            self.assertIn("2 verses where the readers differ", out)
+            self.assertIn("PASSED", out)
+            self.assertIn("R2 judge:  ", self.cli("sample"))
+            spent = Runner({**self.cfg, "out_dir": str(self.tmp / "out/panel")}).spent()
+            (self.tmp / "out/panel/trial.json").write_text('{"passed": true}')
+            self.cli("panel", "--yes")  # the trial covered every window, so nothing is paid twice
+            self.assertEqual(Runner({**self.cfg, "out_dir": str(self.tmp / "out/panel")}).spent(), spent)
+        rows = {r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}
+        self.assertEqual([(t["id"], t["level"]) for t in rows["5:2"]["themes"]], [("T0304", "high")])
+        self.assertEqual([(t["id"], t["level"]) for t in rows["5:3"]["themes"]], [("T0302", "medium")])  # T1204: nobody proposed it
+        self.assertEqual([rows[k]["review"] for k in ("5:2", "5:3", "5:5")], [False, False, True])
+        self.assertEqual((rows["5:8"]["norms"][0]["scope"], rows["5:8"]["norms"][0]["level"]), ("occasion", "high"))
+        self.cli("publish")
+        text = (self.tmp / "vault/Verses/John/John 5.3.md").read_text(encoding="utf-8")
+        self.assertIn("Kept the second.", text)
+        self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
+
+    def test_panel_agreement(self):
+        lab = lambda *x: {"themes": [{"id": i, "salience": s} for i, s in x], "topics": []}  # noqa: E731
+        self.assertFalse(panel.same("R2", lab(("a", 1)), lab(("a", 2))))
+        self.assertTrue(panel.same("R2", lab(("a", 3)), lab(("a", 2))))
+        a = panel.agreement([(lab(("a", 2)), lab(("a", 2), ("b", 1))), (lab(("a", 2)), lab(("c", 2)))], [])
+        self.assertEqual((a["identical"], a["central_differs"], a["labels_per_verse"]), (0, 0.5, 1.25))
+        rule = {"modality": "obligation", "scope": "general", "span": "ἀγαπᾶτε ἀλλήλους"}
+        self.assertTrue(panel.same("R3", {"norms": [rule]}, {"norms": [{**rule, "span": "ἀγαπᾶτε"}]}))
+        self.assertFalse(panel.same("R3", {"norms": [rule]}, {"norms": [{**rule, "span": "μένετε"}]}))
 
     def test_vault_refuses_foreign_folder(self):
         v = self.tmp / "other"

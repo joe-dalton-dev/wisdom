@@ -6,6 +6,9 @@
   compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
   errors     where one model's labels differ from the reference set, on the dev part only
   run        label the book with the chosen model (--second: with the second-opinion model)
+  trial      two Claude readers and a judge on the reference windows; compares their agreement with before (costs money)
+  panel      the same for the whole book; only after a trial that passed (costs money)
+  sample     read the trial's answers side by side, dev part only
   status     how far each model has got
   publish    write results.sqlite and the Obsidian vault
 
@@ -18,7 +21,7 @@ import json
 import pathlib
 import sys
 
-from . import export, gold, greek, merge, vault
+from . import export, gold, greek, merge, panel, published, vault
 from .__main__ import load_cfg, send
 from .assemble import AGENTS, Codebook, variant_tag
 from .ledger import MAX_ATTEMPTS
@@ -132,7 +135,7 @@ def publish(cfg, books):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "status", "publish"])
+    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
     ap.add_argument("--chapter", type=int, help="run: only this chapter")
@@ -143,9 +146,11 @@ def main(argv=None):
     ap.add_argument("--haiku", action="store_true", help="compare: also score Claude Haiku (costs a few cents)")
     ap.add_argument("--limit", type=int, help="only the first N windows")
     ap.add_argument("--windows", type=int, default=36, help="reference: how many windows")
-    ap.add_argument("--max-usd", type=float, default=2.0, help="hard stop for all Claude spend on this book")
+    ap.add_argument("--max-usd", type=float, help="hard stop for all Claude spend on this book (default 2; trial 4 and panel 25, counted apart from the reference set)")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation before spending")
     a = ap.parse_args(argv)
+    if a.max_usd is None:
+        a.max_usd = {"trial": 4.0, "panel": 25.0}.get(a.command, 2.0)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Greek and dashes on a Windows console
     cfg = load_cfg(a.config)
@@ -156,6 +161,8 @@ def main(argv=None):
     if a.command == "split":
         for m in greek.run_split(cfg, books):
             print(json.dumps(m, indent=1, ensure_ascii=False))
+        for b, m in published.run(cfg, books).items():
+            print(b, json.dumps(m, ensure_ascii=False))
     elif a.command == "doctor":
         r = Runner(cfg)
         window = _one(out / books[0] / "windows_sentence_en.jsonl")
@@ -180,6 +187,16 @@ def main(argv=None):
             jobs = [j for j in jobs if j["window"]["chapter"] == a.chapter]
         print(f"{pick['model']}: {len(jobs)} windows to do")
         print(r.run_sync(jobs, a.max_usd, workers=1))
+    elif a.command == "trial":
+        print(panel.run(cfg, books, a, trial=True))
+        print(panel.show(panel.trial_report(cfg, books)))
+    elif a.command == "panel":
+        t = panel.panel_dir(cfg) / "trial.json"
+        if not t.exists() or not json.loads(t.read_text(encoding="utf-8"))["passed"]:
+            sys.exit("The full run needs a trial that passed. Run `python -m pipeline.local trial` first.")
+        print(panel.run(cfg, books, a, trial=False))
+    elif a.command == "sample":
+        print(panel.sample(cfg, books))
     elif a.command == "status":
         r = Runner(cfg)
         for x in r.ledger.db.execute("SELECT book, model, agent, status, COUNT(*) n FROM jobs GROUP BY 1,2,3,4 ORDER BY 1,2,3,4"):

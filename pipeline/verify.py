@@ -87,7 +87,7 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
             if not span_ok(span or "", text):
                 problems.append(f"{field} span not in text: {span!r}"[:200])
 
-        kind = {"A1T": "S2", "A1N": "S3"}.get(agent_short, agent_short)
+        kind = {"A1T": "S2", "A1N": "S3", "R2": "S2", "J2": "S2", "R3": "S3", "J3": "S3", "J5": "R5"}.get(agent_short, agent_short)
         if kind == "S1":
             rec["speech_act"] = check_enum(rec.get("speech_act"), "$SPEECH_ACT", "speech_act")
             rec["force"] = check_enum(rec.get("force"), "$FORCE", "force")
@@ -135,8 +135,17 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 n["modality"] = check_enum(n.get("modality"), "$NORM_MODALITY", "modality")
                 n["topic"] = check_enum(n.get("topic"), "$TOPIC_IDS_OR_NONE", "topic")
                 check_span(n.get("span"), "norm")
+                if agent_short in ("R3", "J3") and n.get("scope") not in ("general", "occasion"):
+                    problems.append(f"scope {n.get('scope')!r} not allowed")
                 for f in ("condition", "sanction"):
                     check_span(n.get(f), f)
+        elif kind == "R5":
+            rec["speech_act"] = check_enum(rec.get("speech_act"), "$SPEECH_ACT", "speech_act")
+            rec["force"] = check_enum(rec.get("force"), "$FORCE", "force")
+            for m in rec.get("social", []):
+                m["category"] = check_enum(m.get("category"), "$SOCIAL_CATEGORY", "category")
+                m["role"] = check_enum(m.get("role"), "$ROLE", "role")
+                check_span(m.get("span"), "social")
         elif kind == "S4":
             for m in rec.get("mentions", []):
                 m["social_category"] = check_enum(m.get("social_category"), "$SOCIAL_CATEGORY_OR_NONE",

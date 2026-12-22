@@ -59,7 +59,44 @@ def label_level(label: str, other: set[str], group: dict[str, str]) -> str:
     return "medium" if group.get(label) in {group.get(o) for o in other} else "low"
 
 
+def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
+    """Verses labelled by two readers and a judge (panel.py), with speakers and people from published data."""
+    d = pathlib.Path(cfg["out_dir"]) / book["id"]
+    cb, aliases = Codebook(), load_aliases()
+    info = {t["id"]: (t["label"], t.get("domain") or t.get("group")) for t in cb.themes["themes"] + cb.topics["topics"]}
+    got, pub = {x["unit_id"]: x for x in decided}, _latest(d / "published.jsonl")
+    out = []
+    for u in _jsonl(d / "sentences.jsonl") + _jsonl(d / "absent.jsonl"):
+        x, p = got.get(u["id"], {}), pub.get(u["id"], {})
+        done = all(k in x for k in ("themes", "norms", "speech_act"))
+        r = {**u, "in_greek": bool(u["text"]), "agents": ["panel"] if x else [],
+             "status": "not in Greek text" if not u["text"] else "labelled" if done else "partly labelled" if x else "not labelled",
+             "speaker": canon(p.get("speaker", ""), aliases), "addressee": canon(p.get("addressee", ""), aliases),
+             "speaker_votes": f"{p['votes']} of {p['of']}" if p.get("speaker") and p["votes"] else "",
+             "speaker_others": [o for o in p.get("others", [])], "speaker_inferred": bool(p.get("from_web")),
+             "speaker_level": "none" if not p.get("speaker") else "high" if p["votes"] == p["of"] else "medium",
+             "speech_act": x.get("speech_act", ""), "force": x.get("force", ""), "social": x.get("social", []),
+             "norms": x.get("norms", []), "passing": [], "proposal": "; ".join(dict.fromkeys(x.get("proposals", []))),
+             "mentions": [{**m, "name": canon(m["referent"], aliases), "social_category": "", "role": ""} for m in p.get("mentions", [])],
+             "reasons": x.get("reasons", {}), "open": x.get("open", []), "agreed": x.get("agreed", []), "model": "two readers and a judge" if x else "", "card": ""}
+        for kind in ("themes", "topics"):
+            full = [{"id": t["id"], "label": info[t["id"]][0], "group": info[t["id"]][1], "kind": kind, "salience": t["salience"],
+                     "span": t["span"], "level": t["level"]} for t in x.get(kind, [])]
+            full.sort(key=lambda t: (-t["salience"], LEVELS.index(t["level"])))
+            r[kind] = [t for t in full if t["salience"] >= 2]
+            r["passing"] += [t for t in full if t["salience"] < 2]
+        main = r["themes"][:1] or r["topics"][:1] or r["norms"][:1]
+        r["confidence"] = (main[0]["level"] if main else "none" if not done else "low" if "R2" in r["open"]
+                           else "high" if "R2" in x["agreed"] else "medium")
+        r["review"] = bool(x.get("open") or x.get("unsettled"))
+        out.append(r)
+    return sorted(out, key=lambda r: (r["chapter"], r["verse"]))
+
+
 def merge(cfg: dict, book: dict) -> list[dict]:
+    decided = _jsonl(pathlib.Path(cfg["out_dir"]) / "panel" / book["id"] / "decided.jsonl")
+    if decided:  # the panel's labels replace those of the local models
+        return from_panel(cfg, book, decided)
     d = pathlib.Path(cfg["out_dir"]) / book["id"]
     cb, aliases = Codebook(), load_aliases()
     info = {t["id"]: (t["label"], t["domain"]) for t in cb.themes["themes"]}
@@ -119,6 +156,8 @@ def merge(cfg: dict, book: dict) -> list[dict]:
 
 def measured(cfg: dict, book: dict, rows: list[dict]) -> dict:
     """How often labels at each level match the reference labels: {kind: {level: (matches, total)}}."""
+    if (pathlib.Path(cfg["out_dir"]) / "panel" / book["id"] / "decided.jsonl").exists():
+        return {}  # the panel is stronger than the reference set, so matching it would say nothing
     g = pathlib.Path(cfg["out_dir"]) / "gold" / book["id"]
     ref2, ref3 = _latest(g / "gold_S2.jsonl"), _latest(g / "gold_S3.jsonl")
     res = {k: {lv: [0, 0] for lv in LEVELS} for k in ("themes", "topics", "norms")}

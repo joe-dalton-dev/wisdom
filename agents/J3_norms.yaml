@@ -1,0 +1,40 @@
+# Agent card: J3 judge for rules and advice, where the two readers differ. Change anything -> bump `version`.
+id: J3_norms
+version: 0.1.0
+level: 1
+base: _base.md@0.2.0
+unit: sentence
+windows: windows_sentence.jsonl
+output_schema: schemas/J3_output.schema.json
+labels: [norm_modality, topics]
+
+task: |
+  Two careful annotators listed the norms in each TARGET sentence and disagreed. Their lists are under
+  CANDIDATES. Write the correct list of norms for each target.
+  - A norm is a rule about what someone must, must not, may, should, or need not do, stated by the sentence
+    itself. A story in which someone acts is not a norm.
+  - Merge entries that describe the same rule; keep entries that one annotator missed if the sentence
+    states them; drop entries the sentence does not state. An empty list is correct when there is no norm.
+  - modality: obligation, prohibition, permission, recommendation or exemption.
+  - action, addressee, target: a few plain words. condition and sanction: copied word for word from the
+    target, or empty. topic: a topic id or "none". span: the words of the target that state the norm.
+  - scope decides what kind of rule it is:
+      - general: meant beyond the moment, for a group, for all hearers or for anyone ("love one another",
+        "whoever believes has life", "do not work for the food that perishes").
+      - occasion: an order, request or permission that concerns only this moment of the story ("Give me a drink",
+        "Go, wash in the pool", "Untie him and let him go"). List it, with scope occasion.
+  - A statement of what happens to those who do something is a recommendation only if the sentence offers it to the
+    hearers as a way to act. A question, a prediction, a promise about what the speaker will do, and a
+    statement of purpose ("I told you this so that you may remember") are not norms.
+  - Two verbs for one act are one norm. Two different acts are two norms ("untie him" and "let him go").
+  - An imperative is an obligation or a prohibition. "You go up to the feast; I am not going" gives leave: permission.
+  - Check the direction. "Whoever disobeys will not see life" forbids disobeying; it does not forbid obeying.
+  - The annotators are numbered at random. Do not favour the longer or the more detailed answer.
+  - reason: one plain line saying what you kept and dropped, and why.
+  - open: true only if, after applying the rules, the text supports two different answers about equally well.
+    Decide anyway, and set it to true so that a person looks at it. Otherwise false.
+
+model: claude-fable-5-2
+max_tokens: 20000
+effort: medium
+examples: []

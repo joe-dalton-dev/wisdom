@@ -16,7 +16,9 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AGENTS = {"S1": "S1_discourse", "S2": "S2_theme_tagger", "S3": "S3_norm_extractor", "S4": "S4_entities"}
 ADJUDICATORS = {"A1T": "A1_themes", "A1N": "A1_norms"}
-ALL_CARDS = {**AGENTS, **ADJUDICATORS}
+# Two readers and a judge (pipeline/panel.py): R = reader, J = judge.
+PANEL = {"R2": "R2_themes", "R3": "R3_norms", "R5": "R5_voice", "J2": "J2_themes", "J3": "J3_norms", "J5": "J5_voice"}
+ALL_CARDS = {**AGENTS, **ADJUDICATORS, **PANEL}
 
 
 def sha256(obj) -> str:
@@ -43,6 +45,8 @@ class Codebook:
             "$FORCE": f["force"]["values"],
             "$NORM_MODALITY": f["norm_modality"]["values"],
             "$SOCIAL_CATEGORY_OR_NONE": f["social_category"]["values"] + ["none"],
+            "$SOCIAL_CATEGORY": f["social_category"]["values"],
+            "$ROLE": f["social_category"]["roles"],
             "$ROLE_OR_NONE": f["social_category"]["roles"] + ["none"],
         }
 

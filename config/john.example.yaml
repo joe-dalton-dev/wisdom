@@ -20,6 +20,17 @@ books:
     tradition: bib
     greek: John.txt
     morph: 64-Jn-morphgnt.txt
+    macula:                               # book code and number in the published speaker and people data
+      code: JHN
+      number: 43
+      names: {John: John the Baptist, Simon: Peter, Cephas: Peter, Didymus: Thomas, Twin: Thomas, Iscariot: Judas Iscariot,
+              Magdalene: Mary Magdalene}                    # names in the Greek
+      speaker_names:                                        # names in the speaker data
+        {John: the beloved disciple, "cured man, blind from birth": Man born blind, "woman, Samaritan": Samaritan woman,
+         "Philip the apostle": Philip, "Mary, Jesus' mother": Mary the mother of Jesus, "Mary, sister of Martha": Mary of Bethany,
+         "Caiaphas, the high priest": Caiaphas, "Judas, apostle": Judas (not Iscariot), "soldiers, Roman": Roman soldiers,
+         "invalid for 38 years": Man ill for 38 years, "official, royal": Royal official}
+      speaker_fixes: {"13:12-20": Jesus}   # the published data has no quotation here; every English Bible does
     english: {asv: bib/asv/joh.txt, kjv: "bib/kjv/joh{001..021}.txt", web: bib/web/joh.txt}
     flags:
       "3:16-21": "Readers disagree on whether Jesus is still speaking here or the narrator has taken over. Greek has no quotation marks."

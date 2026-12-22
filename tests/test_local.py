@@ -295,7 +295,9 @@ class LocalTest(unittest.TestCase):
             self.assertIn("R2 judge:  ", self.cli("sample"))
             spent = Runner({**self.cfg, "out_dir": str(self.tmp / "out/panel")}).spent()
             (self.tmp / "out/panel/trial.json").write_text('{"passed": true}')
-            self.cli("panel", "--yes")  # the trial covered every window, so nothing is paid twice
+            with self.assertRaises(SystemExit):
+                self.cli("panel", "--yes")  # a finished book is not run again by accident
+            self.cli("panel", "--yes", "--redo")  # the trial covered every window, so nothing is paid twice
             self.assertEqual(Runner({**self.cfg, "out_dir": str(self.tmp / "out/panel")}).spent(), spent)
         rows = {r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}
         self.assertEqual([(t["id"], t["level"]) for t in rows["5:2"]["themes"]], [("T0304", "high")])

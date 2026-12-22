@@ -58,3 +58,14 @@ A record of decisions that shape the system. Change one only by adding a new dat
 - **The unit is a passage**: Perseus sections, cut at sentence ends where they run past about 35 words and lettered (1.3a, 1.3b), so every quote keeps its scholarly reference.
 - The speaker is set in the config. No published data lists the people named in these texts, so "people" stays empty.
 - `estimate` works from John's real bill. The books rest on John's trial, so there is no second trial; the Enchiridion, the smallest, is meant to go first and show whether the themes fit Stoic ideas.
+
+## 2026-12-22 · Five rule changes from the comparison with Nave and Torrey (maintainer)
+
+Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_themes` 0.2.0, and in the definitions of codebook 0.1.2:
+1. Statements that say nearly the same get the same labels. `twins` lists leftovers after the judge; it only finds similar wording.
+2. God choosing, giving or drawing people is Providence.
+3. A stated reason for persecution is Suffering; suffering that is only told is not.
+4. Every verse of a prayer request gets Devotion & prayer.
+5. Being born of God is Liberation & salvation.
+
+`panel` now refuses a finished book unless `--redo` is given, because changed cards would mean paying for it again.

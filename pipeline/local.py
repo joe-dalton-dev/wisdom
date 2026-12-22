@@ -3,6 +3,7 @@
   doctor     check Ollama and each model: installed, fits the card, honours the format, reads the full prompt
   split      New Testament: download the Greek, cut it into verses, line up the English translations
              Stoics (config with edition_root): cut the Greek or Latin into passages
+  twins      passages in nearly the same words with different themes, for a last look; sends nothing
   estimate   what panel would cost; sends nothing
   reference  Claude labels 36 windows as the reference set (costs money; asks first; see --max-usd)
   compare    every candidate model, on Greek alone and Greek + English, scored against the reference set
@@ -141,7 +142,7 @@ def publish(cfg, books):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish", "estimate"])
+    ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish", "estimate", "twins"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
     ap.add_argument("--chapter", type=int, help="run: only this chapter")
@@ -153,6 +154,7 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, help="only the first N windows")
     ap.add_argument("--windows", type=int, default=36, help="reference: how many windows")
     ap.add_argument("--max-usd", type=float, help="hard stop for all Claude spend on this book (default 2; trial 4 and panel 25, counted apart from the reference set)")
+    ap.add_argument("--redo", action="store_true", help="panel: label a finished book again (costs money)")
     ap.add_argument("--yes", action="store_true", help="skip the confirmation before spending")
     a = ap.parse_args(argv)
     if a.max_usd is None:
@@ -208,7 +210,17 @@ def main(argv=None):
         t = pathlib.Path(cfg.get("trial_file") or panel.panel_dir(cfg) / "trial.json")
         if not t.exists() or not json.loads(t.read_text(encoding="utf-8"))["passed"]:
             sys.exit("The full run needs a trial that passed. Run `python -m pipeline.local trial` first.")
+        done = [b for b in books if panel.finished(cfg, b)]
+        if done and not a.redo:
+            sys.exit(f"Already finished: {', '.join(done)}. The rule cards may have changed since, so running again could cost "
+                     "the whole book. Add --redo only if that is wanted.")
         print(panel.run(cfg, books, a, trial=False))
+    elif a.command == "twins":
+        names = panel._label_names(Codebook())
+        for b in books:
+            for x in panel.twins(cfg, b):
+                print(f"{b} {x['a']} and {x['b']} ({x['score']}): only the first has {[names[t] for t in x['only_a']]}, "
+                      f"only the second {[names[t] for t in x['only_b']]}")
     elif a.command == "sample":
         print(panel.sample(cfg, books))
     elif a.command == "status":

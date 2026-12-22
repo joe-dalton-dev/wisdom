@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.1.1
+version: 0.1.2
 status: draft
 
 domains:
@@ -114,7 +114,7 @@ themes:
     domain: D03
     label: "Liberation & salvation"
     definition: "Release from bondage, sin or the cycle of rebirth."
-    include: "Salvation, mokṣa, nirvāṇa, redemption, being saved or set free."
+    include: "Salvation, mokṣa, nirvāṇa, redemption, being saved or set free, being born of God."
     exclude: "Forgiveness by another person (T0405); what happens after death in general (T0902)."
     terms: [mokṣa, nirvāṇa, sōtēria]
   - id: T0303
@@ -142,7 +142,7 @@ themes:
     domain: D03
     label: "Providence"
     definition: "Divine will governing events."
-    include: "God's plan, predestination by God, divine reward of history, signs and judgments in events."
+    include: "God's plan, predestination by God, God choosing, giving or drawing people, divine reward of history, signs and judgments in events."
     exclude: "Impersonal fate or the question of choice (T0903); deeds returning by law (T0505)."
     terms: [qadar, pronoia]
   - id: T0401
@@ -387,7 +387,7 @@ themes:
     domain: D09
     label: "Suffering"
     definition: "Suffering: its cause, purpose or end."
-    include: "Why the good suffer, dukkha, suffering as test or teacher, theodicy."
+    include: "Why the good suffer, dukkha, suffering as test or teacher, a stated reason for persecution, theodicy."
     exclude: "Enduring hardship (T0105); grief as an emotion to manage (T0203)."
     terms: [dukkha, theodicy]
   - id: T0905

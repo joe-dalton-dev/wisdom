@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import itertools
 import json
+import math
 import pathlib
 import re
 import sys
@@ -281,6 +283,36 @@ def decide(cfg: dict, book: str) -> dict:
     _write(d / "decided.jsonl", out)
     return {"verses": len(out), "complete": sum(complete(x) for x in out), "open": sum(bool(x["open"]) for x in out), "review": sum(bool(x.get("review") or x["unsettled"]) for x in out),
             "unsettled": sum(bool(x["unsettled"]) for x in out)}
+
+
+def finished(cfg: dict, book: str) -> bool:
+    """Every verse has its final labels. Changed cards give every job a new key, so running again would pay for all of it."""
+    rows = {r["unit_id"]: r for r in _jsonl(panel_dir(cfg) / book / "decided.jsonl")}
+    ids = [s["id"] for s in _jsonl(pathlib.Path(cfg["out_dir"]) / book / "sentences.jsonl")]
+    return bool(ids) and all(i in rows and complete(rows[i]) and not rows[i]["unsettled"] for i in ids)
+
+
+def twins(cfg: dict, book: str, at_least: float = 0.6) -> list[dict]:
+    """Passages in nearly the same words whose central themes differ, for a last look after the judge. No model is involved.
+
+    Words are cut to five letters, a rough stand-in for Greek and Latin endings, and rare words weigh more. Two passages
+    that say the same in other words are not found: John 6:44 and 6:65 score only 0.35."""
+    text = {s["id"]: s for s in _jsonl(pathlib.Path(cfg["out_dir"]) / book / "sentences.jsonl") if s["text"]}
+    themes = {r["unit_id"]: {t["id"] for t in r.get("themes", []) if t["salience"] >= CENTRAL}
+              for r in _jsonl(panel_dir(cfg) / book / "decided.jsonl")}
+    words = {i: {w[:5] for w in _words(s["text"]) if len(w) > 2} for i, s in text.items() if i in themes}
+    seen = collections.Counter(w for ws in words.values() for w in ws)
+    weigh = lambda ws: sum(math.log(len(words) / seen[w]) for w in ws)  # noqa: E731
+    out = []
+    for a, b in itertools.combinations(words, 2):
+        both = words[a] & words[b]
+        if len(both) < 4 or themes[a] == themes[b]:
+            continue
+        score = weigh(both) / (min(weigh(words[a]), weigh(words[b])) or 1)
+        if score >= at_least:
+            out.append({"a": text[a]["ref"], "b": text[b]["ref"], "score": round(score, 2),
+                        "only_a": sorted(themes[a] - themes[b]), "only_b": sorted(themes[b] - themes[a])})
+    return sorted(out, key=lambda x: -x["score"])
 
 
 def complete(row: dict) -> bool:

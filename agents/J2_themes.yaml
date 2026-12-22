@@ -1,6 +1,6 @@
 # Agent card: J2 judge for themes and topics, where the two readers differ. Change anything -> bump `version`.
 id: J2_themes
-version: 0.1.0
+version: 0.2.0
 level: 1
 base: _base.md@0.2.0
 unit: sentence
@@ -30,13 +30,21 @@ task: |
   - Boundaries that careful annotators have disagreed on:
       - Revelation & scripture needs revealed truth, scripture or a messenger's authority as such. Being "sent",
         a sign, a miracle or a prediction is not enough by itself.
-      - Providence needs God steering events. Doing the will of a sender is Authority & obedience.
+      - Providence needs God steering events or people: God choosing, giving or drawing people counts.
+        Doing the will of a sender is Authority & obedience.
       - Knowledge & ignorance needs insight or delusion about how things are. Not understanding a remark, not
         knowing a fact and "remember that I told you" are none.
       - Faith & grace covers believing or refusing to believe, also when a narrator reports that people believed.
       - Ultimate reality needs a claim about what the divine is, not only a mention of God.
       - Liberation & salvation needs being saved, set free or given lasting life. Life after death as a state or
-        place is Afterlife & rebirth.
+        place is Afterlife & rebirth. Being born of God or born from above counts
+        as Liberation & salvation.
+      - Suffering includes a stated reason why people are or will be persecuted. Being struck, ill or persecuted
+        in a story, with nothing said about why, is none.
+      - Devotion & prayer: when a request to the divine runs over several targets, each target that is part of the
+        request gets it, not only the one that opens it. If that would make a fourth theme, drop the least central.
+      - Say the same of the same: when two sentences in view make nearly the same statement, give them the same
+        labels, unless words that only one of them has call for another.
       - Sin & transgression needs wrongdoing named as such, not a bad deed that is only told.
       - Truthfulness is honesty as a value; a lie that is judged goes to the topic Lying & deceit.
   - span: the few words of the target that carry the label, copied exactly from the target.

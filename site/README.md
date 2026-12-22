@@ -7,6 +7,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `schema.sql` | The graph: books, passages, translations, labels, findings, and older commentary |
 | `src/index.js` | Who may see the site, and which page answers which address |
 | `src/pages.js` | The pages |
+| `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
 ## Try it on your PC

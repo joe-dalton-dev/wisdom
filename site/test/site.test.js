@@ -61,10 +61,10 @@ test("signed in, the private site shows every book and is never cached or indexe
 });
 
 test("the public site never shows anything of an unpublished book", async () => {
-  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing", "/sources", "/sources/origen", "/sources/closed", "/sources/jn", "/notes/origen.1", "/notes/closed.1", "/notes/jn.1"]) {
+  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing", "/sources", "/sources/origen", "/sources/closed", "/sources/jn", "/notes/origen.1", "/notes/closed.1", "/notes/jn.1", "/writers?name=Origen", "/gen/1/1?writer=HIDDEN%20voice"]) {
     assert.doesNotMatch(await page(p), /HIDDEN/, p || "/");
   }
-  for (const p of ["/john/1", "/john/1/1", "/ideas/T0302", "/sources/closed", "/sources/jn", "/notes/closed.1", "/notes/jn.1"]) assert.equal((await get(p)).status, 404);
+  for (const p of ["/john/1", "/john/1/1", "/ideas/T0302", "/sources/closed", "/sources/jn", "/notes/closed.1", "/notes/jn.1", "/writers", "/writers?name=HIDDEN%20voice", "/writers?name=HIDDEN%20John%20writer", "/writers?name=HIDDEN%20writer"]) assert.equal((await get(p)).status, 404);
 });
 
 test("Hebrew is marked right to left, with whole words highlighted, and AI translations say so", async () => {
@@ -84,6 +84,32 @@ test("a verse shows what older sources say about it", async () => {
   assert.match(t, /Others leave this out \(RP\)/);
   assert.doesNotMatch(await page("/gen/1/2"), /Around this verse/);
   assert.match(await page("/gen/1"), /2 older comments/);
+});
+
+test("the maps link writers, themes and verses", async () => {
+  const front = await page("");
+  assert.match(front, /connect to the ideas in Gen 1</);
+  assert.match(front, /href="\/wisdom\/writers\?name=Origen&amp;theme=T0301"/);
+  assert.match(front, /aria-label="Origen\. 2 comments"/);
+  const verse = await page("/gen/1/1");
+  assert.match(verse, /href="\?writer=Origen#map" aria-current="true"/);
+  assert.match(verse, /href="\/wisdom\/ideas\/T0301" aria-label="Ultimate reality, main theme"/);
+  assert.match(verse, /<details class="strip"><summary>/); // closed until opened
+  assert.match(await page("/gen/1"), /Who wrote about this chapter/);
+  assert.doesNotMatch(await page("/gen/1/2"), /id="map"/);
+});
+
+test("a quotation counts only where the full text it comes from is not on the same verse", async () => {
+  const signedIn = (p) => page(p, "private", { access: { aud: "x" } });
+  assert.doesNotMatch(await signedIn("/gen/1/1"), /HIDDEN voice, 1 comment/); // it quotes origen.1
+  assert.match(await signedIn("/john/1/1"), /HIDDEN John writer, 1 comment/);
+});
+
+test("a writer's page lists their comments, all or for one theme", async () => {
+  const t = await page("/writers?name=Origen&theme=T0301");
+  assert.match(t, /2 comments on verses that carry <a href="\/wisdom\/ideas\/T0301">Ultimate reality/);
+  assert.match(t, /href="\/wisdom\/notes\/origen\.1"/);
+  assert.equal((await get("/writers?name=Origen&theme=T0302")).status, 404);
 });
 
 test("a note shows both languages, and each source lists its notes", async () => {

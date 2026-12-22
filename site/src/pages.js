@@ -1,5 +1,6 @@
 import style from "./style.css";
 import { css, html, marked } from "./html.js";
+import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
@@ -48,6 +49,20 @@ function opening(t) {
   return flat.length <= CUT ? flat : `${flat.slice(0, CUT).replace(/\s+\S*$/, "")} …`;
 }
 
+const mapped = (s, book, chapter) => load(s.db, { visible: visible(s), visibleSource: visibleSource(s), book, chapter });
+
+/** The map on a verse page, with the words of the writer picked in the address, or else of the one with most to say. */
+async function verseMapped(s, p) {
+  const [data, verses] = await Promise.all([mapped(s, p.book, p.chapter), all(s, "SELECT id, verse, ref FROM passages WHERE book = ? AND chapter = ? ORDER BY position", p.book, p.chapter)]);
+  const here = data.notes.filter((n) => n.passage === p.id);
+  if (!here.length) return null;
+  const by = [...Map.groupBy(here, (n) => n.writer)].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const [pick] = by.find(([w]) => w === s.query.get("writer")) ?? by[0];
+  const quotes = await all(s, `SELECT n.id, substr(n.text, 1, ${CUT + 60}) text, substr(n.original, 1, ${CUT + 60}) original, s.language FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source
+    WHERE np.passage = ? AND ${WRITER} = ? AND ${visibleSource(s)} AND ${once(visibleSource(s))} ORDER BY n.text = '', n.how = 'follows a section on the verse', s.position, n.position LIMIT 2`, p.id, pick);
+  return verseMap(data, p, verses, pick, quotes.map((q) => ({ id: q.id, text: opening(q.text || q.original), lang: q.text ? "" : q.language })));
+}
+
 /** Everything older sources say about one verse. */
 async function around(s, p) {
   const [notes, differ, cross, heads] = await Promise.all([
@@ -79,12 +94,13 @@ export async function home(s) {
   const p = await first(s, `SELECT p.*, b.short, b.language, b.direction, b.missing_note FROM passages p JOIN books b ON b.id = p.book WHERE p.id = ? AND ${visible(s)}`, meta.featured_passage);
   const t = p && (await first(s, "SELECT t.text FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position LIMIT 1", p.id));
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, meta.featured_label));
+  const map = web(await mapped(s));
   return layout(s, "What do the sacred books really share?", "Wisdom", html`
 <div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
 <div class="wrap two"><div><h1>What do the sacred books really share?</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
 <p>${p && html`<a class="btn main" href="/wisdom/read">Read ${p.short}</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
-${p && html`<div class="panel">${original(p, f)}<p class="tr">${t?.text}</p><p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
-<section class="white" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
+${p && html`<div class="panel">${original(p, f)}<p class="tr">${t?.text}</p><p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>${map}
+<section class="${map ? "" : "white"}" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">${x.status}</span><span>${x.note}</span></div>`)}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
@@ -104,7 +120,7 @@ ${[...books.values()].map((cs) => html`<h2>${cs[0].title}</h2><p class="src">${c
 export async function chapter(s, book, n) {
   const b = await first(s, `SELECT * FROM books b WHERE b.id = ? AND ${visible(s)}`, book);
   if (!b) return null;
-  const [verses, found, last, trs, noted] = await Promise.all([
+  const [verses, found, last, trs, noted, data] = await Promise.all([
     all(s, `SELECT p.*, t.text tr FROM passages p LEFT JOIN translations t ON t.passage = p.id
       AND t.translator = (SELECT id FROM translators WHERE id IN (SELECT translator FROM translations WHERE passage = p.id) ORDER BY position LIMIT 1)
       WHERE p.book = ? AND p.chapter = ? ORDER BY p.position`, book, +n),
@@ -114,6 +130,7 @@ export async function chapter(s, book, n) {
     all(s, "SELECT DISTINCT r.* FROM translators r JOIN translations t ON t.translator = r.id JOIN passages p ON p.id = t.passage WHERE p.book = ? AND p.chapter = ? ORDER BY r.position LIMIT 1", book, +n),
     all(s, `SELECT np.passage, COUNT(*) n FROM note_passages np JOIN passages p ON p.id = np.passage JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source
       WHERE p.book = ? AND p.chapter = ? AND ${visibleSource(s)} GROUP BY np.passage`, book, +n),
+    mapped(s, book, +n),
   ]);
   const notes = new Map(noted.map((x) => [x.passage, x.n]));
   if (!verses.length) return null;
@@ -121,6 +138,7 @@ export async function chapter(s, book, n) {
   const step = html`<nav class="step" aria-label="Chapters">${+n > 1 && html`<a class="btn" href="/wisdom/${book}/${+n - 1}">Chapter ${+n - 1}</a>`}${+n < last.n && html`<a class="btn" href="/wisdom/${book}/${+n + 1}">Chapter ${+n + 1}</a>`}</nav>`;
   return layout(s, `${b.short} ${+n}`, "Read", html`<div class="wrap"><h1>${b.short} ${+n}</h1>
 <p class="src">${b.edition}${trs.map((t) => html`, beside the ${t.name}. ${badge(t)}`)}</p>
+${chapterMap(data, b, +n, verses)}<div id="verses"></div>
 ${verses.map((v) => html`<article class="verse"><a class="num" href="${at(v)}" aria-label="${b.short} ${v.ref}">${v.verse}</a>${original({ ...v, ...b }, null, "or small")}<div><p class="tr">${v.tr}</p>
 ${by.has(v.id) && html`<p class="chips">${by.get(v.id).map((f) => html`<a href="${at(v)}?finding=${f.id}">${f.name}</a>`)}</p>`}${notes.has(v.id) && html`<p class="src"><a href="${at(v)}#commentary">${plural(notes.get(v.id), "older comment")}</a></p>`}</div></article>`)}${step}</div>`);
 }
@@ -129,11 +147,12 @@ export async function passage(s, book, c, v) {
   const p = await first(s, `SELECT p.*, b.short, b.language, b.direction, b.edition, b.missing_note FROM passages p JOIN books b ON b.id = p.book
     WHERE p.book = ? AND p.chapter = ? AND p.verse = ? AND ${visible(s)}`, book, +c, +v);
   if (!p) return null;
-  const [trs, found, near, more] = await Promise.all([
+  const [trs, found, near, more, map] = await Promise.all([
     all(s, "SELECT t.text, t.ref, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id),
     all(s, "SELECT * FROM findings WHERE passage = ? ORDER BY in_passing, CASE kind WHEN 'theme' THEN 0 WHEN 'rule' THEN 1 WHEN 'topic' THEN 2 ELSE 3 END, weight DESC, id", p.id),
     all(s, "SELECT book, chapter, verse, ref, position FROM passages WHERE book = ? AND position IN (?, ?) ORDER BY position", book, p.position - 1, p.position + 1),
     around(s, p),
+    verseMapped(s, p),
   ]);
   const pick = found.find((f) => String(f.id) === s.query.get("finding")) ?? found.find((f) => f.start != null);
   const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
@@ -148,7 +167,7 @@ ${p.note && html`<p class="note">${p.note}</p>`}
 <div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the verse is not in this edition.</p>`}
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}
-${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${more.body}`);
+${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
 }
 
 export async function ideas(s) {
@@ -267,6 +286,25 @@ ${n.original && html`<div>${both ? html`<h2>${n.language === "la" ? "Latin" : "G
 ${refs.length > 0 && html`<h2>Bible passages it names</h2><p>${list(refs.map((r) => link(r.passage, r.ref)))}</p>`}
 ${quoted.length > 0 && html`<h2>Quoted later</h2><p>Aquinas’s Catena Aurea draws on this text:</p><ul class="plain">${quoted.map((q) => html`<li><a href="/wisdom/notes/${q.id}">${opening(q.text).slice(0, 90)}…</a></li>`)}</ul>`}
 <nav class="step" aria-label="Notes">${near.map((x) => html`<a class="btn" href="/wisdom/notes/${x.id}">${x.position < n.position ? "Previous note" : "Next note"}</a>`)}</nav>${about(n)}</div>`);
+}
+
+/** Everything here by one writer, in their own works and in collections: ?name=, and ?theme= for verses with that theme. */
+export async function writer(s) {
+  const name = s.query.get("name") ?? "", theme = s.query.get("theme") ?? "";
+  const [rows, label] = await Promise.all([
+    all(s, `SELECT n.id, n.title, n.voice, n.voice_lived, substr(n.text, 1, ${CUT + 60}) text, substr(n.original, 1, ${CUT + 60}) original, s.author, s.lived, s.work, s.language, p.id passage, p.ref, b.short
+      FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
+      WHERE ${WRITER} = ?1 AND ${visible(s)} AND ${visibleSource(s)} AND ${once(visibleSource(s))}
+        AND (?2 = '' OR EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ?2 AND f.kind = 'theme' AND f.in_passing = 0)) ORDER BY b.position, p.position, s.position, n.position`, name, theme),
+    theme && first(s, "SELECT name FROM labels WHERE id = ?", theme),
+  ]);
+  if (!rows.length) return null;
+  const notes = [...Map.groupBy(rows, (r) => r.id).values()];
+  const lived = rows.find((r) => r.voice_lived)?.voice_lived || rows.find((r) => !r.voice)?.lived;
+  const card = (ns) => { const n = ns[0]; return html`<article class="quote"><h3>${list(ns.map((x) => link(x.passage, `${x.short} ${x.ref}`)))}</h3><p${!n.text && css(` lang="${n.language}"`)}>${opening(n.text || n.original)}</p><p class="src"><a href="/wisdom/notes/${n.id}">Read it in full</a>, from ${n.voice ? `${n.author}, ${n.work}` : n.work}${!n.text && ", not translated yet"}</p></article>`; };
+  return layout(s, name, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${name}</h1><p class="lead">${lived && `${lived[0].toUpperCase()}${lived.slice(1)}. `}${plural(notes.length, "comment")}${label && html` on verses that carry <a href="/wisdom/ideas/${theme}">${label.name}</a>`}.</p>
+${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">The theme was found in the verse. The comment itself may be about something else.</p>`}
+${notes.map(card)}</div>`);
 }
 
 export const notFound = (s) => layout(s, "Not found", "", html`<div class="wrap"><h1>This page doesn’t exist</h1><p><a class="btn" href="/wisdom">Back to Wisdom</a></p></div>`);

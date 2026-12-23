@@ -21,7 +21,8 @@ from pipeline import gold, greek, local, merge, panel, vault
 from pipeline.ollama import OllamaClient, window_schema
 from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
-from pipeline.verify import greek_span, span_ok
+from pipeline.assemble import Codebook
+from pipeline.verify import greek_span, span_ok, verify
 
 GREEK = """ΚΑΤΑ ΙΩΑΝΝΗΝ
 John 5:2\tἔστιν δὲ ἐν τοῖς Ἱεροσολύμοις κολυμβήθρα.
@@ -206,6 +207,9 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(greek_span("basilikos", "λέγει ὁ βασιλικός"), "")  # a transliteration is not a quote
         self.assertEqual(greek_span("ἐνοchλῇ", "ῥίζα πικρίας ἄνω φύουσα ἐνοχλῇ καὶ"), "ἐνοχλῇ")
         self.assertEqual(greek_span("κρατῶμεν τῆς ὁμολogίας", "κρατῶμεν τῆς ὁμολογίας."), "κρατῶμεν τῆς ὁμολογίας")
+        self.assertEqual(verify("J3", {"targets": [{"id": "x", "text": "μή τις ῥίζα ἐνοχλῇ"}], "context_before": [], "context_after": []}, json.dumps(
+            {"records": [{"unit_id": "x", "confidence": 0.9, "norms": [{"modality": "prohibition", "scope": "general", "action": "trouble", "topic": "none",
+                                                     "span": "ἐνοchλῇ"}]}]}), Codebook().enums())["accepted"][0]["norms"][0]["span"], "ἐνοχλῇ")
         self.assertEqual(greek_span("λόgος", "λόγος καὶ λόγος"), "")  # two places fit
 
     def test_schema_is_tightened(self):

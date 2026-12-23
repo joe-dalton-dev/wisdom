@@ -21,7 +21,14 @@ books:
     dense: 1.1
     greek: Matt.txt
     morph: 61-Mt-morphgnt.txt
-    macula: {code: MAT, number: 40}
+    macula:
+      code: MAT
+      number: 40
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"4:21": "John, son of Zebedee", "10:2": "John, son of Zebedee", "17:1": "John, son of Zebedee"}
+        Simon: {"10:4": Simon the Zealot, "13:55": "Simon, brother of Jesus", "26:6": Simon the leper, "27:32": Simon of Cyrene}
     english: {asv: bib/asv/mat.txt, kjv: "bib/kjv/mat{001..028}.txt", web: bib/web/mat.txt}
   - id: mark
     short: Mark
@@ -31,7 +38,14 @@ books:
     dense: 1.0
     greek: Mark.txt
     morph: 62-Mk-morphgnt.txt
-    macula: {code: MRK, number: 41}
+    macula:
+      code: MRK
+      number: 41
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"1:19": "John, son of Zebedee", "1:29": "John, son of Zebedee", "3:17": "John, son of Zebedee", "5:37": "John, son of Zebedee", "9:2": "John, son of Zebedee", "9:38": "John, son of Zebedee", "10:35": "John, son of Zebedee", "10:41": "John, son of Zebedee", "13:3": "John, son of Zebedee", "14:33": "John, son of Zebedee"}
+        Simon: {"3:18": Simon the Zealot, "6:3": "Simon, brother of Jesus", "14:3": Simon the leper, "15:21": Simon of Cyrene}
     english: {asv: bib/asv/mar.txt, kjv: "bib/kjv/mar{001..016}.txt", web: bib/web/mar.txt}
     leave_out: {"16:8": "⟦"}                  # the shorter ending, a later addition printed inside this verse
     flags:
@@ -45,7 +59,14 @@ books:
     dense: 1.1
     greek: Luke.txt
     morph: 63-Lk-morphgnt.txt
-    macula: {code: LUK, number: 42}
+    macula:
+      code: LUK
+      number: 42
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"5:10": "John, son of Zebedee", "6:14": "John, son of Zebedee", "8:51": "John, son of Zebedee", "9:28": "John, son of Zebedee", "9:49": "John, son of Zebedee", "9:54": "John, son of Zebedee", "22:8": "John, son of Zebedee"}
+        Simon: {"6:15": Simon the Zealot, "7:40-44": Simon the Pharisee, "23:26": Simon of Cyrene}
     english: {asv: bib/asv/luk.txt, kjv: "bib/kjv/luk{001..024}.txt", web: bib/web/luk.txt}
     flags:
       "22:43-44": "Missing from several of the oldest manuscripts."
@@ -58,7 +79,15 @@ books:
     dense: 1.0
     greek: Acts.txt
     morph: 65-Ac-morphgnt.txt
-    macula: {code: ACT, number: 44}
+    macula:
+      code: ACT
+      number: 44
+      names: {John: "John, son of Zebedee", Saul: Paul}
+      speaker_names: {"Simon, sorcerer": Simon the sorcerer}
+      names_at:                               # one name, several people
+        John: {"1:5": John the Baptist, "1:22": John the Baptist, "10:37": John the Baptist, "11:16": John the Baptist, "13:24-25": John the Baptist, "18:25": John the Baptist, "19:3-4": John the Baptist, "4:6": "John, of the high priest's family", "12:12": John Mark, "12:25": John Mark, "13:5": John Mark, "13:13": John Mark, "15:37": John Mark}
+        Simon: {"1:13": Simon the Zealot, "8:9-24": Simon the sorcerer, "9:43": Simon the tanner, "10:5": Peter, "10:6": Simon the tanner, "10:17": Simon the tanner, "10:18": Peter, "11:13": Peter}
+        Saul: {"13:21": King Saul}
     english: {asv: bib/asv/act.txt, kjv: "bib/kjv/act{001..028}.txt", web: bib/web/act.txt}
   - id: romans
     short: Romans
@@ -278,5 +307,8 @@ books:
     dense: 1.1
     greek: Rev.txt
     morph: 87-Re-morphgnt.txt
-    macula: {code: REV, number: 66}
+    macula:
+      code: REV
+      number: 66
+      names: {John: "John, who writes Revelation"}
     english: {asv: bib/asv/rev.txt, kjv: "bib/kjv/rev{001..022}.txt", web: bib/web/rev.txt}

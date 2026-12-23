@@ -156,6 +156,10 @@ def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None, stric
             sys.exit(f"Every request of this step failed (spent ${r.spent() - before:.2f}): " + " / ".join(sorted(errors)))
 
 
+GAP_NOTE = ("An earlier reply left out a target or misquoted it. Answer every target, and quote a few words that stand "
+            "together in it, letter by letter and in Greek letters only.")
+
+
 def gap_windows(out: pathlib.Path, wins: list[dict]) -> list[dict]:
     """New windows for verses that still have no accepted answer once a window's attempts are used up. Only the missing
     verses are targets; the others become context, so a reply that skipped or misquoted one verse is not asked for whole."""
@@ -170,7 +174,8 @@ def gap_windows(out: pathlib.Path, wins: list[dict]) -> list[dict]:
         after = [t for k, t in enumerate(w["targets"]) if k > last]
         g = {**w, "id": f"{w['id']}.gap" + "-".join(i.rsplit(".", 1)[1] for i in miss),
              "targets": [t for t in w["targets"] if t["id"] in miss],
-             "context_before": list(w["context_before"]) + before, "context_after": after + list(w["context_after"])}
+             # The added line also makes this a new request where the passage had only this verse.
+             "note": (w.get("note", "") + " " + GAP_NOTE).strip(), "context_before": list(w["context_before"]) + before, "context_after": after + list(w["context_after"])}
         if w.get("candidates"):
             g["candidates"] = [c for c in w["candidates"] if c["unit_id"] in miss]
         res.append(g)

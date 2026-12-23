@@ -158,6 +158,9 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
             for n in rec.get("norms", []):
                 n["modality"] = check_enum(n.get("modality"), "$NORM_MODALITY", "modality")
                 n["topic"] = check_enum(n.get("topic"), "$TOPIC_IDS_OR_NONE", "topic")
+                for f in ("span", "condition", "sanction"):
+                    if n.get(f) and not span_ok(n[f], text):
+                        n[f] = greek_span(n[f], text) or n[f]
                 check_span(n.get("span"), "norm")
                 if agent_short in ("R3", "J3") and n.get("scope") not in ("general", "occasion"):
                     problems.append(f"scope {n.get('scope')!r} not allowed")

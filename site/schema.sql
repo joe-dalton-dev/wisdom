@@ -15,9 +15,8 @@ DROP TABLE IF EXISTS note_links;
 DROP TABLE IF EXISTS note_refs;
 DROP TABLE IF EXISTS note_passages;
 DROP TABLE IF EXISTS notes;
-DROP TABLE IF EXISTS textual;
-DROP TABLE IF EXISTS crossrefs;
-DROP TABLE IF EXISTS headings;
+DROP TABLE IF EXISTS apparatus;
+DROP TABLE IF EXISTS ties;
 DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
@@ -97,6 +96,7 @@ CREATE TABLE findings (
 CREATE INDEX ix_findings_passage ON findings(passage);
 CREATE INDEX ix_findings_label ON findings(label, in_passing);
 -- Older commentary, footnotes and cross-references (pipeline/commentary.py).
+-- (kind is also glosses, a word list. The comment inside stays as it is, because pipeline/changes.py compares it.)
 CREATE TABLE sources (
   id TEXT PRIMARY KEY, position INTEGER NOT NULL, book TEXT NOT NULL REFERENCES books(id),
   kind TEXT NOT NULL,                           -- commentary, textual, crossrefs or index
@@ -118,9 +118,11 @@ CREATE INDEX ix_note_passages ON note_passages(note);
 CREATE TABLE note_refs (note TEXT NOT NULL REFERENCES notes(id), position INTEGER NOT NULL, ref TEXT NOT NULL, bible_book TEXT NOT NULL, passage TEXT REFERENCES passages(id), PRIMARY KEY (note, position)) WITHOUT ROWID;
 CREATE TABLE note_links (note TEXT NOT NULL REFERENCES notes(id), whole TEXT NOT NULL REFERENCES notes(id), PRIMARY KEY (note, whole)) WITHOUT ROWID;  -- a quotation and the full work it comes from
 CREATE INDEX ix_note_links ON note_links(whole);
-CREATE TABLE textual (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, words TEXT NOT NULL, editions TEXT NOT NULL, others TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
-CREATE TABLE crossrefs (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, phrase TEXT NOT NULL, ref TEXT NOT NULL, target TEXT REFERENCES passages(id), PRIMARY KEY (passage, position)) WITHOUT ROWID;
-CREATE TABLE headings (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), heading TEXT NOT NULL, PRIMARY KEY (passage, source, heading)) WITHOUT ROWID;
+-- What the other kinds of source say about a verse, one row each, as JSON. textual: [[words, editions, others]]. crossrefs: [[phrase, [[ref, passage or null]]]].
+-- index: [heading]. glosses: [[word, English]]. n counts the entries.
+CREATE TABLE apparatus (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), n INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (source, passage)) WITHOUT ROWID;
+-- For the map on the first page: how many comments a writer has in a book (theme ''), and on verses with a theme. Counted when the graph is built, because counting reads every comment.
+CREATE TABLE ties (book TEXT NOT NULL REFERENCES books(id), writer TEXT NOT NULL, theme TEXT NOT NULL, published INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (book, writer, theme, published)) WITHOUT ROWID;
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);
 -- The whole collection and what it costs to label (pipeline/corpus.py). Costs are worked out from `words` and the rates in meta.
 CREATE TABLE traditions (id TEXT PRIMARY KEY, position INTEGER NOT NULL, name TEXT NOT NULL, shelf TEXT NOT NULL);

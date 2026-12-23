@@ -70,7 +70,11 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 ## Add older commentary
 
-`config/commentary.yaml` lists the sources, their rights and the chapters they are loaded for. `pipeline/commentary.py` matches each note to its verses by the source's own headings or by the words it quotes, without AI. To add a chapter of John, add it to `chapters`, extend Origen's `verses` map by hand (he covers only parts of John), and read a sample of the result. The texts stay in `data/commentary/` and are never committed.
+Every page comes from one template (`passage` and `chapter` in `src/pages.js`) and is filled from the database when it is opened. No page or book has code of its own there: a new book needs data and settings only.
+
+`config/commentary.yaml` (John) and `config/commentary-new-testament.yaml` (the other 26 books) list the sources, their rights and how they name each book. `pipeline/commentary.py` matches each note to its verses by the source's own headings or by the words it quotes, without AI. It has a small reader for each kind of file. `homilies` reads any sermons or commentary that go through a book, so another work printed that way needs only an entry in the config. Origen covers only parts of John and is tied to verses by hand. After adding a source, read a sample of the result. The texts stay in `data/commentary/` and are never committed.
+
+Footnotes, linked passages, topic indexes and the published word list (`glosses`) are kept as one row for each source and verse in `apparatus`. The word list stands in for our own reading until there is one: strung together as the middle column, and word by word below. It is left out where its Greek differs from ours. The writers' counts for the first page's map are worked out in the build (`ties`).
 
 `config/commentary-enchiridion.yaml` does the same for Epictetus' Handbook, with Simplicius in Stanhope's English of 1694. Its chapters are numbered differently, so the file ties each comment to the modern passages by hand. Another book needs its own file and a line under `commentary:` in `config/site.yaml`.
 

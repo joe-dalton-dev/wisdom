@@ -179,11 +179,24 @@ def open_here(tables: dict[str, list[tuple]], books: list[dict]) -> None:
     """Give a reference to another book the passage it names, when that book is here too. `cited_as` is the book's short name in references."""
     names = {b["cited_as"]: b["id"] for b in books if b.get("cited_as")}
     ids = {(p[1], p[3], p[4]): p[0] for p in tables["passages"]}
-    for table, shown in (("crossrefs", 4), ("note_refs", 2)):  # the target is the last column of both
-        for i, r in enumerate(tables.get(table, [])):
-            m = None if r[-1] else re.match(r"(.+) (\d+):(\d+)", r[shown])
-            if m and m[1] in names:
-                tables[table][i] = (*r[:-1], ids.get((names[m[1]], int(m[2]), int(m[3]))))
+
+    def target(ref):
+        m = re.match(r"(.+) (\d+):(\d+)", ref)
+        return ids.get((names[m[1]], int(m[2]), int(m[3]))) if m and m[1] in names else None
+
+    tables["note_refs"] = [(*r[:-1], r[-1] or target(r[2])) for r in tables.get("note_refs", [])]
+    linked = {r[0] for r in tables.get("sources", []) if r[3] == "crossrefs"}
+    tables["apparatus"] = [(s, p, n, json.dumps([[phrase, [[ref, target(ref)] for ref in refs]] for phrase, refs in body] if s in linked else body, ensure_ascii=False, separators=(",", ":")))
+                           for s, p, n, body in tables.get("apparatus", [])]
+
+
+def count_ties(db) -> None:
+    """Fill `ties`. A quotation whose full text is on the same verse isn't counted there again (`once` in site/src/map.js)."""
+    notes = """WITH w AS (SELECT n.id, CASE n.voice WHEN '' THEN s.author ELSE n.voice END writer, s.published, p.id passage, p.book FROM note_passages np JOIN notes n ON n.id = np.note
+        JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage
+        WHERE NOT EXISTS (SELECT 1 FROM note_links l JOIN note_passages wp ON wp.note = l.whole WHERE l.note = n.id AND wp.passage = np.passage))"""
+    db.execute(f"INSERT INTO ties {notes} SELECT book, writer, '', published, COUNT(DISTINCT id) FROM w GROUP BY 1, 2, 4")
+    db.execute(f"INSERT INTO ties {notes} SELECT w.book, writer, f.label, published, COUNT(DISTINCT w.id) FROM w JOIN findings f ON f.passage = w.passage AND f.kind = 'theme' AND f.in_passing = 0 GROUP BY 1, 2, 3, 4")
 
 
 def english(book: dict) -> list[dict]:
@@ -192,7 +205,7 @@ def english(book: dict) -> list[dict]:
     db.row_factory = sqlite3.Row
     rows = [dict(r) for r in db.execute("SELECT * FROM verses WHERE book = ? ORDER BY chapter, verse", (book["id"],))]
     db.close()
-    return [{"id": r["id"], "chapter": r["chapter"], "verse": r["verse"], "ref": r.get("ref") or f"{r['chapter']}:{r['verse']}", "english": [r[c] for c in ("kjv", "asv", "web") if r.get(c)]} for r in rows]
+    return [{"id": r["id"], "chapter": r["chapter"], "verse": r["verse"], "ref": r.get("ref") or f"{r['chapter']}:{r['verse']}", "original": r["greek"] or "", "english": [r[c] for c in ("kjv", "asv", "web") if r.get(c)]} for r in rows]
 
 
 def _sql(v) -> str:
@@ -220,7 +233,7 @@ def only_published(tables: dict[str, list[tuple]]) -> None:
     """Drop the commentary of every source that is not marked published, so that it never reaches the public database."""
     shown = {r[0] for r in tables.get("sources", []) if r[-1]}
     tables["sources"] = [r for r in tables.get("sources", []) if r[0] in shown]
-    for t, at in (("notes", 1), ("textual", 0), ("crossrefs", 0), ("headings", 0)):
+    for t, at in (("notes", 1), ("apparatus", 0)):
         tables[t] = [r for r in tables.get(t, []) if r[at] in shown]
     notes = {r[0] for r in tables["notes"]}
     for t in ("note_passages", "note_refs"):
@@ -247,11 +260,10 @@ def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
             tables.setdefault(t, []).extend(rows)
     for c in cfg.get("commentary") or []:
         notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
-        if public and notes["book"] not in ids:
-            continue
-        b = next(b for b in cfg["books"] if b["id"] == notes["book"])
-        for t, rows in commentary.read(notes, c["folder"], english(b)).items():
-            tables.setdefault(t, []).extend(rows)
+        for b in cfg["books"]:
+            if b["id"] == notes.get("book") or b["id"] in notes.get("books", {}):
+                for t, rows in commentary.read(commentary.for_book(notes, b["id"]), c["folder"], english(b)).items():
+                    tables.setdefault(t, []).extend(rows)
     if public:
         only_published(tables)
     open_here(tables, cfg["books"])
@@ -291,6 +303,10 @@ def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
     db = sqlite3.connect(tmp)
     db.execute("PRAGMA foreign_keys = ON")
     db.executescript(sql)  # the same file D1 will load, so a mistake shows here first
+    count_ties(db)
+    db.commit()
+    tables["ties"] = db.execute("SELECT * FROM ties").fetchall()
+    sql += "\n".join(statements({"ties": tables["ties"]})) + "\n"
     counts = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     bare = db.execute("SELECT passage, label FROM featured x WHERE NOT EXISTS (SELECT 1 FROM findings WHERE passage = x.passage AND label = x.label AND in_passing = 0)").fetchall()
     if bare:

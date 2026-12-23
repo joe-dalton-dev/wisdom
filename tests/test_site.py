@@ -79,10 +79,11 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("SECRET", sql)
 
     def test_references_open_in_other_books(self):
-        tables = {"passages": [("rom.001.002", "rom", 0, 1, 2)], "crossrefs": [("t", "john.001.001", 0, "word", r, None) for r in ("Rom 1:2-5", "Rom 9:9", "Gen 1:2")],
+        tables = {"passages": [("rom.001.002", "rom", 0, 1, 2)], "sources": [("t", 0, "john", "crossrefs"), ("i", 1, "john", "index")],
+                  "apparatus": [("t", "john.001.001", 3, [["word", ["Rom 1:2-5", "Rom 9:9", "Gen 1:2"]]]), ("i", "john.001.001", 1, ["Light"])],
                   "note_refs": [("n", 0, "Rom 1:2", "Rom", None)]}
         site.open_here(tables, [{"id": "rom", "cited_as": "Rom"}, {"id": "john"}])
-        self.assertEqual([r[-1] for r in tables["crossrefs"]], ["rom.001.002", None, None])
+        self.assertEqual([json.loads(r[-1]) for r in tables["apparatus"]], [[["word", [["Rom 1:2-5", "rom.001.002"], ["Rom 9:9", None], ["Gen 1:2", None]]]], ["Light"]])
         self.assertEqual(tables["note_refs"][0][-1], "rom.001.002")
 
     def test_public_build_holds_only_what_is_published(self):
@@ -101,10 +102,10 @@ class BuildTest(unittest.TestCase):
 
     def test_only_published_commentary(self):
         t = {"sources": [("a", 0, 1), ("b", 0, 0)], "notes": [("a.1", "a"), ("b.1", "b")], "note_passages": [("a.1", "v"), ("b.1", "v")], "note_refs": [("b.1", 0)],
-             "note_links": [("a.1", "b.1")], "textual": [("b", "v")], "crossrefs": [("a", "v")], "headings": [("b", "v")]}
+             "note_links": [("a.1", "b.1")], "apparatus": [("b", "v"), ("a", "v")]}
         site.only_published(t)
         self.assertNotIn("b", str(t.values()).replace("dict_values", ""))
-        self.assertEqual((len(t["sources"]), len(t["notes"]), len(t["note_passages"]), len(t["crossrefs"])), (1, 1, 1, 1))
+        self.assertEqual((len(t["sources"]), len(t["notes"]), len(t["note_passages"]), len(t["apparatus"])), (1, 1, 1, 1))
 
     def test_english_by_chapter(self):
         f = self.tmp / "sentences.jsonl"

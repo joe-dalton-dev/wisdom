@@ -41,9 +41,10 @@ Second paragraph.','λόγος','quotes the verse'),('origen.2','origen',1,'Homi
 INSERT INTO note_passages VALUES ('origen.1','gen.001.001'),('origen.2','gen.001.001'),('closed.1','gen.001.001'),('jn.1','john.001.001');
 INSERT INTO note_refs VALUES ('origen.1',0,'Ps 33:6','Ps',NULL),('origen.1',1,'Gen 1:2','Gen','gen.001.002');
 INSERT INTO note_links VALUES ('closed.1','origen.1');
-INSERT INTO textual VALUES ('sbl','gen.001.001',0,'λόγος','WH','leave this out (RP)');
-INSERT INTO crossrefs VALUES ('tsk','gen.001.001',0,'beginning','Gen 1:2','gen.001.002'),('tsk','gen.001.001',1,'beginning','Heb 11:3',NULL);
-INSERT INTO headings VALUES ('nave','gen.001.001','Creation'),('nave','gen.001.001','God');
+INSERT INTO sources VALUES ('words',6,'gen','glosses','Word lister','','Words','he','Ed','PD','','','About','by the publisher',1),('words-jn',7,'john','glosses','HIDDEN','','HIDDEN','he','Ed','PD','','','HIDDEN','by hand',1);
+INSERT INTO apparatus VALUES ('sbl','gen.001.001',1,'[["λόγος","WH","leave this out (RP)"]]'),('tsk','gen.001.001',2,'[["beginning",[["Gen 1:2","gen.001.002"],["Heb 11:3",null]]]]'),('nave','gen.001.001',2,'["Creation","God"]'),
+('words','gen.001.003',1,'[["λόγος,","HIDDEN because we have our own"]]'),('words','gen.001.002',3,'[["וְהָאָרֶץ,","And <the> earth"],["אֵת",""],["הָיְתָה;","was"]]'),('words-jn','john.001.001',1,'[["x","HIDDEN"]]');
+INSERT INTO ties VALUES ('gen','Origen','',1,2),('gen','Origen','T0301',1,2),('john','HIDDEN John writer','T0302',1,1),('john','HIDDEN John writer','',1,1),('gen','HIDDEN voice','',0,1),('gen','HIDDEN voice','T0301',0,1);
 INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD',''),(1,'john','HIDDEN','HIDDEN','https://example.com','PD','');
 INSERT INTO traditions VALUES ('bible',0,'The Bible','religious'),('stoic',1,'Stoic','philosophical');
 INSERT INTO goals VALUES (1,'Genesis part','religious'),(2,'Stoics part','philosophical');
@@ -110,7 +111,12 @@ test("a verse we translated shows the original, ours and the common one, with do
   assert.match(t, /&lt;i&gt; <b lang="grc">λόγος<\/b> means more/);
   assert.match(t, /Word by word/);
   assert.match(await page("/gen/1/3?finding=9"), /ἦν ὁ <mark>λόγος<\/mark>/);
-  assert.doesNotMatch(await page("/gen/1/2"), /Word by word/);
+  assert.doesNotMatch(t, /published word lists/);
+  // A verse without our own reading gets the published word list instead, in both places, and says so.
+  const other = await page("/gen/1/2");
+  assert.match(other, /<p class="tr">And &lt;the&gt; earth, was\?<\/p><p class="src">Word for word, in the order of the original.*not made yet/);
+  assert.match(other, /Word by word<\/h2>.*<small>–<\/small>.*From <a href="\/wisdom\/sources\/words">/s);
+  assert.match(await page("/gen/1"), /And &lt;the&gt; earth, was\?<\/p><p class="src">Word for word</);
   assert.match(await page("/gen/1"), /<a href="\/wisdom\/gen\/1\/3">Two ways<\/a>/);
 });
 
@@ -128,7 +134,7 @@ test("a verse shows what older sources say about it", async () => {
 
 test("the maps link writers, themes and verses", async () => {
   const front = await page("");
-  assert.match(front, /connect to the ideas in Gen 1</);
+  assert.match(front, /connect to the ideas in Gen</);
   assert.match(front, /href="\/wisdom\/writers\?name=Origen&amp;theme=T0301"/);
   assert.match(front, /aria-label="Origen\. 2 comments"/);
   const verse = await page("/gen/1/1");
@@ -322,7 +328,7 @@ test("an English matched to the passages stands beside each one, with a note whe
 test("every book gets the same page, without the parts it lacks", async () => {
   const [full, plain] = [await page("/gen/1/3"), await page("/ench/2/1")];
   for (const t of [full, plain]) assert.match(t, /<div class="panel trio">/);
-  assert.doesNotMatch(plain, /Word by word|Around this verse|id="map"|class="tag|made by AI, like our translation/);
+  assert.doesNotMatch(plain, /Word by word|Around this verse|What older readers wrote|class="tag|made by AI, like our translation/);
   assert.match(plain, /The highlight shows the words behind “Ultimate reality”/);
   const chapter = await page("/gen/1");
   assert.ok(chapter.indexOf("the Word was</p>") < chapter.indexOf("the Word &lt;was&gt;</p>"), "both translations, ours first");

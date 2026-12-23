@@ -1,7 +1,9 @@
 # Older commentary, footnotes and cross-references shown beside a book. Read by pipeline/commentary.py.
 # The texts themselves stay in data/ (gitignored). published: true = may be shown once the site is public.
 book: john
-chapters: [1]
+chapters: 1-21
+cite: John                   # how references and the indexes name the book
+code: JHN                    # and how the word list does
 
 sources:
   - id: origen
@@ -40,7 +42,8 @@ sources:
     placed: named in the source
     original: scholarship/opengreekandlatin/Origen/Fragments on John (Greek).xml
   - id: chrysostom
-    reader: chrysostom
+    reader: homilies
+    names: [John]
     author: John Chrysostom
     lived: died 407
     work: Homilies on John
@@ -50,7 +53,7 @@ sources:
     credit: ""
     url: ""
     about: Sermons preached at Antioch, going through John verse by verse. Most end with advice on daily life. The Greek is not linked yet.
-    placed: named in the source
+    placed: named in the source, or from the words it quotes
     english: ecf/114
   - id: augustine
     reader: augustine
@@ -65,6 +68,8 @@ sources:
     about: Sermons preached at Hippo in North Africa. The Latin was read from scanned pages by machine and still has mistakes.
     placed: from the words it quotes
     english: ecf/107
+    untitled: [15]               # tractates whose title is missing in the Latin file
+    misprinted: {17: V. 1–18}    # the print says chapter IV
     original: scholarship/opengreekandlatin/Augustine/Tractates on John (Latin).xml
   - id: cyril
     reader: cyril
@@ -106,7 +111,8 @@ sources:
     about: Places where the printed Greek editions differ. They compare modern editions, not single manuscripts.
     placed: named in the source
     original: SBLGNT/data/sblgntapp/xml/John.xml
-    editions: {WH: Westcott and Hort 1881, Treg: Tregelles 1857–79, NA28: Nestle-Aland 2012, NIV: the Greek behind the NIV, RP: the Byzantine text, Holmes: the editor of this edition, WHmarg: Westcott and Hort in the margin}
+    editions: {WH: Westcott and Hort 1881, Treg: Tregelles 1857–79, NA28: Nestle-Aland 2012, NIV: the Greek behind the NIV, RP: the Byzantine text, Holmes: the editor of this edition, WHmarg: Westcott and Hort in the margin, WHapp: Westcott and Hort in their notes,
+               "⟦WH⟧": Westcott and Hort in double brackets, Tregmarg: Tregelles in the margin, NA27: Nestle-Aland 1993, TR: the Textus Receptus, Greeven: Greeven 1981}
   - id: tsk
     reader: crossrefs
     author: Compiled in the 1830s
@@ -146,6 +152,19 @@ sources:
     about: A second index of Bible verses by topic, from 1897.
     placed: named in the source
     english: scholarship/bible-topics-dataset/Torrey/torrey_ttt.xml
+  - id: glosses
+    reader: glosses
+    author: Clear Bible
+    lived: ""
+    work: MACULA Greek, word by word
+    language: grc
+    edition: MACULA Greek Linguistic Datasets, on the text of the SBL Greek New Testament
+    licence: CC BY 4.0
+    credit: "MACULA Greek Linguistic Datasets, Clear Bible"
+    url: "https://github.com/Clear-Bible/macula-greek"
+    about: A published English word or phrase for every Greek word. We show it where we have not made our own word-by-word reading yet.
+    placed: named in the source, and only where its Greek is the same as ours
+    original: macula/macula-greek-SBLGNT.tsv
 
 voices:                       # the writers the Catena quotes: name shown, when they lived, the source here that holds their own work
   AUGUSTINE: [Augustine, died 430, augustine]
@@ -160,3 +179,8 @@ voices:                       # the writers the Catena quotes: name shown, when 
   CYRIL OF ALEXANDRIA: [Cyril of Alexandria, died 444, ""]
   THE COUNCIL OF EPHESUS: [The Council of Ephesus, held in 431, ""]
   GLOSS: [The Gloss, medieval, ""]
+  DIDYMUS: [Didymus the Blind, died about 398, ""]
+  HAYMO: [Haymo, ninth century, ""]
+  JEROME: [Jerome, died about 420, ""]
+  EUSEBIUS: [Eusebius of Caesarea, died about 339, ""]
+  AMBROSE: [Ambrose of Milan, died 397, ""]

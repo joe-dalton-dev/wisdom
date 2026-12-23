@@ -1,13 +1,16 @@
-"""Older commentary, footnotes and cross-references for one book, read from data/ and placed on its verses.
+"""Older commentary, footnotes, cross-references and word lists for one book, read from data/ and placed on its verses.
 
 read(cfg, folder, verses) returns rows for the site's tables. Each kind of file has its own small reader below. A note says how it
 was placed: the source names the verse, or the verse was found from the words the note quotes. Nothing here asks a model.
 """
 from __future__ import annotations
 
+import csv
+import functools
 import html
 import pathlib
 import re
+import unicodedata
 from collections import Counter
 
 ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100}
@@ -112,56 +115,43 @@ def read_fragments(src, folder, chapter, known):
     raw = (folder / src["original"]).read_text(encoding="utf-8")
     for k, m in enumerate(re.finditer(r'<div type="textpart" subtype="fragment" n="(\w+)">(.*?)</div>', raw, re.S), start=1):
         h = re.search(r"<head>\D*(\d+), ?(\d+)", m[2])
-        if h and int(h[1]) == chapter:
+        if h and int(h[1]) == chapter and int(h[2]) in known:  # one names a verse that does not exist
             yield note(k, f"Fragment {k}", [int(h[2])], "", clean(m[2]))
 
 
-def read_chrysostom(src, folder, chapter, known):
-    lemma = re.compile(rf"^John (?:{chapter}|[ivxl]+)[.:] ?(\d+(?:\s?[-–—,]\s?\d+)*)\.?\s*")
-    for path in sorted((folder / src["english"]).glob("*.txt")):
-        t = page(path).split("\n")
-        k = next((i for i, x in enumerate(t[:4]) if re.match(r"Homily [IVXLC]+\.$", x)), None)
-        if k is None:
-            continue
-        head = re.match(r"John (\w+)[.:]", t[k + 1])
-        if not head or roman(head[1]) != chapter:
-            continue
-        homily, part, verses, body, start = roman(t[k].split()[1].rstrip(".")), 1, None, [], t[k + 1]
-        for x in t[k + 1:]:
-            m = lemma.match(x)
-            other = re.match(r"^John (\d+)[.:]", x)
-            if m or (other and int(other[1]) != chapter):
-                if verses and words(" ".join(body)):
-                    yield note(f"{homily}.{part}", f"Homily {homily}", verses, "\n".join(body))
-                    part += 1
-                    body = []
-                if not m:
-                    verses = None
-                    break
-                new = [int(v) for v in re.findall(r"\d+", m[1])]
-                verses = list(range(min(new), max(new) + 1))
-                x = x[m.end():]
-            if x:
-                body.append(re.sub(r"\[(\d+)\.\] ?", "", x))
-        if verses and words(" ".join(body)):
-            yield note(f"{homily}.{part}", f"Homily {homily}", verses, "\n".join(body))
-
-
-def read_augustine(src, folder, chapter, known):
+def read_augustine(src, folder, verses):
+    """Each tractate names the verses it is about; a section of it belongs to those among them that it quotes, or else to the last one quoted."""
     raw = (folder / src["original"]).read_text(encoding="utf-8")
-    tracts = re.split(r'<title type="sub">\s*TRACTATUS[^<]*</title>', raw)[1:]
-    gram = Counter(g for t in known.values() for g in set().union(*(grams(x, 4) for x in t)))
-    mine = {v: {g for g in set().union(*(grams(x, 4) for x in t)) if gram[g] == 1} for v, t in known.items()}
+    tracts, bare = [], False
+    for x in re.split(r"<title[^>]*>", raw[re.search(r"<title[^>]*>\s*TRACTATUS I\.", raw).start():])[1:]:
+        found = [clean(p) for p in re.findall(r"<p>(.*?)</p>", x, re.S)]
+        if found:
+            tracts.append(found if bare else found[1:])  # the first says which verses it is about, unless that is a title of its own
+        bare = not found
+    for n in src.get("untitled", []):  # a tractate whose title the scan lost, inside the one before
+        tracts.insert(n - 1, [])
+    chapters: dict[int, dict[int, list[str]]] = {}
+    for v in verses:
+        chapters.setdefault(v["chapter"], {})[v["verse"]] = v["english"]
+    mine = {}
+    for ch, known in chapters.items():
+        gram = Counter(g for t in known.values() for g in set().union(*(grams(x, 4) for x in t)))
+        mine |= {(ch, v): {g for g in set().union(*(grams(x, 4) for x in t)) if gram[g] == 1} for v, t in known.items()}
+    allowed = []
     for path in sorted((folder / src["english"]).glob("*.txt")):
         t = page(path)
-        h = re.search(r"(?m)^Tractate ([IVXLC]+)\.\nChapter ([IVXLC]+)\. ([\d–, -]+)\n", t)
-        if not h or roman(h[2]) != chapter:
+        h = re.search(r"(?m)^Tractate ([IVXLC]+)\.\n(?:Chapter ([IVXLC]+\b.*)|(?:again )?on the same passage\.)\n", t)
+        if not h:
             continue
-        n, allowed = roman(h[1]), [v for part in h[3].split(",") for v in span(part.strip())]
+        n = roman(h[1])
+        if h[2]:
+            places = src.get("misprinted", {}).get(n, h[2]).split(", and Song")[0]
+            allowed = [(roman(ch), v) for ch, vs in re.findall(r"([IVXLC]+)\b\.?((?: ?\d+(?:[–-]\d+)?,?)*)", places)
+                       for v in chapters[roman(ch)] if not vs.strip() or any(v in span(x) for x in re.findall(r"\d+(?:[–-]\d+)?", vs))]
         parts = re.split(r"(?m)^(\d+)\. ", t[h.end():])
         sections = {1: parts[0]} if parts[0].strip() else {}
         sections |= {int(a): b for a, b in zip(parts[1::2], parts[2::2])}
-        latin = [clean(p) for p in re.findall(r"<p>(.*?)</p>", tracts[n - 1], re.S)][1:]
+        latin = tracts[n - 1]
         paired, want = {}, sorted(sections)
         for p in latin:
             lead = re.match(r"\W*(\d+)", p)
@@ -172,7 +162,7 @@ def read_augustine(src, folder, chapter, known):
         now = allowed[0]
         for k in sorted(sections):
             g = grams(sections[k], 4)
-            score = {v: len(g & mine.get(v, set())) for v in allowed}
+            score = {v: len(g & mine[v]) for v in allowed}
             hit = [v for v in allowed if score[v] and score[v] * 3 >= max(score.values())]  # a stray phrase is not a quotation
             if hit:
                 now = hit[-1]
@@ -256,7 +246,88 @@ def read_simplicius(src, folder, chapter, known):
             yield note(n, f"Comment on {', '.join(names[:-1])}{' and ' if names[1:] else ''}{names[-1]}", refs, text)
 
 
-READERS = {"origen": read_origen, "fragments": read_fragments, "chrysostom": read_chrysostom, "augustine": read_augustine, "cyril": read_cyril, "catena": read_catena, "simplicius": read_simplicius}
+QUOTE = re.compile(r"[“\"]([^”\"]{12,})[”\"]?")
+
+
+def heading(names: list[str]) -> re.Pattern:
+    """A reference to this book as the homilies print it: "Rom. 6.20", "1 Cor. v. 9-11", "[4.] Heb. 7.4", "( Acts 2:4, 5 )"."""
+    book = "|".join(re.escape(n).replace(r"\ ", r"\s+") for n in names)
+    return re.compile(rf"^(?:\[\d+\.\]\s*)?(?:C\.\s*)?\(?\s*(?:{book})\.?\s+(\d+|[ivxlcIVXLC]+)\s?[.:]\s?(\d+)(?:\s?([-–—,])\s?(\d+)(?!\d|[.:]\s?\d))?\s*\)?[.,]?\s*")
+
+
+def read_homilies(src, folder, verses):
+    """Sermons or a commentary that go through a whole book. Each file opens with the verses it is about. Inside it a new note starts where
+    a paragraph names or quotes another verse. `verses` holds the English wording of every verse of the book."""
+    at = heading(src["names"])
+    order = {(v["chapter"], v["verse"]): i for i, v in enumerate(verses)}
+    key = [(v["chapter"], v["verse"]) for v in verses]
+    known = [set().union(*(grams(x, 4) for x in v["english"])) for v in verses]
+    files = []
+    for path in sorted((folder / src["english"]).glob("*.txt")):
+        t = page(path).split("\n")
+        if int(path.stem) in src.get("unmarked", {}):  # the page lacks its number or its verses
+            t = [*src["unmarked"][int(path.stem)], *(x for x in t if not re.match(r"Homily [IVXLC]+\.$", x))]
+        k = next((i for i, x in enumerate(t[:6]) if re.match(r"(Homily|Chapter) [IVXLC]+\.?$", x)), None)
+        m = k is not None and k + 1 < len(t) and at.match(t[k + 1])
+        if m and (roman(m[1]), int(m[2])) in order:
+            files.append((order[roman(m[1]), int(m[2])], t[k].rstrip("."), t[k + 1:]))
+    files = [f for i, f in enumerate(files) if f[1] not in {g[1] for g in files[:i]}]
+    for i, (start, title, paragraphs) in enumerate(files):
+        end = max(start + 1, min(files[i + 1][0] + 1 if i + 1 < len(files) else len(verses), start + 60))
+        near = Counter(g for v in known[start:end] for g in v)
+        mine = [{g for g in v if near[g] == 1} for v in known[start:end]]
+        part, now, body, how = 0, None, [], ""
+        for x in paragraphs:
+            m, new, why = at.match(x), None, ""
+            if m and (roman(m[1]), int(m[2])) in order:
+                a = order[roman(m[1]), int(m[2])]
+                b = order.get((roman(m[1]), int(m[4])), a) if m[4] else a
+                new, x = list(range(a, max(a, b) + 1)), x[m.end():]
+                if len(new) > 25:
+                    new = [a]
+            else:
+                for q in QUOTE.finditer(x):
+                    g = grams(q[1], 4)
+                    score = [len(g & v) for v in mine]
+                    if max(score) >= (max(1, len(g) // 4) if q.start() < 40 else max(3, len(g) // 3)):  # inside a paragraph a short echo is not enough
+                        new, why = [start + j for j, n in enumerate(score) if n and n * 3 >= max(score)], "quotes the verse"
+                        break
+                if new and (len(new) > 6 or now and set(new) <= set(now)):
+                    new = None
+            if new and new != now:
+                if now and words(" ".join(body)):
+                    part += 1
+                    yield note(f"{roman(title.split()[1])}.{part}", title, [key[j] for j in now], "\n".join(body), how=how)
+                now, body, how = new, [], why
+            if x.strip():
+                body.append(re.sub(r"^\[\d+\.\] ?", "", x))
+        if now and words(" ".join(body)):
+            yield note(f"{roman(title.split()[1])}.{part + 1}", title, [key[j] for j in now], "\n".join(body), how=how)
+
+
+def read_scholia(src, folder, verses):
+    """Notes under a verse number, one file for each chapter: 2. “I know thy works.”] In the first epistle He speaks thus."""
+    have = {(v["chapter"], v["verse"]) for v in verses}
+    for chapter, name in src["files"].items():
+        now, body, part = None, [], 0
+        for x in page(folder / src["english"] / f"{name:07d}.txt").split("\n"):
+            m = re.match(r"(\d+)(?:\s?[-–,]\s?(\d+))?\.\s+(?=“)", x)
+            if x.startswith("#"):
+                continue
+            if m and (chapter, int(m[1])) in have:
+                if now and body:
+                    part += 1
+                    yield note(f"{chapter}.{part}", f"On chapter {chapter}", now, "\n".join(body))
+                now, body = [(chapter, v) for v in range(int(m[1]), int(m[2] or m[1]) + 1) if (chapter, v) in have], []
+                x = x[m.end():].replace("”]", "”")
+            if now:
+                body.append(x)
+        if now and body:
+            yield note(f"{chapter}.{part + 1}", f"On chapter {chapter}", now, "\n".join(body))
+
+
+WHOLE = {"homilies": read_homilies, "scholia": read_scholia, "augustine": read_augustine}  # these read a book in one go
+READERS = {"origen": read_origen, "fragments": read_fragments, "cyril": read_cyril, "catena": read_catena, "simplicius": read_simplicius}
 
 
 def full_work(n, by_source, voices):
@@ -275,40 +346,68 @@ def full_work(n, by_source, voices):
 def read_textual(path, chapter, editions):
     raw, out = path.read_text(encoding="utf-8"), []
     who = lambda s: ", ".join(editions[x] for x in s.split())  # noqa: E731
-    for m in re.finditer(r"<verse>\w+ (\d+):(\d+)</verse>(.*?)(?=<verse>|</book>)", raw, re.S):
+    names = "|".join(map(re.escape, sorted(editions, key=len, reverse=True)))
+    reading = re.compile(rf"\s*(.*?)\s*((?:(?<!\S)(?:{names})\s*)+)(?:;|\.?$)")  # words may hold a ; of their own, the Greek question mark
+    for m in re.finditer(r"<verse>[\w ]+ (\d+):(\d+)</verse>(.*?)(?=<verse>|</book>)", raw, re.S):
         if int(m[1]) != chapter:
             continue
         for x in re.findall(r"<note>(.*?)</note>", html.unescape(m[3]).replace("\u00a0", " "), re.S):
-            here, _, others = re.sub(r"^(\d+:)?\d+ |^• ", "", x.strip()).partition(" ] ")
-            split = re.compile(rf"^(.*?)\s*((?:(?:{'|'.join(sorted(editions, key=len, reverse=True))})\s*)+)$")
-            a = split.match(here.strip())
-            rest = [split.match(o.strip()) for o in others.split(";")]
-            if not a or not all(rest):
+            x = re.sub(r"(\+ 7:53–8:11 RP):.*", r"\1", x.strip().replace(" em NA28", " NA28"), flags=re.S)  # one note prints twelve whole verses
+            here, _, others = re.sub(r"^(\d+:)?\d+(–\d+)? |^• ", "", x).partition(" ] ")
+            a, rest = reading.fullmatch(here.strip()), [*reading.finditer(others.strip())]
+            if not a or not rest or "".join(r[0] for r in rest) != others.strip():
                 raise ValueError(f"cannot read the textual note {x!r}")
             text = []
             for r in rest:
                 w = r[1].strip()
-                what = "leave this out" if w in ("–", "-") else f"add {w.lstrip('+ ')}" if w.startswith("+") else f"read {w}"
+                what = "leave this out" if w in ("–", "-") else f"add {w.lstrip('+ ')}" if w.startswith("+") else f"read {w}" if w else "print this as doubtful"
                 text.append([what, who(r[2])])
-            out.append((int(m[2]), a[1].strip(), who(a[2]), text))
+            out.append((int(m[2]), a[1].strip().replace("⸁", ""), who(a[2]), text))
     return out
 
 
+@functools.lru_cache
 def read_index(path):
-    """[(heading, {(chapter, verse)} in John)] from one of the topical indexes. The XML's own parsed references are used."""
+    """[(heading, {(book, chapter, verse)})] from one of the topical indexes. The XML's own parsed references are used."""
     raw, out = path.read_text(encoding="utf-8"), []
     for m in re.finditer(r"<term[^>]*>(.*?)</term>\s*<def[^>]*>(.*?)</def>", raw, re.S):
         found = set()
         for a in re.findall(r'parsed="([^"]*)"', m[2]):
             for one in a.split(";"):
                 f = one.strip("|").split("|")
-                if f[0] == "John":
+                if len(f) >= 5:
                     c, v, c2, v2 = map(int, f[1:5])
                     if v and (c2 or c) == c:  # a whole chapter says too little about one verse
-                        found |= {(c, x) for x in range(v, (v2 or v) + 1)}
+                        found |= {(f[0], c, x) for x in range(v, (v2 or v) + 1)}
         if found:
             out.append((html.unescape(re.sub("<[^>]+>", "", m[1])).strip(), found))
     return out
+
+
+@functools.lru_cache
+def read_crossrefs(path):
+    """{(book, chapter, verse): [[phrase, [reference, ...]], ...]}"""
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+        b, c, v, phrase, refs = line.split("\t")
+        out.setdefault((b, int(c), int(v)), []).append([phrase, refs.split("|")])
+    return out
+
+
+@functools.lru_cache
+def read_glosses(path):
+    """{(book code, chapter, verse): [[word with its punctuation, English], ...]} from the MACULA Greek data."""
+    out = {}
+    with path.open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+            m = re.match(r"(\w+) (\d+):(\d+)!", r["ref"])
+            out.setdefault((m[1], int(m[2]), int(m[3])), []).append([r["text"] + r["after"].strip(), "" if r["gloss"] == "-" else r["gloss"]])
+    return out
+
+
+def letters(s: str) -> str:
+    """Greek without accents, punctuation and apostrophes, to see whether two texts have the same words."""
+    return "".join(c for c in unicodedata.normalize("NFD", s).lower() if unicodedata.category(c) in ("Ll", "Lo"))
 
 
 def title_case(s: str) -> str:
@@ -327,47 +426,86 @@ def named(refs, verses) -> list[str]:
     return out
 
 
+def for_book(cfg: dict, book: str) -> dict:
+    """A config with `books` serves several. A source without a `book` of its own is used for each of them, under its own id and the book's."""
+    if "books" not in cfg:
+        return cfg
+    names = cfg["books"][book]
+    fill = lambda x: x.format(**names) if isinstance(x, str) else x  # noqa: E731
+    shared = [{**{k: fill(v) for k, v in s.items()}, "id": f"{s['id']}-{book}"} for s in cfg["sources"] if "book" not in s]
+    return {**cfg, "book": book, **names, "chapters": None, "sources": [s for s in cfg["sources"] if s.get("book") == book] + shared}
+
+
+def reference(s: dict, folder, cfg: dict, verses: list[dict], chapters):
+    """(passage, entries, body) for each verse a footnote, a cross-reference work, an index or a word list speaks of."""
+    cite = cfg.get("cite", "John")
+    if s["reader"] == "textual":
+        for ch in chapters:
+            by = {}
+            for v, here, eds, other in read_textual(folder / s["original"], ch, s["editions"]):
+                by.setdefault(v, []).append([here, eds, "; ".join(f"{w} ({e})" for w, e in other)])
+            yield from ((v["id"], len(by[v["verse"]]), by[v["verse"]]) for v in verses if v["chapter"] == ch and v["verse"] in by)
+    elif s["reader"] == "crossrefs":
+        found = read_crossrefs(folder / s["english"])
+        for v in verses:
+            x = found.get((cite, v["chapter"], v["verse"]))
+            if x:
+                yield v["id"], sum(len(refs) for _, refs in x), x
+    elif s["reader"] == "index":
+        by = {}
+        for h, at in read_index(folder / s["english"]):
+            for b, c, v in at:
+                if b == cite.replace(" ", ""):
+                    by.setdefault((c, v), set()).add(title_case(h))
+        yield from ((v["id"], len(by[v["chapter"], v["verse"]]), sorted(by[v["chapter"], v["verse"]])) for v in verses if (v["chapter"], v["verse"]) in by)
+    else:
+        found = read_glosses(folder / s["original"])
+        for v in verses:
+            x = found.get((cfg.get("code", "JHN"), v["chapter"], v["verse"]), [])
+            if x and letters("".join(w for w, _ in x)) == letters(v["original"]):  # only where it has the very words shown
+                yield v["id"], len(x), x
+
+
 def read(cfg: dict, folder, verses: list[dict]) -> dict[str, list[tuple]]:
-    """verses: id, chapter, verse, printed number and the English wordings used to recognise a quotation."""
-    folder, book, chapters = pathlib.Path(folder), cfg["book"], cfg["chapters"]
-    chapters = span(chapters) if isinstance(chapters, str) else chapters
+    """verses: id, chapter, verse, printed number, the original and the English wordings used to recognise a quotation."""
+    folder, book, chapters, cite = pathlib.Path(folder), cfg["book"], cfg.get("chapters"), cfg.get("cite", "John")
+    chapters = span(chapters) if isinstance(chapters, str) else chapters or sorted({v["chapter"] for v in verses})
+    whole_book, verses = verses, [v for v in verses if v["chapter"] in chapters]
     ids = {(v["chapter"], v["verse"]): v["id"] for v in verses}
-    out = {t: [] for t in ("sources", "notes", "note_passages", "note_refs", "note_links", "textual", "crossrefs", "headings")}
+    out = {t: [] for t in ("sources", "notes", "note_passages", "note_refs", "note_links", "apparatus")}
     by_source: dict[str, list[dict]] = {}
     for k, s in enumerate(cfg["sources"]):
-        kind = s["reader"] if s["reader"] in ("textual", "crossrefs", "index") else "commentary"
+        kind = s["reader"] if s["reader"] in ("textual", "crossrefs", "index", "glosses") else "commentary"
         out["sources"].append((s["id"], k, book, kind, s["author"], s["lived"], s["work"], s["language"], s["edition"], s["licence"], s["credit"], s["url"],
                                s["about"].strip(), s["placed"], int(s.get("published") is True)))
-        if kind == "textual":
-            for ch in chapters:
-                for i, (v, here, by, other) in enumerate(read_textual(folder / s["original"], ch, s["editions"])):
-                    out["textual"].append((s["id"], ids[ch, v], 1000 * ch + i, here, by, "; ".join(f"{w} ({e})" for w, e in other)))
-        elif kind == "crossrefs":
-            for i, line in enumerate((folder / s["english"]).read_text(encoding="utf-8").splitlines()[1:]):
-                b, c, v, anchor, refs = line.split("\t")
-                if b == "John" and int(c) in chapters and (int(c), int(v)) in ids:
-                    for j, r in enumerate(refs.split("|")):
-                        m = re.match(r"John (\d+):(\d+)", r)
-                        out["crossrefs"].append((s["id"], ids[int(c), int(v)], 1000 * i + j, anchor, r, ids.get((int(m[1]), int(m[2]))) if m else None))
-        elif kind == "index":
-            found = {(s["id"], ids[at], title_case(h)) for h, at_ in read_index(folder / s["english"]) for at in at_ if at[0] in chapters and at in ids}
-            out["headings"] += sorted(found)
+        if kind != "commentary":
+            out["apparatus"] += [(s["id"], passage, n, body) for passage, n, body in reference(s, folder, cfg, verses, chapters)]
+            continue
+        found = []
+        if s["reader"] in WHOLE:
+            for i, n in enumerate(WHOLE[s["reader"]](s, folder, whole_book)):
+                on = [ids[v] for v in n["verses"] if v in ids]
+                if on:
+                    found.append(n | {"position": 1000 * n["verses"][0][0] + i, "on": on})
         else:
             for ch in chapters:
                 known = {v["verse"]: v["english"] for v in verses if v["chapter"] == ch}
                 for i, n in enumerate(READERS[s["reader"]](s, folder, ch, known)):
-                    n |= {"id": f"{s['id']}.{n['section']}", "chapter": ch, "position": 1000 * ch + i, "source": s["id"]}
-                    n["on"] = [ids[ch, v] for v in n["verses"] if (ch, v) in ids] if all(isinstance(v, int) for v in n["verses"]) else named(n["verses"], verses)
-                    if not n["on"] or not (n["text"] or n["original"]):
-                        raise ValueError(f"{n['id']} has no {'verse' if not n['on'] else 'text'}")
-                    by_source.setdefault(s["id"], []).append(n)
+                    on = [ids[ch, v] for v in n["verses"] if (ch, v) in ids] if all(isinstance(v, int) for v in n["verses"]) else named(n["verses"], verses)
+                    section = n["section"] if ch == 1 or s["reader"] not in ("catena", "cyril") else f"{ch}.{n['section']}"  # these two count anew in each chapter
+                    found.append(n | {"section": section, "position": 1000 * ch + i, "on": on})
+        for n in found:
+            n |= {"id": f"{s['id']}.{n['section']}", "source": s["id"]}
+            if not n["on"] or not (n["text"] or n["original"]):
+                raise ValueError(f"{n['id']} has no {'verse' if not n['on'] else 'text'}")
+        by_source[s["id"]] = found
     for notes in by_source.values():
         for n in notes:
             name, lived, _ = cfg["voices"][n["voice"]] if n["voice"] else ("", "", "")
             out["notes"].append((n["id"], n["source"], n["position"], n["title"], name, lived, n["text"], n["original"], n["how"]))
             out["note_passages"] += [(n["id"], v) for v in n["on"]]
             for i, (shown, b, c, a) in enumerate(cited(n["text"])):
-                out["note_refs"].append((n["id"], i, shown, b, ids.get((c, a)) if b == "John" else None))
+                out["note_refs"].append((n["id"], i, shown, b, ids.get((c, a)) if b == cite else None))
             whole = full_work(n, by_source, cfg["voices"]) if n["voice"] else None
             if whole:
                 out["note_links"].append((n["id"], whole["id"]))

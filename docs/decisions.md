@@ -89,3 +89,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - T0308 Messiah & his identity and T0207 Joy (codebook 0.3.0). In John the readers proposed the first in some form on about 35 verses and joy on 8. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - One theme list for all 26 books: no change to the codebook or the cards during the run. John and the Enchiridion are not run again.
+
+## 2026-12-23 · Two themes from the New Testament (maintainer)
+
+- T0309 Kingdom of God and T0310 Hope (codebook 0.4.0), added after the 26 books were labelled. They go only on the verses where the readers had suggested them (53 and 35), through `corrections.jsonl`. No model run, so other verses may deserve them too. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- John and the Enchiridion were not looked at for these two. The 26 books are not run through `panel` again: the longer list changes every request, so they would be paid for twice.

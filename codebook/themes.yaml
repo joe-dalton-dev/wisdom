@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.2.0
+version: 0.4.0
 status: draft
 
 domains:
@@ -101,14 +101,21 @@ themes:
     label: "Inner peace"
     definition: "A settled, untroubled mind."
     include: "Tranquillity, equanimity, peace of heart as a state or goal."
-    exclude: "The method of calming specific passions (T0203); final liberation (T0302)."
+    exclude: "The method of calming specific passions (T0203); joy (T0207); final liberation (T0302)."
     terms: [ataraxia, śānti]
+  - id: T0207
+    domain: D02
+    label: "Joy"
+    definition: "Gladness as a gift, a duty or the fruit of a right life."
+    include: "Rejoicing commanded, promised or explained; joy in suffering, in God or in another's good; joy that is complete or that no one takes away."
+    exclude: "A narrated event in which someone is merely glad (no theme); untroubled calm (T0206); praise addressed to God (T0304)."
+    terms: [chara, simḥah, ānanda]
   - id: T0301
     domain: D03
     label: "Ultimate reality"
     definition: "The divine or absolute ground of all things."
     include: "Nature and attributes of God, Brahman, the Tao, the One; statements of what ultimate reality is."
-    exclude: "How the world was made (T0801); the order running through it (T0802); divine guidance of events (T0306)."
+    exclude: "How the world was made (T0801); the order running through it (T0802); divine guidance of events (T0306); who the Messiah is (T0308)."
     terms: [Brahman, Tao, Ein Sof]
   - id: T0302
     domain: D03
@@ -122,7 +129,7 @@ themes:
     label: "Faith & grace"
     definition: "Trust in the divine, and its unearned gift."
     include: "Belief, faith versus works, grace, divine favor not earned."
-    exclude: "Acts of worship (T0304); events steered by God (T0306)."
+    exclude: "Acts of worship (T0304); events steered by God (T0306); hope as such (T0310)."
     terms: [pistis, īmān, prasāda]
   - id: T0304
     domain: D03
@@ -152,6 +159,27 @@ themes:
     include: "God's or Christ's love for people or the world; the Father's love for the Son; being loved by God or remaining in that love."
     exclude: "People's love for one another (T0401); love or praise that people address to God (T0304); unearned favor as such (T0303); becoming one with God (T0305)."
     terms: [agapē, maḥabba]
+  - id: T0308
+    domain: D03
+    label: "Messiah & his identity"
+    definition: "Who the awaited or anointed deliverer is, and whether a given person is he."
+    include: "Claims, questions, denials or proofs that someone is the Messiah, Christ, Son of God, Son of Man or promised king; where he comes from; what he must do or suffer; expectation of his coming."
+    exclude: "\"Christ\" or \"Lord\" used only as a name or title in passing (no theme); the nature of God as such (T0301); a messenger's authority (T1003); being saved by him (T0302); the last days in general (T0905); God's reign (T0309)."
+    terms: [mashiaḥ, christos, mahdī]
+  - id: T0309
+    domain: D03
+    label: "Kingdom of God"
+    definition: "God's reign: what it is like, when it comes and who enters it."
+    include: "The kingdom of God or of heaven described, promised or announced as near; parables of the kingdom; conditions for entering or inheriting it."
+    exclude: "The phrase used only in passing (no theme); God's nature as such (T0301); who the king or Messiah is (T0308); the last days in general (T0905); human kings and rulers (domain D06)."
+    terms: [basileia tou theou, malkhut shamayim]
+  - id: T0310
+    domain: D03
+    label: "Hope"
+    definition: "Confident expectation of a good that is promised but not yet seen."
+    include: "What hope rests on, what it is for, how it grows or sustains people; hope commanded or explained."
+    exclude: "An everyday wish or plan (no theme); trust in God as such (T0303); endurance itself (T0105); the afterlife that is hoped for (T0902)."
+    terms: [elpis, tiqvah]
   - id: T0401
     domain: D04
     label: "Compassion & mercy"
@@ -409,7 +437,7 @@ themes:
     label: "Time & the ages"
     definition: "World ages, endings and renewal."
     include: "Yugas, apocalypse, the last days, golden ages, cosmic cycles of time."
-    exclude: "Personal afterlife (T0902); impermanence in general (T0803)."
+    exclude: "Personal afterlife (T0902); impermanence in general (T0803); the kingdom of God (T0309)."
     terms: [yuga, eschaton]
   - id: T0906
     domain: D09

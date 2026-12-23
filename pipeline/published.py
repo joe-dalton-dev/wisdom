@@ -126,7 +126,8 @@ def build(book: dict, root: pathlib.Path, units: list[dict]) -> list[dict]:
 
     # The speaker data names some words that are not names themselves, such as "a man" in 3:1 (Nicodemus).
     named = {ref: s for qs in bibles.values() for _, _, s, ref in qs if ref and s and s != "Jesus"}
-    alias, spoken = (book["macula"].get(k) or {} for k in ("names", "speaker_names"))
+    # names_at: one name, several people. {John: {"4:21": "John, son of Zebedee"}} by the verse where the name stands.
+    alias, spoken, at = (book["macula"].get(k) or {} for k in ("names", "speaker_names", "names_at"))
 
     def name(w: dict) -> str:
         if kind(w) in ("person", "group") and w["type"] != "proper" and w["lemma"] not in GROUP_NAMES and w["xml:id"] in named:
@@ -139,7 +140,8 @@ def build(book: dict, root: pathlib.Path, units: list[dict]) -> list[dict]:
         n = n.title() if n.isupper() else re.sub(r" (is|was)$", "", n)
         n = re.sub(r"^((of|to|in|with|from|by|for|O|the|a|an|this|that|his|her|my|your|their|our)\s+)+", "", n, flags=re.I)
         n = (n[:1].upper() + n[1:]) if n else ""
-        return alias.get(n, n)
+        c, v = int(w["xml:id"][3:6]), int(w["xml:id"][6:9])
+        return flag_for(at.get(n), c, v) or alias.get(n, n)
 
     def hearer(w: dict) -> dict | None:
         m = re.search(r"\bA2:(n\d+)", w["frame"] or "")

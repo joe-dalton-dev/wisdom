@@ -143,7 +143,7 @@ def windows(cfg: dict, book: str, trial: bool) -> list[dict]:
     return rows
 
 
-def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None) -> None:
+def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None, strict=True) -> None:
     """Send what is open, up to the ledger's limit of attempts per window, so later rounds only redo gaps."""
     while True:
         jobs = r.plan_windows(items, model, effort)
@@ -151,9 +151,40 @@ def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None) -> No
             return
         before = r.spent()
         send(r, jobs, a, wf)
-        if all(r.ledger.get(j["key"])["status"] in ("failed", "pending") for j in jobs):
+        if strict and all(r.ledger.get(j["key"])["status"] in ("failed", "pending") for j in jobs):
             errors = {str(r.ledger.get(j["key"])["error"])[:200] for j in jobs[:20]}
             sys.exit(f"Every request of this step failed (spent ${r.spent() - before:.2f}): " + " / ".join(sorted(errors)))
+
+
+GAP_NOTE = ("An earlier reply left out a target or misquoted it. Answer every target, and quote a few words that stand "
+            "together in it, letter by letter and in Greek letters only.")
+
+
+def gap_windows(out: pathlib.Path, wins: list[dict]) -> list[dict]:
+    """New windows for verses that still have no accepted answer once a window's attempts are used up. Only the missing
+    verses are targets; the others become context, so a reply that skipped or misquoted one verse is not asked for whole."""
+    have, res = _latest(out), []
+    for w in wins:
+        ids = [t["id"] for t in w["targets"]]
+        miss = [i for i in ids if i not in have]
+        if not miss:
+            continue
+        last = ids.index(miss[-1])
+        before = [t for k, t in enumerate(w["targets"]) if t["id"] not in miss and k < last]
+        after = [t for k, t in enumerate(w["targets"]) if k > last]
+        g = {**w, "id": f"{w['id']}.gap" + "-".join(i.rsplit(".", 1)[1] for i in miss),
+             "targets": [t for t in w["targets"] if t["id"] in miss],
+             # The added line also makes this a new request where the passage had only this verse.
+             "note": (w.get("note", "") + " " + GAP_NOTE).strip(), "context_before": list(w["context_before"]) + before, "context_after": after + list(w["context_after"])}
+        if w.get("candidates"):
+            g["candidates"] = [c for c in w["candidates"] if c["unit_id"] in miss]
+        res.append(g)
+    return res
+
+
+def _add_windows(path: pathlib.Path, rows: list[dict]) -> None:
+    """Kept across runs, so an open batch can always find its windows."""
+    _write(path, list(({w["id"]: w for w in _jsonl(path)} | {w["id"]: w for w in rows}).values()))
 
 
 def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
@@ -163,7 +194,8 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     wins = {b: windows(cfg, b, trial) for b in books}
 
     def wf(agent: str, book: str) -> dict:
-        rows = _jsonl(d / book / f"disputes_{agent}.jsonl") if agent.startswith("J") else windows(cfg, book, False)
+        rows = _jsonl(d / book / f"disputes_{agent}.jsonl") if agent.startswith("J") else (
+            windows(cfg, book, False) + _jsonl(d / book / f"gaps_{agent}.jsonl"))
         return {w["id"]: w for w in rows}
 
     if r.ledger.open_batches():
@@ -171,18 +203,29 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     for card, judge in STEPS.items():
         for b in books:
             (d / b).mkdir(parents=True, exist_ok=True)
-        for model, effort in READERS:
+        for k, (model, effort) in enumerate(READERS):
             print(f"\n{card}, {model}")
             _finish(r, [(card, b, w) for b in books for w in wins[b]], a, wf, model, effort)
+            name = f"out_{card}@{model}.jsonl" if k else f"out_{card}.jsonl"
+            for b in books:
+                rescue(cfg, b)  # first what an improved check can accept for free
+            gaps = {b: gap_windows(d / b / name, wins[b]) for b in books}
+            for b, g in gaps.items():
+                _add_windows(d / b / f"gaps_{card}.jsonl", g)
+            _finish(r, [(card, b, w) for b in books for w in gaps[b]], a, wf, model, effort, strict=False)
         items = []
         for b in books:
             rows = judge_windows(d / b, card, wins[b], names)
-            # Kept across trial and full run, so an open batch can always find its windows.
-            old = {w["id"]: w for w in _jsonl(d / b / f"disputes_{judge}.jsonl")} | {w["id"]: w for w in rows}
-            _write(d / b / f"disputes_{judge}.jsonl", list(old.values()))
+            _add_windows(d / b / f"disputes_{judge}.jsonl", rows)
             items += [(judge, b, w) for w in rows]
         print(f"\n{judge}, the judge: {sum(len(w['targets']) for _, _, w in items)} verses where the readers differ")
         _finish(r, items, a, wf)
+        for b in books:
+            rescue(cfg, b)
+        gaps = {b: gap_windows(d / b / f"out_{judge}.jsonl", [w for _, bk, w in items if bk == b]) for b in books}
+        for b, g in gaps.items():
+            _add_windows(d / b / f"disputes_{judge}.jsonl", g)
+        _finish(r, [(judge, b, w) for b in books for w in gaps[b]], a, wf, strict=False)
     out = {b: {"rescued": rescue(cfg, b), **decide(cfg, b)} for b in books}
     print(f"\nSpent on the panel so far: ${r.spent():.2f}")
     return out
@@ -194,7 +237,7 @@ def estimate(cfg: dict, book: str) -> dict:
     John, 184 windows and 866 verses, by the ledger: input grew with the text (about one token per Greek character
     in the window), output with the number of verses. Passages of teaching carry more labels than narrative verses,
     so `dense` raises the output and the judge's share."""
-    dense = cfg.get("dense", 1.5)
+    dense = next((b["dense"] for b in cfg["books"] if b["id"] == book and "dense" in b), cfg.get("dense", 1.5))
     wins, r = windows(cfg, book, False), Runner({**cfg, "out_dir": str(panel_dir(cfg)), "ledger": ":memory:"})
     n = sum(len(w["targets"]) for w in wins)
     out_per = {("R2", 0): 115, ("R2", 1): 250, ("R3", 0): 54, ("R3", 1): 94, ("R5", 0): 56, ("R5", 1): 130}  # tokens per verse

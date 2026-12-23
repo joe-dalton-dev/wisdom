@@ -21,7 +21,8 @@ from pipeline import gold, greek, local, merge, panel, vault
 from pipeline.ollama import OllamaClient, window_schema
 from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
-from pipeline.verify import greek_span, span_ok
+from pipeline.assemble import Codebook
+from pipeline.verify import greek_span, span_ok, verify
 
 GREEK = """ΚΑΤΑ ΙΩΑΝΝΗΝ
 John 5:2\tἔστιν δὲ ἐν τοῖς Ἱεροσολύμοις κολυμβήθρα.
@@ -112,8 +113,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class FakeClaude:
     """Batches only: each request is answered at once."""
-    def __init__(self):
-        self._b = {}
+    def __init__(self, skips=()):
+        self._b, self.skips = {}, skips  # (model, card, verse) left out of any reply that covers more than one verse
         self.messages = types.SimpleNamespace(batches=types.SimpleNamespace(
             create=self.create, retrieve=lambda i: types.SimpleNamespace(id=i, processing_status="ended"), results=self.results))
 
@@ -125,6 +126,10 @@ class FakeClaude:
         for r in self._b[bid]:
             p = r["params"]
             text = reply(p["model"], p["system"][0]["text"], p["messages"][0]["content"])
+            recs = json.loads(text)["records"]
+            keep = [x for x in recs if len(recs) == 1 or not any(
+                p["model"] == m and card in p["system"][0]["text"] and x["unit_id"] == uid for m, card, uid in self.skips)]
+            text = json.dumps({"records": keep}, ensure_ascii=False)
             usage = types.SimpleNamespace(input_tokens=100, output_tokens=100, cache_read_input_tokens=0, cache_creation_input_tokens=0)
             msg = types.SimpleNamespace(id="m", model=p["model"], stop_reason="end_turn", usage=usage,
                                         content=[types.SimpleNamespace(type="text", text=text)])
@@ -177,6 +182,20 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn("en", w["targets"][0])
         self.assertEqual(we["targets"][0]["en"], "ASV: Now there is a pool.")
         self.assertEqual(greek.read_english(self.tmp / "en", "kjv{5..6}.txt")[6, 1], "K After these things.")
+        (self.tmp / "en/jo1002.txt").write_text(HEAD + "3 K Hereby we know.", encoding="utf-8")
+        self.assertEqual(greek.read_english(self.tmp / "en", "jo1{002..002}.txt"), {(2, 3): "K Hereby we know."})
+
+    def test_a_later_addition_inside_a_verse_is_left_out(self):
+        text = {(16, 8): "ἐφοβοῦντο γάρ. ⟦Πάντα δὲ τὰ παρηγγελμένα.⟧"}
+        greek.leave_out(text, {"16:8": "⟦"})
+        self.assertEqual(text[16, 8], "ἐφοβοῦντο γάρ.")
+        with self.assertRaises(SystemExit):
+            greek.leave_out(text, {"16:8": "⟦"})  # nothing to cut: the source or the config changed
+
+    def test_estimate_uses_the_density_of_each_book(self):
+        greek.run_split(self.cfg)
+        low, high = (panel.estimate({**self.cfg, "books": [{**self.cfg["books"][0], "dense": d}]}, "john")["total"] for d in (1.0, 2.0))
+        self.assertLess(low, high)
 
     def test_greek_spans(self):
         self.assertTrue(span_ok("αγαπη του θεου", "τὴν ἀγάπην· ἀγάπη τοῦ θεοῦ"))
@@ -186,6 +205,12 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(greek_span("ὁ bασιλικόs", "λέγει ὁ βασιλικός· Κύριε"), "ὁ βασιλικός")  # Latin b and s
         self.assertEqual(greek_span("ὁ Πιλᾶτος", "λέγει ὁ βασιλικός"), "")
         self.assertEqual(greek_span("basilikos", "λέγει ὁ βασιλικός"), "")  # a transliteration is not a quote
+        self.assertEqual(greek_span("ἐνοchλῇ", "ῥίζα πικρίας ἄνω φύουσα ἐνοχλῇ καὶ"), "ἐνοχλῇ")
+        self.assertEqual(greek_span("κρατῶμεν τῆς ὁμολogίας", "κρατῶμεν τῆς ὁμολογίας."), "κρατῶμεν τῆς ὁμολογίας")
+        self.assertEqual(verify("J3", {"targets": [{"id": "x", "text": "μή τις ῥίζα ἐνοχλῇ"}], "context_before": [], "context_after": []}, json.dumps(
+            {"records": [{"unit_id": "x", "confidence": 0.9, "norms": [{"modality": "prohibition", "scope": "general", "action": "trouble", "topic": "none",
+                                                     "span": "ἐνοchλῇ"}]}]}), Codebook().enums())["accepted"][0]["norms"][0]["span"], "ἐνοχλῇ")
+        self.assertEqual(greek_span("λόgος", "λόγος καὶ λόγος"), "")  # two places fit
 
     def test_schema_is_tightened(self):
         greek.run_split(self.cfg)
@@ -334,6 +359,22 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(path.with_name("decided.jsonl").read_bytes(), before)
         self.assertIn("Kept the second.", text)
         self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
+
+    def test_a_verse_that_a_reply_keeps_skipping_is_asked_alone(self):
+        self.cli("split")
+        skips = [("claude-sonnet-5-6", "R3_norms", "john.005.007"), ("claude-fable-5-2", "J2_themes", "john.005.003")]
+        (self.tmp / "out/panel").mkdir(parents=True)
+        (self.tmp / "out/panel/trial.json").write_text('{"passed": true}')
+        with mock.patch.object(Runner, "client", FakeClaude(skips)):
+            self.cli("panel", "--yes")
+        d = self.tmp / "out/panel/john"
+        rows = {r["unit_id"]: r for r in merge._jsonl(d / "decided.jsonl")}
+        self.assertTrue(all(panel.complete(r) and not r["unsettled"] for r in rows.values()))
+        (gap,) = merge._jsonl(d / "gaps_R3.jsonl")
+        self.assertEqual([t["id"] for t in gap["targets"]], ["john.005.007"])
+        self.assertIn("john.005.006", [t["id"] for t in gap["context_before"]])
+        self.assertEqual([c["unit_id"] for w in merge._jsonl(d / "disputes_J2.jsonl") if ".gap" in w["id"] for c in w["candidates"]],
+                         ["john.005.003"])
 
     def test_reader_names(self):
         uid = next(f"john.001.{n:03}" for n in range(1, 50) if panel.swapped("R2", f"john.001.{n:03}"))

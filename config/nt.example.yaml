@@ -1,0 +1,314 @@
+# The New Testament except John, in Greek, labelled like John: two Claude readers and a judge. Copy to config/nt.yaml
+# (gitignored) and check the paths. The run needs the maintainer's yes on cost first.
+#   python -m pipeline.local split    --config config/nt.yaml
+#   python -m pipeline.local estimate --config config/nt.yaml          (free)
+#   python -m pipeline.local panel    --config config/nt.yaml --book mark --max-usd 10
+#   python -m pipeline.local publish  --config config/nt.yaml
+corpus_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/corpus-html-txt"  # English translations
+greek_root: ./data/sources
+out_dir: ./data/nt
+vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
+publish_with: [config/john.yaml, config/stoics.yaml]   # the vault is rebuilt whole, so every other book must be in the same build
+trial_file: ./data/john/panel/trial.json               # the method passed its trial on John
+# dense, per book, is for the estimate only: how much more there is to label per verse than in John.
+
+books:
+  - id: matthew
+    short: Matthew
+    title: "Gospel of Matthew (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.1
+    greek: Matt.txt
+    morph: 61-Mt-morphgnt.txt
+    macula:
+      code: MAT
+      number: 40
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"4:21": "John, son of Zebedee", "10:2": "John, son of Zebedee", "17:1": "John, son of Zebedee"}
+        Simon: {"10:4": Simon the Zealot, "13:55": "Simon, brother of Jesus", "26:6": Simon the leper, "27:32": Simon of Cyrene}
+    english: {asv: bib/asv/mat.txt, kjv: "bib/kjv/mat{001..028}.txt", web: bib/web/mat.txt}
+  - id: mark
+    short: Mark
+    title: "Gospel of Mark (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.0
+    greek: Mark.txt
+    morph: 62-Mk-morphgnt.txt
+    macula:
+      code: MRK
+      number: 41
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"1:19": "John, son of Zebedee", "1:29": "John, son of Zebedee", "3:17": "John, son of Zebedee", "5:37": "John, son of Zebedee", "9:2": "John, son of Zebedee", "9:38": "John, son of Zebedee", "10:35": "John, son of Zebedee", "10:41": "John, son of Zebedee", "13:3": "John, son of Zebedee", "14:33": "John, son of Zebedee"}
+        Simon: {"3:18": Simon the Zealot, "6:3": "Simon, brother of Jesus", "14:3": Simon the leper, "15:21": Simon of Cyrene}
+    english: {asv: bib/asv/mar.txt, kjv: "bib/kjv/mar{001..016}.txt", web: bib/web/mar.txt}
+    leave_out: {"16:8": "⟦"}                  # the shorter ending, a later addition printed inside this verse
+    flags:
+      "16:8": "Some manuscripts add a short closing sentence here. It is a later addition and was not labelled."
+      "16:9-20": "The oldest manuscripts end at 16:8. The edition prints these verses in double brackets, as a later addition."
+  - id: luke
+    short: Luke
+    title: "Gospel of Luke (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.1
+    greek: Luke.txt
+    morph: 63-Lk-morphgnt.txt
+    macula:
+      code: LUK
+      number: 42
+      names: {John: John the Baptist, Simon: Peter}
+      speaker_names: {John: "John, son of Zebedee", Good Priest: Jewish leaders}   # the data's cover name for unnamed leaders
+      names_at:                               # one name, several people
+        John: {"5:10": "John, son of Zebedee", "6:14": "John, son of Zebedee", "8:51": "John, son of Zebedee", "9:28": "John, son of Zebedee", "9:49": "John, son of Zebedee", "9:54": "John, son of Zebedee", "22:8": "John, son of Zebedee"}
+        Simon: {"6:15": Simon the Zealot, "7:40-44": Simon the Pharisee, "23:26": Simon of Cyrene}
+    english: {asv: bib/asv/luk.txt, kjv: "bib/kjv/luk{001..024}.txt", web: bib/web/luk.txt}
+    flags:
+      "22:43-44": "Missing from several of the oldest manuscripts."
+      "23:34": "The first sentence is missing from several of the oldest manuscripts."
+  - id: acts
+    short: Acts
+    title: "Acts of the Apostles (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.0
+    greek: Acts.txt
+    morph: 65-Ac-morphgnt.txt
+    macula:
+      code: ACT
+      number: 44
+      names: {John: "John, son of Zebedee", Saul: Paul}
+      speaker_names: {"Simon, sorcerer": Simon the sorcerer}
+      names_at:                               # one name, several people
+        John: {"1:5": John the Baptist, "1:22": John the Baptist, "10:37": John the Baptist, "11:16": John the Baptist, "13:24-25": John the Baptist, "18:25": John the Baptist, "19:3-4": John the Baptist, "4:6": "John, of the high priest's family", "12:12": John Mark, "12:25": John Mark, "13:5": John Mark, "13:13": John Mark, "15:37": John Mark}
+        Simon: {"1:13": Simon the Zealot, "8:9-24": Simon the sorcerer, "9:43": Simon the tanner, "10:5": Peter, "10:6": Simon the tanner, "10:17": Simon the tanner, "10:18": Peter, "11:13": Peter}
+        Saul: {"13:21": King Saul}
+    english: {asv: bib/asv/act.txt, kjv: "bib/kjv/act{001..028}.txt", web: bib/web/act.txt}
+  - id: romans
+    short: Romans
+    title: "Letter to the Romans (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Rom.txt
+    morph: 66-Ro-morphgnt.txt
+    macula: {code: ROM, number: 45}
+    english: {asv: bib/asv/rom.txt, kjv: "bib/kjv/rom{001..016}.txt", web: bib/web/rom.txt}
+  - id: 1corinthians
+    short: 1 Corinthians
+    title: "First Letter to the Corinthians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 1Cor.txt
+    morph: 67-1Co-morphgnt.txt
+    macula: {code: 1CO, number: 46}
+    english: {asv: bib/asv/co1.txt, kjv: "bib/kjv/co1{001..016}.txt", web: bib/web/co1.txt}
+  - id: 2corinthians
+    short: 2 Corinthians
+    title: "Second Letter to the Corinthians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 2Cor.txt
+    morph: 68-2Co-morphgnt.txt
+    macula: {code: 2CO, number: 47}
+    english: {asv: bib/asv/co2.txt, kjv: "bib/kjv/co2{001..013}.txt", web: bib/web/co2.txt}
+  - id: galatians
+    short: Galatians
+    title: "Letter to the Galatians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Gal.txt
+    morph: 69-Ga-morphgnt.txt
+    macula: {code: GAL, number: 48}
+    english: {asv: bib/asv/gal.txt, kjv: "bib/kjv/gal{001..006}.txt", web: bib/web/gal.txt}
+  - id: ephesians
+    short: Ephesians
+    title: "Letter to the Ephesians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Eph.txt
+    morph: 70-Eph-morphgnt.txt
+    macula: {code: EPH, number: 49}
+    english: {asv: bib/asv/eph.txt, kjv: "bib/kjv/eph{001..006}.txt", web: bib/web/eph.txt}
+  - id: philippians
+    short: Philippians
+    title: "Letter to the Philippians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Phil.txt
+    morph: 71-Php-morphgnt.txt
+    macula: {code: PHP, number: 50}
+    english: {asv: bib/asv/phi.txt, kjv: "bib/kjv/phi{001..004}.txt", web: bib/web/phi.txt}
+  - id: colossians
+    short: Colossians
+    title: "Letter to the Colossians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Col.txt
+    morph: 72-Col-morphgnt.txt
+    macula: {code: COL, number: 51}
+    english: {asv: bib/asv/col.txt, kjv: "bib/kjv/col{001..004}.txt", web: bib/web/col.txt}
+  - id: 1thessalonians
+    short: 1 Thessalonians
+    title: "First Letter to the Thessalonians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 1Thess.txt
+    morph: 73-1Th-morphgnt.txt
+    macula: {code: 1TH, number: 52}
+    english: {asv: bib/asv/th1.txt, kjv: "bib/kjv/th1{001..005}.txt", web: bib/web/th1.txt}
+  - id: 2thessalonians
+    short: 2 Thessalonians
+    title: "Second Letter to the Thessalonians (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 2Thess.txt
+    morph: 74-2Th-morphgnt.txt
+    macula: {code: 2TH, number: 53}
+    english: {asv: bib/asv/th2.txt, kjv: "bib/kjv/th2{001..003}.txt", web: bib/web/th2.txt}
+  - id: 1timothy
+    short: 1 Timothy
+    title: "First Letter to Timothy (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 1Tim.txt
+    morph: 75-1Ti-morphgnt.txt
+    macula: {code: 1TI, number: 54}
+    english: {asv: bib/asv/ti1.txt, kjv: "bib/kjv/ti1{001..006}.txt", web: bib/web/ti1.txt}
+  - id: 2timothy
+    short: 2 Timothy
+    title: "Second Letter to Timothy (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 2Tim.txt
+    morph: 76-2Ti-morphgnt.txt
+    macula: {code: 2TI, number: 55}
+    english: {asv: bib/asv/ti2.txt, kjv: "bib/kjv/ti2{001..004}.txt", web: bib/web/ti2.txt}
+  - id: titus
+    short: Titus
+    title: "Letter to Titus (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Titus.txt
+    morph: 77-Tit-morphgnt.txt
+    macula: {code: TIT, number: 56}
+    english: {asv: bib/asv/tit.txt, kjv: "bib/kjv/tit{001..003}.txt", web: bib/web/tit.txt}
+  - id: philemon
+    short: Philemon
+    title: "Letter to Philemon (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Phlm.txt
+    morph: 78-Phm-morphgnt.txt
+    macula: {code: PHM, number: 57}
+    english: {asv: bib/asv/plm.txt, kjv: "bib/kjv/plm{001..001}.txt", web: bib/web/plm.txt}
+  - id: hebrews
+    short: Hebrews
+    title: "Letter to the Hebrews (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Heb.txt
+    morph: 79-Heb-morphgnt.txt
+    macula: {code: HEB, number: 58}
+    english: {asv: bib/asv/heb.txt, kjv: "bib/kjv/heb{001..013}.txt", web: bib/web/heb.txt}
+  - id: james
+    short: James
+    title: "Letter of James (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Jas.txt
+    morph: 80-Jas-morphgnt.txt
+    macula: {code: JAS, number: 59}
+    english: {asv: bib/asv/jam.txt, kjv: "bib/kjv/jam{001..005}.txt", web: bib/web/jam.txt}
+  - id: 1peter
+    short: 1 Peter
+    title: "First Letter of Peter (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 1Pet.txt
+    morph: 81-1Pe-morphgnt.txt
+    macula: {code: 1PE, number: 60}
+    english: {asv: bib/asv/pe1.txt, kjv: "bib/kjv/pe1{001..005}.txt", web: bib/web/pe1.txt}
+  - id: 2peter
+    short: 2 Peter
+    title: "Second Letter of Peter (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 2Pet.txt
+    morph: 82-2Pe-morphgnt.txt
+    macula: {code: 2PE, number: 61}
+    english: {asv: bib/asv/pe2.txt, kjv: "bib/kjv/pe2{001..003}.txt", web: bib/web/pe2.txt}
+  - id: 1john
+    short: 1 John
+    title: "First Letter of John (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 1John.txt
+    morph: 83-1Jn-morphgnt.txt
+    macula: {code: 1JN, number: 62}
+    english: {asv: bib/asv/jo1.txt, kjv: "bib/kjv/jo1{001..005}.txt", web: bib/web/jo1.txt}
+  - id: 2john
+    short: 2 John
+    title: "Second Letter of John (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 2John.txt
+    morph: 84-2Jn-morphgnt.txt
+    macula: {code: 2JN, number: 63}
+    english: {asv: bib/asv/jo2.txt, kjv: "bib/kjv/jo2{001..001}.txt", web: bib/web/jo2.txt}
+  - id: 3john
+    short: 3 John
+    title: "Third Letter of John (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: 3John.txt
+    morph: 85-3Jn-morphgnt.txt
+    macula: {code: 3JN, number: 64}
+    english: {asv: bib/asv/jo3.txt, kjv: "bib/kjv/jo3{001..001}.txt", web: bib/web/jo3.txt}
+  - id: jude
+    short: Jude
+    title: "Letter of Jude (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.5
+    greek: Jude.txt
+    morph: 86-Jud-morphgnt.txt
+    macula: {code: JUD, number: 65}
+    english: {asv: bib/asv/jde.txt, kjv: "bib/kjv/jde{001..001}.txt", web: bib/web/jde.txt}
+  - id: revelation
+    short: Revelation
+    title: "Revelation of John (Greek: SBL Greek New Testament)"
+    credit: "Greek text: SBLGNT, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Word forms: MorphGNT, CC BY-SA 3.0."
+    tradition: bib
+    dense: 1.1
+    greek: Rev.txt
+    morph: 87-Re-morphgnt.txt
+    macula:
+      code: REV
+      number: 66
+      names: {John: "John, who writes Revelation"}
+    english: {asv: bib/asv/rev.txt, kjv: "bib/kjv/rev{001..022}.txt", web: bib/web/rev.txt}

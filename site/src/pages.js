@@ -18,6 +18,7 @@ const CUT = 280; // letters of a note shown there
 const STATUS = { published: "Published translation", ai: "AI translation, not yet checked", checked: "AI translation, checked" };
 const KIND = { theme: "Theme", topic: "Topic", rule: "Rule", social: "Social group", mention: "Mentioned" };
 const CONFIDENCE = html`<p class="src">High: two AI readers, working apart, both gave this label. Medium: one did, and a third AI kept it. Low: two readings seemed about equally good. This measures agreement between AI models, not scholarly truth.</p>`;
+const WAVES = html`<svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>`;
 const LABELS = { "": "Not labelled yet", partly: "Partly labelled", draft: "Draft labels", final: "Final labels" };
 
 // Every query that touches a book goes through this. On the public site it leaves out books that are not published.
@@ -30,16 +31,17 @@ const pct = (n, of) => (of ? Math.round((100 * n) / of) : 0);
 const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
-async function layout(s, title, here, body) {
+/** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
+async function layout(s, title, here, body, credits) {
   const nav = [["/wisdom", "Wisdom"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
 ${!s.open && html`<p class="private">Private preview. Only people you let sign in can see this.</p>`}
-<header class="top"><a class="brand" href="/">Joe Dalton</a><nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}</nav></header>
+<header class="top"><a class="brand" href="/">Joe Dalton</a>${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}</nav>`}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
-<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>
+${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
 <p><a href="/impressum">Impressum</a> <a href="/privacy">Privacy</a></p></div></footer></body></html>`;
 }
 
@@ -145,7 +147,7 @@ export async function home(s) {
   const shown = new Set((await all(s, "SELECT p.book FROM featured x JOIN passages p ON p.id = x.passage")).map((x) => x.book));
   const lead = books.length > BUTTONS && books.some((b) => shown.has(b.id)) ? books.filter((b) => shown.has(b.id)) : books.slice(0, BUTTONS);
   return layout(s, title, "Wisdom", html`
-<nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav><div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
+${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav>`}<div class="hero">${WAVES}
 <div class="wrap two"><div><h1>${title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
@@ -157,6 +159,45 @@ ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Sup
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
 <div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
 <div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
+}
+
+/** The page before the opening: what the site is, and every part it will have. It leads to no other page. */
+export async function soon(s) {
+  const p = await first(s, `SELECT p.*, x.label, b.short, b.title, b.unit, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} ORDER BY b.position LIMIT 1`);
+  if (!p) return null;
+  const OPEN = `(SELECT x.book FROM featured f JOIN passages x ON x.id = f.passage JOIN books b ON b.id = x.book WHERE ${visible(s)})`; // the books that open first are those worked through on the first page
+  const [f, trs, books, notes, writers, themes, others, next, corpus, credit] = await Promise.all([
+    first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label),
+    all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id),
+    all(s, `SELECT b.id, b.title, b.short, b.unit, COUNT(*) n, COUNT(DISTINCT p.chapter) chapters, COUNT(r.passage) ours FROM books b JOIN passages p ON p.book = b.id AND p.text <> '' LEFT JOIN readings r ON r.passage = p.id
+      WHERE b.id IN ${OPEN} AND ${visible(s)} GROUP BY b.id ORDER BY b.position`),
+    first(s, `SELECT COUNT(DISTINCT n.id) n FROM notes n JOIN sources s ON s.id = n.source WHERE s.book IN ${OPEN} AND ${visibleSource(s)}`),
+    all(s, `SELECT ${WRITER} name, COUNT(*) n FROM notes n JOIN sources s ON s.id = n.source WHERE s.book IN ${OPEN} AND ${visibleSource(s)} GROUP BY 1 ORDER BY n DESC LIMIT 4`),
+    strongest(s, STRONGEST, `b.id IN ${OPEN}`, false),
+    all(s, `SELECT title, collection FROM corpus WHERE status = 'done' AND COALESCE(book, '') NOT IN ${OPEN} ORDER BY collection, title`),
+    all(s, "SELECT g.name FROM goals g JOIN corpus c ON c.goal = g.id GROUP BY g.id HAVING SUM(c.status = 'done') < COUNT(*) ORDER BY g.id"),
+    first(s, "SELECT COUNT(*) n FROM corpus"),
+    all(s, `SELECT DISTINCT text, licence, licence_url FROM credits WHERE book IN ${OPEN} ORDER BY position`),
+  ]);
+  const [t] = trs.filter((x) => !own(x));
+  const bare = (x) => x.replace(/^The /, "");
+  const both = (xs) => xs.join(", ").replace(/, ([^,]*)$/, " and $1");
+  const part = (name, body) => html`<div><h3>${name}</h3><p>${body}</p></div>`;
+  const shelves = [...Map.groupBy(others, (o) => o.collection)].map(([name, of]) => (of.length > 3 ? `${of.length} more books of the ${name}` : of.map((o) => o.title).join(", ")));
+  return layout(s, "Coming soon", null, html`<div class="hero">${WAVES}
+<div class="wrap two"><div><p><span class="tag smoothed">Coming soon</span></p><h1>${EVERY.title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p><p>The ${both(books.map((b) => bare(b.title)))} ${books.length > 1 ? "open" : "opens"} first.</p></div>
+<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name}</p>`}<p class="src">${p.short} ${p.ref}${f && `. The highlight shows the words behind one finding: ${f.name}`}</p></div></div></div>
+<section class="white"><div class="wrap"><h2>What you will find here</h2><div class="three">
+${books.map((b) => part(`The whole ${bare(b.title)}`, `All ${number(b.n)} ${b.unit}s in ${b.chapters} chapters, the original beside a published translation.${b.ours > 0 ? ` ${b.ours === b.n ? "Beside them stands" : `For ${number(b.ours)} of them there is also`} our own close translation, with notes on what is uncertain. It is made with AI and not yet checked by a scholar.` : ""}`))}
+${part("Ideas you can follow", "Pick an idea and see every passage that carries it, with the words it rests on.")}
+${notes.n > 0 && part("What early writers said", `${number(notes.n)} comments beside the text, most of them by ${both(writers.map((w) => w.name))}, and a map that ties the writers to the ideas.`)}
+${part("How sure we are", "Two AI readers work apart and a third settles where they differ. Every finding says how far they agreed.")}
+${corpus.n > 0 && part("What each book costs", `A list of ${number(corpus.n)} texts we could read next, each with an open estimate of what it would cost.`)}
+${part("Where it all comes from", "Every text, translation and data set with its maker, its licence and a link.")}</div></div></section>
+${themes && html`<section><div class="wrap"><h2>The strongest ideas in ${both(books.map((b) => (b.unit === "verse" ? b.short : `the ${b.short}`)))}</h2>${themes.chart}</div></section>`}
+<section class="white"><div class="wrap three"><div><h3>Labelled, not open yet</h3><p>${shelves.length ? `${shelves.join(", ")}.` : "Nothing yet."}</p></div><div><h3>What we would like to read next</h3><p>${next.map((g) => g.name).join("; ")}.</p></div>
+<div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. That is why every finding shows the words it rests on, so you can judge for yourself.</p></div></div></section>`,
+    html`<p>${credit.map((c, i) => html`${i > 0 && ". "}${c.text} (${c.licence_url ? html`<a href="${c.licence_url}">${c.licence}</a>` : c.licence})`)}. The findings are our own additions, made with AI. None of these publishers endorses this site.</p>`);
 }
 
 /** What `meta` says about the books: the collection each belongs to, and as "book|theme" the themes its readers never looked for
@@ -180,7 +221,7 @@ const percent = (x) => `${x.of > 0 && x.of < 0.005 ? "<1" : pct(x.of, 1)}%${x.at
 const PLUS = "A plus sign marks an idea that joined our list late. Some books were not searched for it again, so the true share may be higher.";
 
 /** The themes that fill the largest share of the books: a chart with a bar for each collection, and a table of single books when there are many. */
-async function strongest(s, limit, on = "1") {
+async function strongest(s, limit, on = "1", linked = true) {
   const [found, books, about] = await Promise.all([
     all(s, `SELECT p.book, f.label, l.name, COUNT(DISTINCT p.id) n FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
       WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${on} AND ${visible(s)} GROUP BY p.book, f.label`),
@@ -205,7 +246,7 @@ async function strongest(s, limit, on = "1") {
   return {
     books: groups.length,
     chart: html`<p class="src">${many ? "The strongest themes of each in turn" : `The ${top.length} strongest themes`}, as a share of ${many ? "the labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences." : `the labelled ${unit}s of ${groups[0].name}.`}${top.some((t) => t.by.some((x) => x?.atLeast)) && ` ${PLUS}`}</p>
-<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${groups.map((g, i) => bar(g, t.by[i], i))}</ul></div>`)}</div>`,
+<div class="compare">${top.map((t) => html`<div>${linked ? html`<a href="/wisdom/ideas/${t.label}">${t.name}</a>` : html`<b>${t.name}</b>`}<ul>${groups.map((g, i) => bar(g, t.by[i], i))}</ul></div>`)}</div>`,
     each: each && html`<table class="each"><thead><tr><th>Book</th><th>Its three strongest ideas</th></tr></thead><tbody>${each.map((b) => html`<tr><td><a href="/wisdom/${b.id}/1">${b.short}</a></td><td>${list(b.top.map((t) => html`<a href="/wisdom/ideas/${t.label}?book=${b.id}">${t.name}</a> <span class="src">${percent(t.x)}</span>`))}</td></tr>`)}</tbody></table>`,
   };
 }
@@ -291,9 +332,12 @@ ${rows.length === 0 && html`<p>No labels to show yet.</p>`}${compare}<h2>Themes<
 
 export async function idea(s, id) {
   const l = await first(s, "SELECT * FROM labels WHERE id = ?", id);
-  const books = l ? await all(s, `SELECT b.id, b.title, b.short, SUM(p.labels IN ('draft', 'final')) labelled, COALESCE(x.n, 0) n FROM books b JOIN passages p ON p.book = b.id
-    LEFT JOIN (SELECT p.book, COUNT(DISTINCT p.id) n FROM findings f JOIN passages p ON p.id = f.passage WHERE f.label = ? AND f.in_passing = 0 GROUP BY p.book) x ON x.book = b.id
-    WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`, id) : [];
+  const count = (inPassing) => all(s, `SELECT b.id, b.title, b.short, SUM(p.labels IN ('draft', 'final')) labelled, COALESCE(x.n, 0) n FROM books b JOIN passages p ON p.book = b.id
+    LEFT JOIN (SELECT p.book, COUNT(DISTINCT p.id) n FROM findings f JOIN passages p ON p.id = f.passage WHERE f.label = ? AND f.in_passing = ? GROUP BY p.book) x ON x.book = b.id
+    WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`, id, inPassing);
+  let passing = 0; // 1 for an idea that is only ever mentioned in passing: its page lists those mentions
+  let books = l ? await count(0) : [];
+  if (l && !books.some((b) => b.n)) books = await count((passing = 1));
   const shown = books.filter((b) => b.n);
   if (!shown.length) return null;
   const about = await aboutBooks(s);
@@ -311,12 +355,12 @@ export async function idea(s, id) {
       (SELECT t.text FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = p.id ORDER BY r.position LIMIT 1) tr,
       (SELECT tn.note FROM translations t JOIN translators r ON r.id = t.translator LEFT JOIN translation_notes tn ON tn.passage = t.passage AND tn.translator = t.translator WHERE t.passage = p.id ORDER BY r.position LIMIT 1) tr_note
     FROM findings f JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
-    WHERE f.label = ?1 AND f.in_passing = 0 AND (?2 = '' OR b.id = ?2) AND ${visible(s)}
+    WHERE f.label = ?1 AND f.in_passing = ?5 AND (?2 = '' OR b.id = ?2) AND ${visible(s)}
     GROUP BY p.id ORDER BY f.weight DESC, CASE f.confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, b.position, p.position LIMIT ?3 OFFSET ?4`,
-    id, book?.id ?? "", PER_PAGE, (page - 1) * PER_PAGE);
+    id, book?.id ?? "", PER_PAGE, (page - 1) * PER_PAGE, passing);
   const link = (n) => `?${book ? `book=${book.id}&` : ""}page=${n}`;
   return layout(s, l.name, "Ideas", html`<div class="wrap"><p><a href="/wisdom/ideas">All ideas</a></p><h1>${l.name}</h1><p class="lead">${l.definition}</p>
-<div class="two narrow"><div><h2>How often it appears</h2><p class="src">Share of each book’s labelled verses or passages</p>
+<div class="two narrow"><div><h2>How often it appears</h2><p class="src">${passing ? "Only mentioned in passing so far. " : ""}Share of each book’s labelled verses or passages</p>
 ${bars.map((g) => html`${bar(g.books, g.name, g.books.length === 1 && g.books[0].id)}${g.books.length > 1 && html`<details${(g.books.length <= MANY || (book && g.books.includes(book))) && css(" open")}><summary>Book by book</summary>${g.books.map((b) => bar([b], b.short, b.id))}</details>`}`)}
 ${bars.some((g) => g.x?.atLeast) && html`<p class="src">${PLUS}</p>`}
 ${book && shown.length > 1 && html`<p><a href="/wisdom/ideas/${id}">Show every book</a></p>`}</div>

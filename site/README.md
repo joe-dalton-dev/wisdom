@@ -29,8 +29,11 @@ npm test
 
 - `private`: every book, but only for people signed in through Cloudflare Access on this Worker. Without a sign-in the answer is 403, also when Access is switched off by mistake.
 - `public`: everyone, but only books with `published: true` in `config/site.yaml`, and only commentary sources with `published: true` in `config/commentary.yaml`.
+- `soon`: everyone, but only a "coming soon" page at `/wisdom`. Every other address leads back to it.
 
-**Before switching to public, load only the books that are published.** The page filter is a second safeguard, not the first.
+Anything else answers 403. Signed in on the private site, `/wisdom/soon` shows the "coming soon" page before anyone else can see it.
+
+**Public and `soon` need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
 
 ## Update the live site
 
@@ -59,7 +62,7 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 
-`/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). Before the site goes public, consider caching it.
+`/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 
 ## Add our own translation
 

@@ -9,7 +9,8 @@
   "preview_urls": false,
   "observability": { "enabled": true, "traces": { "enabled": true } },
   // "private" shows everything, but only to people signed in through Cloudflare Access.
-  // "public" shows anyone the books marked published. Anything else answers 403.
+  // "public" shows anyone the books marked published. "soon" shows anyone one "coming soon" page.
+  // Anything else answers 403.
   "vars": { "SITE_MODE": "private" },
   "d1_databases": [{ "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" }],
   "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],

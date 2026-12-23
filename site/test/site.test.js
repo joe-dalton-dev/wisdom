@@ -241,6 +241,57 @@ test("the credits page names who made each text, once, and every page links to i
   assert.match(await page("/gen/1"), /href="\/wisdom\/credits"/);
 });
 
+test("before the opening there is one page, and it leads nowhere closed", async () => {
+  await DB.batch(["UPDATE featured SET passage = 'gen.001.003' WHERE passage = 'ench.002.001'"].map((q) => DB.prepare(q)));
+  const r = await get("", "soon");
+  assert.equal(r.status, 200);
+  const t = await r.text();
+  assert.match(t, /Coming soon.*The Genesis opens first.*What you will find here/s);
+  assert.doesNotMatch(t, /HIDDEN|href="\/wisdom/);
+  assert.match(t, /Edition \(PD\)/); // the credits stand on the page itself
+  for (const path of ["/read", "/gen/1", "/funding", "/soon"]) {
+    const x = await get(path, "soon");
+    assert.equal(x.status, 302);
+    assert.equal(x.headers.get("location"), "https://example.com/wisdom");
+  }
+  assert.equal((await get("/soon")).status, 302); // once open, the page is gone
+  assert.equal((await get("/soon", "private")).status, 403);
+  assert.match(await (await get("/soon", "private", { access: { aud: "x" } })).text(), /Coming soon/);
+  await DB.prepare("UPDATE featured SET passage = 'ench.002.001' WHERE passage = 'gen.001.003'").run();
+});
+
+test("an idea that is only mentioned in passing still has a page", async () => {
+  await DB.prepare("INSERT INTO labels VALUES ('T0777','theme','Hospitality','Spirit','Def')").run();
+  await DB.prepare("INSERT INTO findings VALUES (77,'gen.001.001','theme','T0777','Hospitality','Spirit',1,'high',1,'',NULL,NULL)").run();
+  const t = await page("/ideas/T0777");
+  assert.match(t, /Only mentioned in passing so far.*finding=77/s);
+  await DB.batch(["DELETE FROM findings WHERE id = 77", "DELETE FROM labels WHERE id = 'T0777'"].map((q) => DB.prepare(q)));
+});
+
+test("open pages are kept in the cache, private ones never", async () => {
+  const kept = new Map();
+  globalThis.caches = { default: { match: async (k) => kept.get(k.url)?.clone(), put: async (k, v) => void kept.set(k.url, v) } };
+  const waits = [];
+  const ctx = { waitUntil: (p) => waits.push(p), access: { aud: "x" } };
+  try {
+    await get("/ideas", "private", ctx);
+    assert.equal(kept.size, 0);
+    await get("/ideas?from=a", "public", ctx);
+    await get("/ideas?from=b", "public", ctx);
+    await Promise.all(waits);
+    assert.equal(kept.size, 1);
+    await get("/ideas/T0301?book=gen", "public", ctx);
+    await get("/ideas/T0301", "public", ctx);
+    assert.equal(kept.size, 3);
+    await get("/nothing/here", "public", ctx);
+    assert.equal(kept.size, 3); // only pages that exist
+    const again = await get("/ideas", "public", { waitUntil: () => assert.fail("read the database again") });
+    assert.match(await again.text(), /Follow an idea/);
+  } finally {
+    delete globalThis.caches;
+  }
+});
+
 test("text is escaped", async () => {
   for (const p of ["/gen/1", "/gen/1/1", "/ideas/T0301"]) {
     const t = await page(p);

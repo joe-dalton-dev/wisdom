@@ -85,6 +85,27 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([r[-1] for r in tables["crossrefs"]], ["rom.001.002", None, None])
         self.assertEqual(tables["note_refs"][0][-1], "rom.001.002")
 
+    def test_public_build_holds_only_what_is_published(self):
+        with self.assertRaises(SystemExit):
+            site.build(self.cfg, "2026-12-22", public=True)
+        closed = {**self.cfg["books"][0], "id": "other", "title": "SECRET BOOK"}
+        self.cfg["books"][0]["published"] = True
+        self.cfg["books"].append(closed)
+        past = pathlib.Path(self.cfg["out_dir"])
+        past.mkdir(exist_ok=True)
+        (past / "history.json").write_text(json.dumps([["2026-12-21", "other", 1, 1, 1]]), encoding="utf-8")
+        site.build(self.cfg, "2026-12-22", public=True)
+        sql = (past / "graph.sql").read_text(encoding="utf-8")
+        self.assertNotIn("SECRET", sql)
+        self.assertNotIn("'other'", sql)
+
+    def test_only_published_commentary(self):
+        t = {"sources": [("a", 0, 1), ("b", 0, 0)], "notes": [("a.1", "a"), ("b.1", "b")], "note_passages": [("a.1", "v"), ("b.1", "v")], "note_refs": [("b.1", 0)],
+             "note_links": [("a.1", "b.1")], "textual": [("b", "v")], "crossrefs": [("a", "v")], "headings": [("b", "v")]}
+        site.only_published(t)
+        self.assertNotIn("b", str(t.values()).replace("dict_values", ""))
+        self.assertEqual((len(t["sources"]), len(t["notes"]), len(t["note_passages"]), len(t["crossrefs"])), (1, 1, 1, 1))
+
     def test_english_by_chapter(self):
         f = self.tmp / "sentences.jsonl"
         f.write_text("".join(json.dumps({"book": b, "chapter": 1, "chapter_english": e}) + "\n" for b, e in (("john", "Whole"), ("john", "Whole"), ("x", "Other"))), encoding="utf-8")

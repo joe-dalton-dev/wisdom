@@ -1,4 +1,4 @@
-import { home, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, notFound } from "./pages.js";
+import { home, soon, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -8,6 +8,7 @@ const HEADERS = {
 };
 const ROUTES = [
   [/^\/$/, home],
+  [/^\/soon$/, soon],
   [/^\/read$/, read],
   [/^\/ideas$/, ideas],
   [/^\/ideas\/([TP]\d+)$/, idea],
@@ -24,23 +25,46 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
+const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open"]; // what the pages read from an address
+
+/** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
+function plain(url, path, mode) {
+  const u = new URL(`/wisdom${path === "/" ? "" : path}`, url);
+  for (const k of PARAMS) if (url.searchParams.has(k)) u.searchParams.set(k, url.searchParams.get(k));
+  u.searchParams.set("mode", mode); // so that the page before the opening is not kept after it
+  return new Request(u);
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const open = env.SITE_MODE === "public";
+    const closed = env.SITE_MODE === "soon"; // anyone may see the page that says what is coming, and nothing else
+    const open = env.SITE_MODE === "public" || closed;
     if (!open && !(env.SITE_MODE === "private" && ctx.access)) return new Response("Sign in needed.", { status: 403, headers: { "cache-control": "no-store" } });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/wisdom(?=\/|$)/, "").replace(/\/+$/, "") || "/";
-    const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300" : "private, no-store" };
+    const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
+    if (closed && path !== "/") return Response.redirect(new URL("/wisdom", url).toString(), 302);
+    if (open && path === "/soon") return Response.redirect(new URL("/wisdom", url).toString(), 302);
     const site = { db: env.DB, open, query: url.searchParams };
+    // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
+    const cache = open ? globalThis.caches?.default : undefined;
+    const key = cache && plain(url, path, env.SITE_MODE);
+    const keep = (response) => {
+      if (cache) ctx.waitUntil(cache.put(key, response.clone()));
+      return response;
+    };
     try {
+      const kept = await cache?.match(key);
+      if (kept) return kept;
+      if (closed) return keep(new Response((await soon(site)).toString(), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
         if (!m) continue;
         const body = await page(site, ...m.slice(1));
-        if (body) return new Response(body.toString(), { headers });
+        if (body) return keep(new Response(body.toString(), { headers }));
         break;
       }
       return new Response((await notFound(site)).toString(), { status: 404, headers });

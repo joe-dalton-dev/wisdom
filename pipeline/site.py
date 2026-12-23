@@ -216,7 +216,26 @@ def statements(tables: dict[str, list[tuple]]):
             yield f"INSERT INTO {t} VALUES\n" + ",\n".join(batch) + ";"
 
 
-def build(cfg: dict, today: str | None = None) -> dict:
+def only_published(tables: dict[str, list[tuple]]) -> None:
+    """Drop the commentary of every source that is not marked published, so that it never reaches the public database."""
+    shown = {r[0] for r in tables.get("sources", []) if r[-1]}
+    tables["sources"] = [r for r in tables.get("sources", []) if r[0] in shown]
+    for t, at in (("notes", 1), ("textual", 0), ("crossrefs", 0), ("headings", 0)):
+        tables[t] = [r for r in tables.get(t, []) if r[at] in shown]
+    notes = {r[0] for r in tables["notes"]}
+    for t in ("note_passages", "note_refs"):
+        tables[t] = [r for r in tables.get(t, []) if r[0] in notes]
+    tables["note_links"] = [r for r in tables.get("note_links", []) if {r[0], r[1]} <= notes]
+
+
+def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
+    """public: only the books and commentary marked published, for a database that never holds the rest."""
+    if public:
+        cfg = {**cfg, "books": [b for b in cfg["books"] if b["published"] is True]}
+        ids = {b["id"] for b in cfg["books"]}
+        if not ids:
+            sys.exit("No book is marked published: true.")
+        cfg["featured"] = [f for f in cfg.get("featured") or [] if f["passage"].split(".")[0] in ids]
     today = today or datetime.date.today().isoformat()
     out = pathlib.Path(cfg["out_dir"])
     out.mkdir(parents=True, exist_ok=True)
@@ -228,9 +247,13 @@ def build(cfg: dict, today: str | None = None) -> dict:
             tables.setdefault(t, []).extend(rows)
     for c in cfg.get("commentary") or []:
         notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
+        if public and notes["book"] not in ids:
+            continue
         b = next(b for b in cfg["books"] if b["id"] == notes["book"])
         for t, rows in commentary.read(notes, c["folder"], english(b)).items():
             tables.setdefault(t, []).extend(rows)
+    if public:
+        only_published(tables)
     open_here(tables, cfg["books"])
     tables["labels"] = list({r[0]: r for r in tables["labels"]}.values())
     tables["findings"] = [(i, *r[1:]) for i, r in enumerate(tables["findings"], start=1)]
@@ -240,7 +263,7 @@ def build(cfg: dict, today: str | None = None) -> dict:
     for b in cfg["books"]:
         ps = [p for p in tables["passages"] if p[1] == b["id"] and p[6]]
         hist[today, b["id"]] = [today, b["id"], len(ps), sum(p[7] in ("draft", "final") for p in ps), sum(p[12] for p in ps)]
-    history = [hist[k] for k in sorted(hist)]
+    history = [hist[k] for k in sorted(hist) if not public or k[1] in ids]
 
     tables["history"] = [tuple(h) for h in history]
     credits = [(b["id"], c["about"], c["text"], c["url"], c["licence"], c["licence_url"]) for b in cfg["books"] for c in b["credits"]]
@@ -250,11 +273,15 @@ def build(cfg: dict, today: str | None = None) -> dict:
     done = {p[1] for p in tables["passages"] if p[7] in ("draft", "final")}
     versions, labelled = Versions(), [b["id"] for b in cfg["books"] if b["id"] in done]
     tables.update(versions.tables(labelled))
+    if public:
+        tables["tag_ideas"] = []
     tables["meta"] += [(f"{key}:{b}", ",".join(ids)) for b in labelled for key, ids in (("not_looked_for", versions.unread(b)), ("at_least", versions.at_least(b))) if ids]
     tables["meta"] += [(f"part_of:{b['id']}", b["part_of"]) for b in cfg["books"] if b.get("part_of")]
 
     if cfg.get("corpus"):
         rows, facts = corpus.read(cfg["corpus"])
+        if public:  # a labelled book that is not open yet has no page to lead to
+            rows["corpus"] = [r if r[10] is None or r[10] in ids else (*r[:10], None, r[11] or "Labelled, but not open to read here yet.", *r[12:]) for r in rows["corpus"]]
         tables.update(rows)
         tables["meta"] += [(k, str(v)) for k, v in facts.items()]
 
@@ -279,11 +306,12 @@ def build(cfg: dict, today: str | None = None) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.site", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="config/site.yaml")
+    ap.add_argument("--public", action="store_true", help="only the books and commentary marked published; use a config with its own out_dir")
     a = ap.parse_args(argv)
     p = pathlib.Path(a.config)
     if not p.exists():
         sys.exit(f"{p} not found. Copy config/site.example.yaml to config/site.yaml.")
-    print(json.dumps(build(yaml.safe_load(p.read_text(encoding="utf-8"))), indent=1))
+    print(json.dumps(build(yaml.safe_load(p.read_text(encoding="utf-8")), public=a.public), indent=1))
 
 
 if __name__ == "__main__":

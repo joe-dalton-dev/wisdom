@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from pipeline import edition
+from pipeline.verify import span_ok
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><head>Title</head>
 <div type="textpart" subtype="book" n="1"><div type="textpart" subtype="chapter" n="1">
@@ -38,6 +39,29 @@ class Edition(unittest.TestCase):
         parts = edition.passages(text, "grc")
         self.assertEqual(len(parts), 4)
         self.assertEqual(" ".join(parts), text)
+
+    def test_couplets_keep_their_number_and_hide_the_heading(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            (root / "k.txt").write_text("# head\n\n@@@ PAGE 1 தலைப்பு (Title)\n1\tஅகர முதல / உலகு.\n\n@@@ PAGE 2 இரண்டு (Two)\n"
+                                        "2\tகற்றதனால் ஆய / எனின்.\n", encoding="utf-8")
+            book = {"id": "k", "title": "K", "tradition": "tam", "lang": "tam", "format": "couplets", "couplets": 2,
+                    "edition": "k.txt", "speaker": "Tiruvalluvar", "no_speaker_from": 2,
+                    "sha256": hashlib.sha256((root / "k.txt").read_bytes()).hexdigest()}
+            cfg = {"edition_root": t, "out_dir": str(root / "out"), "books": [book]}
+            self.assertEqual(edition.run_split(cfg)[0]["passages"], 2)
+            read = lambda n: [json.loads(x) for x in (root / f"out/k/{n}.jsonl").read_text(encoding="utf-8").splitlines()]  # noqa: E731
+            self.assertEqual([(u["id"], u["ref"], u["text"]) for u in read("sentences")],
+                             [("k.001.001", "1", "அகர முதல உலகு."), ("k.002.001", "2", "கற்றதனால் ஆய எனின்.")])
+            self.assertEqual([p["speaker"] for p in read("published")], ["Tiruvalluvar", ""])
+            self.assertNotIn("தலைப்பு", (root / "out/k/windows_sentence.jsonl").read_text(encoding="utf-8"))
+            book["couplets"] = 3
+            with self.assertRaises(SystemExit):
+                edition.run_split(cfg)
+
+    def test_tamil_vowel_signs_count_in_spans(self):
+        self.assertTrue(span_ok("அகர முதல,", "அகர முதல எழுத்தெல்லாம்"))
+        self.assertFalse(span_ok("அகரா முதல", "அகர முதல எழுத்தெல்லாம்"))
 
 
 if __name__ == "__main__":

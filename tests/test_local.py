@@ -112,8 +112,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class FakeClaude:
     """Batches only: each request is answered at once."""
-    def __init__(self):
-        self._b = {}
+    def __init__(self, skips=()):
+        self._b, self.skips = {}, skips  # (model, card, verse) left out of any reply that covers more than one verse
         self.messages = types.SimpleNamespace(batches=types.SimpleNamespace(
             create=self.create, retrieve=lambda i: types.SimpleNamespace(id=i, processing_status="ended"), results=self.results))
 
@@ -125,6 +125,10 @@ class FakeClaude:
         for r in self._b[bid]:
             p = r["params"]
             text = reply(p["model"], p["system"][0]["text"], p["messages"][0]["content"])
+            recs = json.loads(text)["records"]
+            keep = [x for x in recs if len(recs) == 1 or not any(
+                p["model"] == m and card in p["system"][0]["text"] and x["unit_id"] == uid for m, card, uid in self.skips)]
+            text = json.dumps({"records": keep}, ensure_ascii=False)
             usage = types.SimpleNamespace(input_tokens=100, output_tokens=100, cache_read_input_tokens=0, cache_creation_input_tokens=0)
             msg = types.SimpleNamespace(id="m", model=p["model"], stop_reason="end_turn", usage=usage,
                                         content=[types.SimpleNamespace(type="text", text=text)])
@@ -348,6 +352,22 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(path.with_name("decided.jsonl").read_bytes(), before)
         self.assertIn("Kept the second.", text)
         self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
+
+    def test_a_verse_that_a_reply_keeps_skipping_is_asked_alone(self):
+        self.cli("split")
+        skips = [("claude-sonnet-5-6", "R3_norms", "john.005.007"), ("claude-fable-5-2", "J2_themes", "john.005.003")]
+        (self.tmp / "out/panel").mkdir(parents=True)
+        (self.tmp / "out/panel/trial.json").write_text('{"passed": true}')
+        with mock.patch.object(Runner, "client", FakeClaude(skips)):
+            self.cli("panel", "--yes")
+        d = self.tmp / "out/panel/john"
+        rows = {r["unit_id"]: r for r in merge._jsonl(d / "decided.jsonl")}
+        self.assertTrue(all(panel.complete(r) and not r["unsettled"] for r in rows.values()))
+        (gap,) = merge._jsonl(d / "gaps_R3.jsonl")
+        self.assertEqual([t["id"] for t in gap["targets"]], ["john.005.007"])
+        self.assertIn("john.005.006", [t["id"] for t in gap["context_before"]])
+        self.assertEqual([c["unit_id"] for w in merge._jsonl(d / "disputes_J2.jsonl") if ".gap" in w["id"] for c in w["candidates"]],
+                         ["john.005.003"])
 
     def test_reader_names(self):
         uid = next(f"john.001.{n:03}" for n in range(1, 50) if panel.swapped("R2", f"john.001.{n:03}"))

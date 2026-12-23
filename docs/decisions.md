@@ -84,3 +84,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - T0907 What is in our power, T0407 Externals are indifferent, T1007 Practice over theory (codebook 0.2.0). The readers proposed these ideas 18, 9 and 10 times in the Enchiridion and agreed on themes in only 45% of its passages. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - The Enchiridion's theme step is run again with them. John is not; it has no labels for these three.
+
+## 2026-12-23 · Two themes from John, before the New Testament (maintainer)
+
+- T0308 Messiah & his identity and T0207 Joy (codebook 0.3.0). In John the readers proposed the first in some form on about 35 verses and joy on 8. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- One theme list for all 26 books: no change to the codebook or the cards during the run. John and the Enchiridion are not run again.

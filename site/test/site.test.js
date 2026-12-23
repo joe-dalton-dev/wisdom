@@ -52,6 +52,11 @@ INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebre
 ('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
 INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7');
+INSERT INTO tag_versions VALUES ('0.1.0',0,'2026-11-22','Start.'),('0.2.0',1,'2026-12-22','More.');
+INSERT INTO tag_changes VALUES ('0.2.0','T0301','Ultimate reality','wider','Now covers <more>.'),('0.2.0','T0207','Joy','new','');
+INSERT INTO tag_ideas VALUES (0,'HIDDEN idea','HIDDEN book');
+INSERT INTO book_versions VALUES ('gen','0.1.0','Two models','2026-12-22'),('john','0.1.0','HIDDEN method','2026-12-22'),('ench','0.2.0','Two models','2026-12-22');
+INSERT INTO book_checks VALUES ('gen','T0301','0.2.0',0),('gen','T0207','0.2.0',0),('john','T0207','0.2.0',1);
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 let proxy, DB;
@@ -83,7 +88,7 @@ test("signed in, the private site shows every book and is never cached or indexe
 });
 
 test("the public site never shows anything of an unpublished book", async () => {
-  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing", "/sources", "/sources/origen", "/sources/closed", "/sources/jn", "/notes/origen.1", "/notes/closed.1", "/notes/jn.1", "/writers?name=Origen", "/gen/1/1?writer=HIDDEN%20voice"]) {
+  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/ideas/T0301?book=john", "/progress", "/progress/tags", "/gen/1", "/gen/1/1", "/gen/1/1?finding=3", "/gen/1/2", "/john/1", "/john/1/1", "/ideas/T0302", "/nothing", "/sources", "/sources/origen", "/sources/closed", "/sources/jn", "/notes/origen.1", "/notes/closed.1", "/notes/jn.1", "/writers?name=Origen", "/gen/1/1?writer=HIDDEN%20voice"]) {
     assert.doesNotMatch(await page(p), /HIDDEN/, p || "/");
   }
   for (const p of ["/john/1", "/john/1/1", "/ideas/T0302", "/sources/closed", "/sources/jn", "/notes/closed.1", "/notes/jn.1", "/writers", "/writers?name=HIDDEN%20voice", "/writers?name=HIDDEN%20John%20writer", "/writers?name=HIDDEN%20writer"]) assert.equal((await get(p)).status, 404);
@@ -299,4 +304,17 @@ test("the funding pages work out every cost from the database, down to a single 
   await DB.prepare("UPDATE meta SET value = 'https://example.com/give' WHERE key = 'support_url'").run();
   assert.match(await page("/funding/stoic/letters"), /example\.com\/give/);
   await DB.prepare("UPDATE meta SET value = '' WHERE key = 'support_url'").run();
+});
+
+test("a passage says which themes came after it was labelled, and the list says which books are behind", async () => {
+  const t = await page("/gen/1/1");
+  assert.match(t, /Needs another look for.*?Joy <span class="src">theme added in version 0\.2\.0/s);
+  assert.doesNotMatch(t, /rule widened/); // it already carries that theme
+  assert.doesNotMatch(await page("/ench/1/1"), /Needs another look/);
+  assert.doesNotMatch(await page("/gen/1/2"), /Needs another look/); // not labelled at all
+  const tags = await page("/progress/tags");
+  assert.match(tags, />1 <span>of 2 labelled books need another look/);
+  assert.match(tags, /Ench<\/a><br><span class=\"src\">version 0\.2\.0<\/span><\/td><td>Up to date/);
+  assert.match(tags, /Now covers &lt;more&gt;/);
+  assert.match(await page("/progress/tags", "private", { access: { aud: "x" } }), /HIDDEN idea.*HIDDEN book/s);
 });

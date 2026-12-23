@@ -1,4 +1,4 @@
-import { home, read, chapter, passage, ideas, idea, progress, sources, source, note, writer, credits, funding, fund, notFound } from "./pages.js";
+import { home, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -12,6 +12,7 @@ const ROUTES = [
   [/^\/ideas$/, ideas],
   [/^\/ideas\/([TP]\d+)$/, idea],
   [/^\/progress$/, progress],
+  [/^\/progress\/tags$/, tags],
   [/^\/sources$/, sources],
   [/^\/sources\/([a-z][a-z0-9-]*)$/, source],
   [/^\/notes\/([a-z][a-z0-9.-]*)$/, note],

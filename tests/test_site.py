@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from pipeline import export, site
+from pipeline.versions import Versions
 
 
 class LocateTest(unittest.TestCase):
@@ -64,6 +65,14 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(db.execute("SELECT text FROM translations LIMIT 1").fetchone()[0], "It's the Word; DROP")
         self.assertEqual(db.execute("SELECT published FROM books").fetchone()[0], 0)
         self.assertEqual(db.execute("SELECT * FROM history").fetchall(), [("2026-12-22", "john", 1, 1, 1)])
+        # The labelled verse carries T0302 and T0304, whose rules only got wider, so it needs no look for those.
+        todo = {r[0] for r in db.execute("SELECT label FROM to_review WHERE passage = 'john.001.001'")}
+        self.assertEqual(todo, {c["label"] for c in Versions().passage("john", {"T0302", "T0304"})})
+        self.assertIn("T0207", todo)
+        self.assertNotIn("T0302", todo)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM to_review WHERE passage = 'john.001.002'").fetchone()[0], 0)  # never labelled
+        self.assertIn("T0207", db.execute("SELECT value FROM meta WHERE key = 'not_looked_for:john'").fetchone()[0])
+        self.assertEqual(db.execute("SELECT value FROM meta WHERE key = 'at_least:john'").fetchone()[0], "T0307")
         db.close()
         # Nothing leaves the PC that the config does not name.
         sql = (self.tmp / "site/graph.sql").read_text(encoding="utf-8")

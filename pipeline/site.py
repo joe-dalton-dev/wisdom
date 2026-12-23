@@ -20,6 +20,7 @@ import yaml
 from . import commentary, corpus, readings
 from .assemble import ROOT, Codebook
 from .verify import _norm
+from .versions import Versions
 
 SCHEMA = ROOT / "site" / "schema.sql"
 PANEL = "two readers and a judge"
@@ -246,7 +247,10 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables["credits"] = [(i, *c) for i, c in enumerate(credits)]
     tables["featured"] = [(f["passage"], f["label"]) for f in cfg.get("featured") or []]
     tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or "")]
-    tables["meta"] += [(f"{key}:{b['id']}", ",".join(b[key])) for b in cfg["books"] for key in ("not_looked_for", "at_least") if b.get(key)]
+    done = {p[1] for p in tables["passages"] if p[7] in ("draft", "final")}
+    versions, labelled = Versions(), [b["id"] for b in cfg["books"] if b["id"] in done]
+    tables.update(versions.tables(labelled))
+    tables["meta"] += [(f"{key}:{b}", ",".join(ids)) for b in labelled for key, ids in (("not_looked_for", versions.unread(b)), ("at_least", versions.at_least(b))) if ids]
     tables["meta"] += [(f"part_of:{b['id']}", b["part_of"]) for b in cfg["books"] if b.get("part_of")]
 
     if cfg.get("corpus"):

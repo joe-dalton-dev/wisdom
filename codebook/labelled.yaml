@@ -1,0 +1,37 @@
+# Which version of the theme list each book was labelled with, and by what. The site refuses a labelled book that is missing here.
+#   themes   the version in codebook/themes.yaml when the book was read
+#   partly   added later only where the readers had suggested it, so the rest of the book still needs a look
+#   checked  the whole book was read again for these, so nothing is left to do for them
+# Labels are never re-run because of this file. It only says what is out of date.
+methods:
+  panel-1: "Claude Opus 5.6 and Sonnet 5.6, judged by Fable 5.2, theme card 0.1.0"
+  panel-2: "Claude Opus 5.6 and Sonnet 5.6, judged by Fable 5.2, theme card 0.2.0"
+books:
+  john: {themes: 0.1.1, method: panel-1, date: 2026-12-22, partly: [T0307]}
+  enchiridion: {themes: 0.2.0, method: panel-2, date: 2026-12-22}
+  matthew: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  mark: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  luke: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  acts: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  romans: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  1corinthians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  2corinthians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  galatians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  ephesians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  philippians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  colossians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  1thessalonians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  2thessalonians: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  1timothy: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  2timothy: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  titus: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  philemon: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  hebrews: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  james: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  1peter: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  2peter: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  1john: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  2john: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  3john: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  jude: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  revelation: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}

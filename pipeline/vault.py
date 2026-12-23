@@ -14,6 +14,7 @@ import time
 import yaml
 
 from .merge import LEVELS
+from .versions import Versions
 
 MANIFEST = ".wisdom-manifest.json"
 POS = {"A-": "adjective", "C-": "conjunction", "D-": "adverb", "I-": "interjection", "N-": "noun", "P-": "preposition",
@@ -56,6 +57,13 @@ class Vault:
         self.domains = {d["id"]: d["label"] for d in codebook.themes["domains"]}
         self.stamp = stamp or time.strftime("%Y-%m-%d %H:%M")
         self.files: dict[str, str] = {}
+        self.versions = Versions()
+
+    def checks(self, book: dict, r: dict) -> list[dict]:
+        """Themes that changed or joined the list after this verse was labelled."""
+        if book["id"] not in self.versions.books or r["model"] != "two readers and a judge":
+            return []
+        return self.versions.passage(book["id"], {t["id"] for t in r["themes"] + (r.get("passing") or [])})
 
     # ---------- notes ----------
     def verse(self, book: dict, r: dict) -> None:
@@ -75,6 +83,10 @@ class Vault:
                       "people": [link("People", n) for n in dict.fromkeys(m["name"] for m in r["mentions"] if m["name"])],
                       "norms": [f"{n['modality']}: {n['action']}" for n in r["norms"]],
                       "model": r["model"]}
+        late = self.checks(book, r)
+        if late:
+            props |= {"theme_list": str(self.versions.books[book["id"]]["themes"]), "needs_recheck": True,
+                      "check_for": [link("Themes", self.versions.names[c["label"]]) for c in late]}
         b = [f"# {book['short']} {r['ref']}"]
         if r["text"]:
             b.append(f"> {r['text']}")
@@ -125,6 +137,10 @@ class Vault:
             b.append("> [!note]- Greek words\n" + "\n".join(
                 "> " + x for x in table(["Word", "Dictionary form", "Part of speech"],
                                         [[w["word"], w["lemma"], POS.get(w["pos"], w["pos"])] for w in r["words"]]).splitlines()))
+        if late:
+            b.append("## Needs another look for\n\n" + "\n".join(
+                f"- {link('Themes', self.versions.names[c['label']])}: " + (f"rule changed in version {c['version']}. {c['what']}" if c["how"] != "new" else f"theme added in version {c['version']}")
+                for c in late))
         self.files[f"Verses/{book['short']}/{name}.md"] = note(props, "\n\n".join(b))
 
     def vlink(self, book: dict, r: dict) -> str:
@@ -200,6 +216,15 @@ class Vault:
             rows.append([link("Books", book["short"]), f"{full} of {len(chapters)}", f"{done} of {len(g)}", pct(done, len(g)),
                          sum(r["review"] for r in g)])
         b.append("## Books\n\n" + table(["Book", "Chapters done", "Verses done", "Done", "To review"], rows))
+        lists = []
+        for book, rs in self.books:
+            n = sum(bool(self.checks(book, r)) for r in rs)
+            if book["id"] in self.versions.books and any(r["model"] for r in rs):
+                todo = [link("Themes", self.versions.names[c["label"]]) + (" (rule changed)" if c["how"] != "new" else " (partly done)" if c["partly"] else "") for c in self.versions.checks(book["id"])]
+                lists.append([link("Books", book["short"]), str(self.versions.books[book["id"]]["themes"]), n, ", ".join(todo) or "Up to date"])
+        if lists:
+            b.append(f"## Which books need another look\n\nThe theme list is at version {self.versions.current}. A book labelled with an older list was never read for the newer themes.\n\n"
+                     + table(["Book", "Labelled with", "Verses to check", "Still to check for"], lists))
         dom = {d: collections.Counter() for d in self.domains}
         for _, rs in self.books:
             for r in rs:
@@ -236,6 +261,7 @@ class Vault:
         cols = ["file.name", "note.speaker", "note.themes", "note.confidence", "note.needs_review", "note.status"]
         views = [{"type": "table", "name": "All verses", "order": list(cols)},
                  {"type": "table", "name": "To review", "filters": {"and": ["needs_review == true"]}, "order": list(cols)},
+                 {"type": "table", "name": "Needs another look", "filters": {"and": ["needs_recheck == true"]}, "order": [*cols, "note.check_for"]},
                  {"type": "table", "name": "High confidence", "filters": {"and": ['confidence == "high"']}, "order": list(cols)},
                  {"type": "table", "name": "By speaker", "groupBy": {"property": "note.speaker", "direction": "ASC"}, "order": list(cols)},
                  {"type": "table", "name": "Not done yet", "filters": {"and": ['status != "labelled"']}, "order": list(cols)}]

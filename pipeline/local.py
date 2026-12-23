@@ -216,6 +216,7 @@ def main(argv=None):
             sys.exit(f"Already finished: {', '.join(done)}. The rule cards may have changed since, so running again could cost "
                      "the whole book. Add --redo only if that is wanted.")
         print(panel.run(cfg, books, a, trial=False))
+        print(f"Record these books in codebook/labelled.yaml with themes: {gold.Codebook().themes['version']}")
     elif a.command == "twins":
         names = panel._label_names(Codebook())
         for b in books:

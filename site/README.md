@@ -73,7 +73,7 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 `/wisdom/credits` lists who made every text on the site and its licence, from each book's `credits:` and `translations:` and from the commentary files. Name the author, editor or translator there. One used for several books is listed once.
 
-The first page has three tabs, all texts, religious and philosophical, with the same two graphs. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, list it under the book's `not_looked_for:`, or the charts would show a false 0%. If the readers named the theme here and there without being asked, list it under `at_least:` instead, and its share is shown as a minimum.
+The first page has three tabs, all texts, religious and philosophical, with the same two graphs. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, the charts say "not looked for yet" instead of a false 0%, or show a minimum where it was added in part. That comes from `codebook/versions.yaml` and `codebook/labelled.yaml` (see `codebook/README.md`); `not_looked_for:` and `at_least:` in `config/site.yaml` are no longer read. `/wisdom/progress/tags` lists what each book still needs checking for, and the view `to_review` gives it passage by passage.
 
 Books with the same `part_of:` (such as New Testament) share one bar in the charts and one entry on the progress page, and each stays listed on its own below. `cited_as:` is the short name used in references (Matt, 1 Cor), so that a reference in a commentary opens the verse here once that book is loaded.
 

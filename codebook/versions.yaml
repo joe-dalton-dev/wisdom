@@ -1,0 +1,39 @@
+# Every version of the theme list, oldest first. The last one must be the `version` in themes.yaml.
+#   adds     new themes. A book labelled before this version was never read for them.
+#   changes  themes whose rules moved. wider: passages without the theme need another look; narrower: those that have it do.
+# pipeline/versions.py compares this with labelled.yaml and works out what each passage still needs checking for.
+versions:
+  - version: 0.1.1
+    date: 2026-11-22
+    note: "The starting list: 72 themes."
+  - version: 0.1.2
+    date: 2026-12-22
+    note: "Rule changes learned from John."
+    changes:
+      - {id: T0302, how: wider, what: "Being born of God counts."}
+      - {id: T0304, how: wider, what: "A request to the divine that runs over several verses counts on each of them."}
+      - {id: T0306, how: wider, what: "God choosing, giving or drawing people counts."}
+      - {id: T0904, how: wider, what: "A stated reason for persecution counts."}
+  - version: 0.1.3
+    date: 2026-12-22
+    note: "One theme from the reading check of John."
+    adds: [T0307]
+  - version: 0.2.0
+    date: 2026-12-22
+    note: "Three Stoic themes from the Enchiridion."
+    adds: [T0407, T0907, T1007]
+  - version: 0.3.0
+    date: 2026-12-23
+    note: "Two themes from John."
+    adds: [T0207, T0308]
+  - version: 0.4.0
+    date: 2026-12-23
+    note: "Two themes from the New Testament."
+    adds: [T0309, T0310]
+
+# Suggested, not decided. An idea leaves this list when it joins themes.yaml with a new version, or is turned down.
+ideas:
+  - {label: "Romantic love & longing", from: Tirukkural}
+  - {label: "Gratitude", from: Tirukkural}
+  - {label: "Learning", from: Tirukkural}
+  - {label: "Strategy & planning", from: Tirukkural}

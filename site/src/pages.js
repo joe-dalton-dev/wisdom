@@ -254,7 +254,7 @@ export async function passage(s, book, c, v) {
   const p = await first(s, `SELECT p.*, b.short, b.unit, b.language, b.direction, b.edition, b.missing_note FROM passages p JOIN books b ON b.id = p.book
     WHERE p.book = ? AND p.chapter = ? AND p.verse = ? AND ${visible(s)}`, book, +c, +v);
   if (!p) return null;
-  const [trs, found, near, more, map, reading, whole] = await Promise.all([
+  const [trs, found, near, more, map, reading, whole, checks] = await Promise.all([
     all(s, "SELECT t.text, t.ref, tn.note, r.* FROM translations t JOIN translators r ON r.id = t.translator LEFT JOIN translation_notes tn ON tn.passage = t.passage AND tn.translator = t.translator WHERE t.passage = ? ORDER BY r.position", p.id),
     all(s, "SELECT * FROM findings WHERE passage = ? ORDER BY in_passing, CASE kind WHEN 'theme' THEN 0 WHEN 'rule' THEN 1 WHEN 'topic' THEN 2 ELSE 3 END, weight DESC, id", p.id),
     all(s, "SELECT book, chapter, verse, ref, position FROM passages WHERE book = ? AND position IN (?, ?) ORDER BY position", book, p.position - 1, p.position + 1),
@@ -262,6 +262,7 @@ export async function passage(s, book, c, v) {
     verseMapped(s, p),
     closeReading(s, p),
     chapterText(s, book, +c),
+    all(s, "SELECT * FROM to_review WHERE passage = ? ORDER BY how = 'new' DESC, name", p.id),
   ]);
   const pick = found.find((f) => String(f.id) === s.query.get("finding")) ?? (reading ? undefined : found.find((f) => f.start != null));
   const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
@@ -274,7 +275,8 @@ ${more.jump}</div>
 <div><h2>Findings</h2>${p.text && html`<p class="src">${LABELS[p.labels]}${p.review ? ", marked for review" : ""}</p>`}${!p.text && html`<p class="src">None, because the ${p.unit} is not in this edition.</p>`}
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}
-${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
+${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}
+${checks.length > 0 && html`<h3>Needs another look for</h3><ul class="plain">${checks.map((x) => html`<li>${x.name} <span class="src">${WHY[x.how]} ${x.version}</span></li>`)}</ul><p class="src">Our <a href="/wisdom/progress/tags">list of themes has changed</a> since this ${p.unit} was labelled.</p>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
 }
 
 export async function ideas(s) {
@@ -340,13 +342,39 @@ export async function progress(s) {
   const days = [...Map.groupBy(history, (h) => `${h.day}|${named.get(h.book)}`).values()].map((hs) => ({ ...hs[0], name: hs.length > 1 ? named.get(hs[0].book) : hs[0].short, books: hs.length, ...add(hs, "labelled", "passages", "review") })).slice(0, 60);
   const most = Math.max(1, ...domains.map((d) => d.n));
   const sum = levels.reduce((a, x) => a + x.n, 0);
-  return layout(s, "Progress", "Progress", html`<div class="wrap"><h1>Progress</h1><p class="src">Updated ${meta?.value}</p>
+  return layout(s, "Progress", "Progress", html`<div class="wrap"><h1>Progress</h1><p class="src">Updated ${meta?.value}</p><p><a href="/wisdom/progress/tags">See which books need another look as our list of themes grows</a></p>
 ${groups.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">${number(b.draft + b.final)} <span>of ${number(b.n)} ${b.unit}s labelled</span></p>
 <div class="meter"><span class="final" style="width:${(100 * b.final) / b.n}%"></span><span class="draft" style="width:${(100 * b.draft) / b.n}%"></span></div>
 <p>${number(b.final)} final, ${number(b.draft)} draft, ${number(b.review)} marked for review. <a href="/wisdom/read">See the chapters</a></p>${b.books.length > 1 && html`<details><summary>${plural(b.books.length, "book")}, one by one</summary><table><thead><tr><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${b.books.map((x) => html`<tr><td>${x.short}</td><td>${number(x.labelled)} of ${number(x.n)}</td><td>${number(x.review)}</td></tr>`)}</tbody></table></details>`}</section>`)}
 <div class="two even"><section><h2>Which ideas come up</h2><p class="src">Number of theme findings</p>${domains.map((d) => html`<div class="bar long"><span>${d.name}</span><i><span style="width:${pct(d.n, most)}%"></span></i><b>${number(d.n)}</b></div>`)}</section>
 <section><h2>How sure the labels are</h2><p class="src">Themes, topics and rules together</p>${levels.map((x) => html`<div class="bar long"><span>${level(x.name) || "not compared yet"}</span><i><span style="width:${pct(x.n, sum)}%"></span></i><b>${pct(x.n, sum)}%</b></div>`)}
 ${books.some((b) => b.final) && CONFIDENCE}<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${days.map((h) => html`<tr><td>${h.day}</td><td>${h.name}${h.books > 1 && ` (${h.books} books)`}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
+}
+
+const WHY = { new: "theme added in version", wider: "rule widened in version", narrower: "rule narrowed in version" };
+
+/** The versions of the theme list, and which books have not been read for the latest changes. */
+export async function tags(s) {
+  const [books, checks, versions, changes, ideas] = await Promise.all([
+    all(s, `SELECT b.id, b.short, b.unit, v.version, v.method, SUM(p.labels IN ('draft', 'final')) labelled FROM book_versions v JOIN books b ON b.id = v.book JOIN passages p ON p.book = b.id
+      WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`),
+    all(s, `SELECT r.book, r.label, r.name, r.how, r.version, r.partly, COUNT(*) n FROM to_review r JOIN books b ON b.id = r.book WHERE ${visible(s)} GROUP BY r.book, r.version, r.label ORDER BY r.how = 'new' DESC, r.name`),
+    all(s, "SELECT * FROM tag_versions ORDER BY position DESC"),
+    all(s, "SELECT * FROM tag_changes ORDER BY how = 'new' DESC, name"),
+    s.open ? [] : all(s, "SELECT * FROM tag_ideas ORDER BY position"),
+  ]);
+  const now = versions[0]?.version;
+  const todo = Map.groupBy(checks, (c) => c.book);
+  const old = books.filter((b) => todo.has(b.id));
+  const name = (c) => html`${c.name}${c.how !== "new" ? " (rule changed)" : c.partly ? " (partly done)" : ""}`;
+  return layout(s, "Theme list", "Progress", html`<div class="wrap"><p><a href="/wisdom/progress">Progress</a></p><h1>Which books need another look</h1>
+<p class="lead">Our list of themes grows as we read. A book labelled with an older list was never read for the newer themes, so it is marked here until it is.</p>
+<p class="big">${number(old.length)} <span>of ${plural(books.length, "labelled book")} need another look. The list is at version ${now}.</span></p>
+<table class="each behind"><thead><tr><th>Book, and the list it was labelled with</th><th>Still to check for</th></tr></thead><tbody>${books.map((b) => html`<tr><td><a href="/wisdom/${b.id}/1">${b.short}</a><br><span class="src">version ${b.version}</span></td><td>${todo.has(b.id) ? html`${list(todo.get(b.id).map(name))} <span class="src">in up to ${number(Math.max(...todo.get(b.id).map((c) => c.n)))} of ${plural(b.labelled, b.unit)}</span>` : "Up to date"}</td></tr>`)}</tbody></table>
+<p class="src">“Partly done” means the theme was added where the AI readers had suggested it themselves, but nobody looked for it in the rest of the book. “Rule changed” means a theme now covers more or less than it did.</p>
+${ideas.length > 0 && html`<h2>Themes waiting for a decision</h2><ul class="plain">${ideas.map((x) => html`<li>${x.name} <span class="src">from the ${x.found_in}</span></li>`)}</ul>`}
+<h2>Versions of the list</h2>${versions.map((v) => html`<section><h3>Version ${v.version}</h3><p class="src">${v.day}. ${v.note}</p>${changes.some((c) => c.version === v.version) && html`<ul class="plain">${changes.filter((c) => c.version === v.version).map((c) => html`<li>${c.how === "new" ? `New: ${c.name}` : `Changed: ${c.name}. ${c.what}`}</li>`)}</ul>`}</section>`)}
+<h2>What labelled them</h2><ul class="plain">${[...Map.groupBy(books, (b) => b.method)].map(([m, bs]) => html`<li>${m} <span class="src">${bs.length > 3 ? plural(bs.length, "book") : bs.map((b) => b.short).join(", ")}</span></li>`)}</ul></div>`);
 }
 
 const KINDS = { commentary: "Commentary", textual: "Footnotes on the Greek", crossrefs: "Linked passages", index: "Topic indexes" };

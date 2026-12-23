@@ -11,10 +11,8 @@ books:
     short: John
     shelf: religious                  # its tab on the first page: religious or philosophical
     results: ./data/john/results.sqlite
-    not_looked_for: [T0407, T0907, T1007]  # themes added after this book was labelled: the site says so instead of showing 0%
     part_of: New Testament            # books of one collection share a bar in the charts; leave out for a book on its own
     cited_as: John                    # its short name in references, so that they open here
-    # at_least: [T0310]               # themes the readers were not asked about but sometimes named: shown as a minimum
     language: grc                     # HTML language code: grc, he, ar, la
     direction: ltr                    # rtl for Hebrew and Arabic
     edition: SBL Greek New Testament

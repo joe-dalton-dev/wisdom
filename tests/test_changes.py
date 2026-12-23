@@ -37,9 +37,10 @@ class TestChanges(unittest.TestCase):
 
     def test_new_and_dropped_tables(self):
         live = self.make("live", "INSERT INTO books VALUES ('a','A');", SCHEMA + "CREATE TABLE gone (id TEXT PRIMARY KEY);INSERT INTO gone VALUES ('x');")
-        new = self.make("new", "INSERT INTO books VALUES ('a','A');INSERT INTO more VALUES ('y',2);", SCHEMA + "CREATE TABLE more (id TEXT PRIMARY KEY, n INTEGER NOT NULL);CREATE INDEX ix_more ON more(n) WHERE n > 0;")
+        new = self.make("new", "INSERT INTO books VALUES ('a','A');INSERT INTO more VALUES ('y',2);", SCHEMA + "CREATE TABLE more (id TEXT PRIMARY KEY, n INTEGER NOT NULL);CREATE INDEX ix_more ON more(n) WHERE n > 0;CREATE VIEW both AS SELECT * FROM more JOIN books;")
         sql, summary = changes.changes(live, new)
         self.assertEqual(summary["more"]["added"], 1)
+        self.assertIn("CREATE VIEW", sql)
         self.assertNotIn("books", summary)
         self.assertEqual(changes.changes(changes.same(live, sql, new), new)[0], "")
 

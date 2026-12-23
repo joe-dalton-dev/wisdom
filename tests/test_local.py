@@ -359,6 +359,10 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(path.with_name("decided.jsonl").read_bytes(), before)
         self.assertIn("Kept the second.", text)
         self.assertIn("claude-fable-5-2", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
+        # John was labelled before Joy joined the theme list, and the note and the dashboard say so.
+        self.assertIn("needs_recheck: true", text)
+        self.assertIn("- [[Themes/Joy|Joy]]: theme added in version 0.3.0", text)
+        self.assertIn("## Which books need another look", (self.tmp / "vault/Dashboard.md").read_text(encoding="utf-8"))
 
     def test_a_verse_that_a_reply_keeps_skipping_is_asked_alone(self):
         self.cli("split")

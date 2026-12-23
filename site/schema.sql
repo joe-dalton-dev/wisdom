@@ -1,5 +1,11 @@
 -- The graph behind the website. Built by `python -m pipeline.site`; the master copy stays in results.sqlite on the PC.
 -- Findings point at words in the original text, never at a translation.
+DROP VIEW IF EXISTS to_review;
+DROP TABLE IF EXISTS book_checks;
+DROP TABLE IF EXISTS book_versions;
+DROP TABLE IF EXISTS tag_ideas;
+DROP TABLE IF EXISTS tag_changes;
+DROP TABLE IF EXISTS tag_versions;
 DROP TABLE IF EXISTS featured;
 DROP TABLE IF EXISTS reading_notes;
 DROP TABLE IF EXISTS reading_words;
@@ -137,3 +143,22 @@ CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Versions of the theme list, and what each book was labelled with (pipeline/versions.py).
+CREATE TABLE tag_versions (version TEXT PRIMARY KEY, position INTEGER NOT NULL, day TEXT NOT NULL, note TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE tag_changes (
+  version TEXT NOT NULL REFERENCES tag_versions(version), label TEXT NOT NULL, name TEXT NOT NULL,
+  how TEXT NOT NULL CHECK (how IN ('new', 'wider', 'narrower')),
+  what TEXT NOT NULL, PRIMARY KEY (version, label)
+) WITHOUT ROWID;
+CREATE TABLE tag_ideas (position INTEGER PRIMARY KEY, name TEXT NOT NULL, found_in TEXT NOT NULL);  -- suggested, not decided
+CREATE TABLE book_versions (book TEXT PRIMARY KEY REFERENCES books(id), version TEXT NOT NULL REFERENCES tag_versions(version), method TEXT NOT NULL, day TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE book_checks (                      -- changes to the list that the book has not been read again for
+  book TEXT NOT NULL REFERENCES books(id), label TEXT NOT NULL, version TEXT NOT NULL,
+  partly INTEGER NOT NULL,                      -- 1 = already added where the first readers had suggested it
+  PRIMARY KEY (book, label, version), FOREIGN KEY (version, label) REFERENCES tag_changes(version, label)
+) WITHOUT ROWID;
+-- Every labelled passage with every theme it still needs checking for. Worked out, not stored, so a new theme costs a few rows and not one per passage.
+CREATE VIEW to_review AS
+SELECT p.id AS passage, p.book AS book, c.label AS label, t.name AS name, t.how AS how, t.what AS what, c.version AS version, c.partly AS partly
+FROM passages p JOIN book_checks c ON c.book = p.book JOIN tag_changes t ON t.version = c.version AND t.label = c.label
+WHERE p.labels IN ('draft', 'final') AND (t.how = 'narrower') = EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = c.label);

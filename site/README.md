@@ -62,6 +62,8 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 `config/commentary-enchiridion.yaml` does the same for Epictetus' Handbook, with Simplicius in Stanhope's English of 1694. Its chapters are numbered differently, so the file ties each comment to the modern passages by hand. Another book needs its own file and a line under `commentary:` in `config/site.yaml`.
 
+`/wisdom/credits` lists who made every text on the site and its licence, from each book's `credits:` and `translations:` and from the commentary files. Name the author, editor or translator there. One used for several books is listed once.
+
 The first page has three tabs, all texts, religious and philosophical, with the same two graphs. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, list it under the book's `not_looked_for:`, or the charts would show a false 0%.
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.

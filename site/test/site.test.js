@@ -201,6 +201,16 @@ test("a theme added after a book was labelled is not shown as 0%", async () => {
   await DB.prepare("DELETE FROM meta WHERE key LIKE 'not_looked_for:%'").run();
 });
 
+test("the credits page names who made each text, once, and every page links to it", async () => {
+  const t = await page("/credits");
+  assert.match(t, /<h3>Hebrew<\/h3><p><a href="https:\/\/example\.com">Edition<\/a>.*Used for Gen\.</s);
+  assert.match(t, /Higginson.*Used for Ench\.</s);
+  assert.match(t, /Origen, Homilies/);
+  assert.equal(t.match(/<h3>Common /g).length, 1);
+  assert.doesNotMatch(t, /HIDDEN/);
+  assert.match(await page("/gen/1"), /href="\/wisdom\/credits"/);
+});
+
 test("text is escaped", async () => {
   for (const p of ["/gen/1", "/gen/1/1", "/ideas/T0301"]) {
     const t = await page(p);

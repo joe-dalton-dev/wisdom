@@ -22,7 +22,7 @@ books:
       web: {name: World English Bible, licence: public domain, status: published}
       ours: {name: Our translation, licence: our own work, status: ai, file: ./data/readings/john1.json}  # made from the original, with notes; see pipeline/readings.py
     credits:
-      - {about: Greek text, text: "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: Greek text, text: "SBL Greek New Testament, edited by Michael W. Holmes, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: Speakers, text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, available at https://github.com/Clear-Bible/speaker-quotations/", url: "https://github.com/Clear-Bible/speaker-quotations/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: People and groups, text: "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/", url: "https://github.com/Clear-Bible/macula-greek/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: English, text: "World English Bible", url: "https://worldenglish.bible/", licence: public domain, licence_url: ""}
@@ -42,7 +42,7 @@ books:
       higginson: {name: "T. W. Higginson, 1890", licence: CC BY-SA 4.0, status: published, chapters: ./data/stoics/sentences.jsonl, passages: ./data/stoics/higginson.json}
       ours: {name: Our translation, licence: "our own work, made from a CC BY-SA 4.0 Greek text", status: ai, file: ./data/readings/enchiridion.json}
     credits:
-      - {about: Greek and English of the Enchiridion, text: "Perseus Digital Library", url: "https://github.com/PerseusDL/canonical-greekLit", licence: CC BY-SA 4.0, licence_url: "https://creativecommons.org/licenses/by-sa/4.0/"}
+      - {about: Greek and English of the Enchiridion, text: "Epictetus, written down by Arrian. Greek edited by Heinrich Schenkl, 1916. English by T. W. Higginson, 1890. Digital text by the Perseus Digital Library", url: "https://github.com/PerseusDL/canonical-greekLit", licence: CC BY-SA 4.0, licence_url: "https://creativecommons.org/licenses/by-sa/4.0/"}
 
 commentary:                           # older commentary beside a book; leave out if you have none
   - {config: ./config/commentary.yaml, folder: ./data/commentary}

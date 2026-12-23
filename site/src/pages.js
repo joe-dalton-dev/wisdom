@@ -29,7 +29,6 @@ const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
 async function layout(s, title, here, body) {
-  const credits = await all(s, `SELECT c.* FROM credits c JOIN books b ON b.id = c.book WHERE ${visible(s)} ORDER BY c.position`);
   const nav = [["/wisdom", "Wisdom"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"]];
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css(style)}</style></head><body>
@@ -38,8 +37,7 @@ ${!s.open && html`<p class="private">Private preview. Only people you let sign i
 <header class="top"><a class="brand" href="/">Joe Dalton</a><nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}</nav></header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
-${credits.map((c) => html`<p>${c.about}: <a href="${c.url}">${c.text}</a>, ${c.licence_url ? html`<a href="${c.licence_url}">${c.licence}</a>` : c.licence}.</p>`)}
-<p>The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>
+<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>
 <p><a href="/impressum">Impressum</a> <a href="/privacy">Privacy</a></p></div></footer></body></html>`;
 }
 
@@ -329,13 +327,39 @@ export async function sources(s) {
       WHERE ${visible(s)} AND ${visibleSource(s)} GROUP BY b.id ORDER BY b.position`),
   ]);
   const most = Math.max(1, ...cites.map((c) => c.n));
-  return layout(s, "Sources", "Sources", html`<div class="wrap"><h1>Sources</h1><p class="lead">Older writers and reference works, tied to the passages they discuss. ${covered.length > 0 && `So far there is commentary on ${covered.map((c) => `${c.short} ${c.a}${c.z > c.a ? `–${c.z}` : ""}`).join(" and ")}.`}</p>
+  return layout(s, "Sources", "Sources", html`<div class="wrap"><h1>Sources</h1><p><a href="/wisdom/credits">Credits and licences for everything on this site</a></p><p class="lead">Older writers and reference works, tied to the passages they discuss. ${covered.length > 0 && `So far there is commentary on ${covered.map((c) => `${c.short} ${c.a}${c.z > c.a ? `–${c.z}` : ""}`).join(" and ")}.`}</p>
 ${rows.length === 0 && html`<p>No source is open to read yet.</p>`}
 ${[...Map.groupBy(rows, (r) => r.kind)].map(([kind, rs]) => html`<h2>${KINDS[kind]}</h2>${rs.map((r) => html`<article class="quote"><h3><a href="/wisdom/sources/${r.id}">${r.author}, ${r.work}</a></h3><p class="src">${[`On ${r.short}`, r.lived, plural(r.n, "entry", "entries")].filter(Boolean).join(". ")}</p><p>${r.about}</p></article>`)}`)}
 ${rows.length > 0 && html`<div class="two even"><section><h2>What could be linked next</h2><p>These writers appear only as short quotations in Aquinas’s collection. Their own works are not linked here yet.</p><ul class="plain">${voices.map((v) => html`<li>${v.voice} <span class="src">${v.voice_lived}, quoted ${v.n === 1 ? "once" : `${v.n} times`}</span></li>`)}</ul></section>
 <section><h2>Books these writers point to</h2><p>Bible references that the commentators’ English texts give by chapter and verse, not counting John.</p>${cites.map((c) => html`<div class="bar"><span>${c.bible_book}</span><i><span style="width:${pct(c.n, most)}%"></span></i><b>${c.n}</b></div>`)}</section></div>
 ${heracleon.length > 0 && html`<h2>The lost book of Heracleon</h2><p>Heracleon wrote on John in the second century, before Origen. His book is lost, but Origen answers him in ${plural(heracleon.length, "chapter")} here.</p><ul class="plain">${heracleon.map((h) => html`<li><a href="/wisdom/notes/${h.id}">${h.title}</a></li>`)}</ul>`}
 <p class="src">These writers speak for themselves and their own time. Some attack Jews, or Christians they disagreed with. We show their words unchanged.</p>`}</div>`);
+}
+
+/** Names of licences become links to their terms. The rest of the wording stays as it is. */
+function licence(words) {
+  return words.split(/(CC BY(?:-NC)?(?:-SA|-ND)? \d\.\d|CC0 1\.0)/).map((x) => {
+    const [, kind, version] = x.match(/^CC (BY[A-Z-]*) (\d\.\d)$/) ?? [];
+    const to = kind ? `licenses/${kind.toLowerCase()}/${version}` : x === "CC0 1.0" && "publicdomain/zero/1.0";
+    return to ? html`<a href="https://creativecommons.org/${to}/">${x}</a>` : x;
+  });
+}
+
+/** Who made every text and data set on the site. One used for several books is listed once. */
+export async function credits(s) {
+  const [texts, versions, works] = await Promise.all([
+    all(s, `SELECT c.*, b.short FROM credits c JOIN books b ON b.id = c.book WHERE ${visible(s)} ORDER BY c.position`),
+    all(s, `SELECT r.*, b.short FROM (SELECT t.translator, p.book FROM translations t JOIN passages p ON p.id = t.passage UNION SELECT translator, book FROM chapter_texts) u
+      JOIN translators r ON r.id = u.translator JOIN books b ON b.id = u.book WHERE ${visible(s)} ORDER BY b.position, r.position`),
+    all(s, `SELECT x.* FROM (SELECT s.*, b.short, b.position shelf_position FROM sources s JOIN books b ON b.id = s.book WHERE ${visible(s)} AND ${visibleSource(s)}) x ORDER BY x.shelf_position, x.position`),
+  ]);
+  const terms = (x) => (x.licence_url ? html`<a href="${x.licence_url}">${x.licence}</a>` : licence(x.licence));
+  const once = (rows, key, body) => [...Map.groupBy(rows, key).values()].map((of) => html`<article class="quote">${body(of[0])}<p class="src">Licence: ${terms(of[0])}. Used for ${[...new Set(of.map((x) => x.short))].join(", ")}.</p></article>`);
+  return layout(s, "Credits", "Sources", html`<div class="wrap"><h1>Credits</h1><p class="lead">Who made the texts and data on this site, where we got them, and the terms they come with.</p>
+${texts.length > 0 && html`<h2>Texts and data</h2>${once(texts, (c) => `${c.about}|${c.text}|${c.licence}`, (c) => html`<h3>${c.about}</h3><p><a href="${c.url}">${c.text}</a></p>`)}`}
+${versions.length > 0 && html`<h2>English translations</h2>${once(versions, (r) => `${r.name}|${r.licence}`, (r) => html`<h3>${r.name} ${badge(r)}</h3>`)}`}
+${works.length > 0 && html`<h2>Older writers and reference works</h2>${once(works, (x) => x.id, (x) => html`<h3><a href="/wisdom/sources/${x.id}">${x.author}, ${x.work}</a></h3><p>${x.edition}</p>${x.credit && html`<p>Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}</p>`}`)}`}
+<h2>What we changed and added</h2><p class="read">We cut the texts into verses or passages and left the words of the originals as they are. The themes and other findings are ours, made with AI, and so are the translations marked as ours. None of the people or publishers named here endorses this site.</p></div>`);
 }
 
 export async function source(s, id) {

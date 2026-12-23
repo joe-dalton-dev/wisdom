@@ -19,8 +19,8 @@ const ROUTES = [
   [/^\/credits$/, credits],
   [/^\/funding$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
-  [/^\/([a-z][a-z0-9_]*)\/(\d{1,3})$/, chapter],
-  [/^\/([a-z][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
+  [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})$/, chapter],
+  [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
 export default {

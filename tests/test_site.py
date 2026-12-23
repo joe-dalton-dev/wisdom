@@ -69,6 +69,13 @@ class BuildTest(unittest.TestCase):
         sql = (self.tmp / "site/graph.sql").read_text(encoding="utf-8")
         self.assertNotIn("SECRET", sql)
 
+    def test_references_open_in_other_books(self):
+        tables = {"passages": [("rom.001.002", "rom", 0, 1, 2)], "crossrefs": [("t", "john.001.001", 0, "word", r, None) for r in ("Rom 1:2-5", "Rom 9:9", "Gen 1:2")],
+                  "note_refs": [("n", 0, "Rom 1:2", "Rom", None)]}
+        site.open_here(tables, [{"id": "rom", "cited_as": "Rom"}, {"id": "john"}])
+        self.assertEqual([r[-1] for r in tables["crossrefs"]], ["rom.001.002", None, None])
+        self.assertEqual(tables["note_refs"][0][-1], "rom.001.002")
+
     def test_english_by_chapter(self):
         f = self.tmp / "sentences.jsonl"
         f.write_text("".join(json.dumps({"book": b, "chapter": 1, "chapter_english": e}) + "\n" for b, e in (("john", "Whole"), ("john", "Whole"), ("x", "Other"))), encoding="utf-8")

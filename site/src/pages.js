@@ -10,7 +10,8 @@ const SHELVES = {
   religious: { name: "Religious texts", title: "What do the sacred books really share?" },
   philosophical: { name: "Philosophical texts", title: "What do the philosophers really share?" },
 };
-const BUTTONS = 4; // books with a button of their own on the first page
+const BUTTONS = 4; // up to this many books each have a button on the first page; after that only the ones worked through there
+const MANY = 6; // more books than this fold away behind the sum of their collection
 const COMPARED = 16; // themes in the comparison between books
 const STRONGEST = 8; // and on the first page
 const CUT = 280; // letters of a note shown there
@@ -141,13 +142,15 @@ export async function home(s) {
   const themes = await strongest(s, STRONGEST, on);
   const labelled = await all(s, `SELECT b.id, b.short, b.shelf, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
   const books = labelled.filter((b) => !shelf || b.shelf === shelf);
+  const shown = new Set((await all(s, "SELECT p.book FROM featured x JOIN passages p ON p.id = x.passage")).map((x) => x.book));
+  const lead = books.length > BUTTONS && books.some((b) => shown.has(b.id)) ? books.filter((b) => shown.has(b.id)) : books.slice(0, BUTTONS);
   return layout(s, title, "Wisdom", html`
 <nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav><div class="hero"><svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>
 <div class="wrap two"><div><h1>${title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
-<p>${books.slice(0, BUTTONS).map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > BUTTONS && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
+<p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
-<section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each book" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
+<section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="white" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${(await goals(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
@@ -156,33 +159,55 @@ ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Sup
 <div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
 }
 
-/** "book|theme" for themes that joined the list after a book was labelled: its readers never looked for them, so 0% would be wrong. */
-async function notLookedFor(s) {
-  const rows = await all(s, "SELECT key, value FROM meta WHERE key LIKE 'not_looked_for:%'");
-  return new Set(rows.flatMap((m) => m.value.split(",").map((l) => `${m.key.split(":")[1]}|${l}`)));
+/** What `meta` says about the books: the collection each belongs to, and as "book|theme" the themes its readers never looked for
+    (0% would be wrong) and those they were not asked about but sometimes named (the share is a minimum). */
+async function aboutBooks(s) {
+  const rows = (await all(s, "SELECT key, value FROM meta WHERE key LIKE 'not_looked_for:%' OR key LIKE 'at_least:%' OR key LIKE 'part_of:%'")).map((m) => [...m.key.split(":"), m.value]);
+  const pairs = (key) => new Set(rows.filter(([k]) => k === key).flatMap(([, id, v]) => v.split(",").map((l) => `${id}|${l}`)));
+  return { unread: pairs("not_looked_for"), atLeast: pairs("at_least"), partOf: new Map(rows.filter(([k]) => k === "part_of").map(([, id, v]) => [id, v])) };
 }
 
-/** Bars for the themes that fill the largest share of a book, one bar for each book. `on` narrows the books. */
+/** Collections of books, each a bar in the charts. A book in no collection, or alone in it, stands under its own name. */
+const collected = (books, partOf) => [...Map.groupBy(books, (b) => partOf.get(b.id) ?? b.id)].map(([name, of]) => ({ name: of.length > 1 ? name : of[0].short, books: of }));
+
+/** How much of some books carries a theme, counting only the books whose readers looked for it. `n` maps book id to passages. */
+function share(books, label, n, about) {
+  const read = books.filter((b) => !about.unread.has(`${b.id}|${label}`));
+  const labelled = read.reduce((sum, b) => sum + b.labelled, 0);
+  return labelled ? { of: read.reduce((sum, b) => sum + (n.get(b.id) ?? 0), 0) / labelled, atLeast: read.some((b) => about.atLeast.has(`${b.id}|${label}`)) } : null;
+}
+const percent = (x) => `${x.of > 0 && x.of < 0.005 ? "<1" : pct(x.of, 1)}%${x.atLeast ? "+" : ""}`;
+const PLUS = "A plus sign marks an idea that joined our list late. Some books were not searched for it again, so the true share may be higher.";
+
+/** The themes that fill the largest share of the books: a chart with a bar for each collection, and a table of single books when there are many. */
 async function strongest(s, limit, on = "1") {
-  const shares = await all(s, `SELECT b.id, b.short, b.unit, b.position, l.id label, l.name, 1.0 * COUNT(DISTINCT p.id) / (SELECT COUNT(*) FROM passages x WHERE x.book = b.id AND x.labels IN ('draft', 'final')) share
-    FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
-    WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${on} AND ${visible(s)} GROUP BY b.id, l.id ORDER BY b.position`);
-  if (!shares.length) return null;
-  const books = [...new Map(shares.map((x) => [x.id, x])).values()];
-  const unread = await notLookedFor(s);
-  for (const xs of Map.groupBy(shares, (x) => x.id).values()) xs.sort((a, b) => b.share - a.share).forEach((x, i) => (x.rank = i));
-  // Every book's strongest theme first, then every book's second, so that one book cannot fill the chart.
-  const top = [...Map.groupBy(shares, (x) => x.label).values()].map((xs) => ({ ...xs[0], by: new Map(xs.map((x) => [x.id, x.share])), rank: Math.min(...xs.map((x) => x.rank)), most: Math.max(...xs.map((x) => x.share)) }))
-    .sort((a, b) => a.rank - b.rank || b.most - a.most).slice(0, limit);
-  const widest = Math.max(...top.map((t) => t.most));
-  const bar = (b, t) => {
-    if (unread.has(`${b.id}|${t.label}`)) return html`<li><span>${b.short}</span><em>not looked for yet</em></li>`;
-    const share = t.by.get(b.id) ?? 0;
-    return html`<li><span>${b.short}</span><i><span class="b${b.position % 2}" style="width:${pct(share, widest)}%"></span></i><b>${share > 0 && share < 0.005 ? "<1" : pct(share, 1)}%</b></li>`;
+  const [found, books, about] = await Promise.all([
+    all(s, `SELECT p.book, f.label, l.name, COUNT(DISTINCT p.id) n FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
+      WHERE f.in_passing = 0 AND p.labels IN ('draft', 'final') AND ${on} AND ${visible(s)} GROUP BY p.book, f.label`),
+    all(s, `SELECT b.id, b.short, b.unit, COUNT(*) labelled FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${on} AND ${visible(s)} GROUP BY b.id ORDER BY b.position`),
+    aboutBooks(s),
+  ]);
+  if (!found.length) return null;
+  const groups = collected(books, about.partOf);
+  const themes = [...Map.groupBy(found, (x) => x.label)].map(([label, xs]) => {
+    const n = new Map(xs.map((x) => [x.book, x.n]));
+    return { label, name: xs[0].name, n, by: groups.map((g) => share(g.books, label, n, about)), rank: Infinity };
+  });
+  // Every collection's strongest theme first, then every collection's second, so that one cannot fill the chart.
+  groups.forEach((g, i) => themes.filter((t) => t.by[i]?.of).sort((a, b) => b.by[i].of - a.by[i].of).forEach((t, rank) => (t.rank = Math.min(t.rank, rank))));
+  const most = (t) => Math.max(...t.by.map((x) => x?.of ?? 0));
+  const top = themes.sort((a, b) => a.rank - b.rank || most(b) - most(a)).slice(0, limit);
+  const widest = Math.max(...top.map(most));
+  const bar = (g, x, i) => (x ? html`<li><span>${g.name}</span><i><span class="b${i % 2}" style="width:${pct(x.of, widest)}%"></span></i><b>${percent(x)}</b></li>` : html`<li><span>${g.name}</span><em>not looked for yet</em></li>`);
+  const many = groups.length > 1;
+  const unit = books[0].unit;
+  const each = books.length > groups.length && books.map((b) => ({ ...b, top: themes.map((t) => ({ ...t, x: share([b], t.label, t.n, about) })).filter((t) => t.x?.of).sort((p, q) => q.x.of - p.x.of).slice(0, 3) }));
+  return {
+    books: groups.length,
+    chart: html`<p class="src">${many ? "The strongest themes of each in turn" : `The ${top.length} strongest themes`}, as a share of ${many ? "the labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences." : `the labelled ${unit}s of ${groups[0].name}.`}${top.some((t) => t.by.some((x) => x?.atLeast)) && ` ${PLUS}`}</p>
+<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${groups.map((g, i) => bar(g, t.by[i], i))}</ul></div>`)}</div>`,
+    each: each && html`<table class="each"><thead><tr><th>Book</th><th>Its three strongest ideas</th></tr></thead><tbody>${each.map((b) => html`<tr><td><a href="/wisdom/${b.id}/1">${b.short}</a></td><td>${list(b.top.map((t) => html`<a href="/wisdom/ideas/${t.label}?book=${b.id}">${t.name}</a> <span class="src">${percent(t.x)}</span>`))}</td></tr>`)}</tbody></table>`,
   };
-  const many = books.length > 1;
-  return { books: books.length, chart: html`<p class="src">${many ? "The strongest themes of each book in turn" : `The ${top.length} strongest themes`}, as a share of ${many ? "the book’s labelled verses or passages. These differ in length from book to book, so look at which ideas lead, not at small differences." : `the labelled ${books[0].unit}s of ${books[0].short}.`}</p>
-<div class="compare">${top.map((t) => html`<div><a href="/wisdom/ideas/${t.label}">${t.name}</a><ul>${books.map((b) => bar(b, t))}</ul></div>`)}</div>` };
 }
 
 export async function read(s) {
@@ -190,8 +215,8 @@ export async function read(s) {
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
   return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${books.size === 0 && html`<p>No book is open to read yet.</p>`}
-${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`<h3>${cs[0].title}</h3><p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
-<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>`)}</section>`)}</div>`);
+${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
+<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div>`);
 }
 
 export async function chapter(s, book, n) {
@@ -256,7 +281,7 @@ export async function ideas(s) {
   const rows = await all(s, `SELECT l.id, l.kind, l.name, l.grouping, COUNT(DISTINCT f.passage) n FROM labels l JOIN findings f ON f.label = l.id AND f.in_passing = 0
     JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} GROUP BY l.id ORDER BY l.kind DESC, l.grouping, n DESC, l.name`);
   const themes = await strongest(s, COMPARED);
-  const compare = themes?.books > 1 && html`<h2>How the books compare</h2>${themes.chart}`;
+  const compare = html`${themes?.books > 1 && html`<h2>How the books compare</h2>${themes.chart}`}${themes?.each && html`<h2>What leads in each book</h2>${themes.each}`}`;
   const block = (kind) => [...Map.groupBy(rows.filter((r) => r.kind === kind), (r) => r.grouping)].map(([g, ls]) => html`<div><h3>${g}</h3><ul class="plain">${ls.map((l) => html`<li><a href="/wisdom/ideas/${l.id}">${l.name}</a> <span class="src">${number(l.n)}</span></li>`)}</ul></div>`);
   return layout(s, "Follow an idea", "Ideas", html`<div class="wrap"><h1>Follow an idea</h1><p class="lead">Pick one to see every passage that carries it. The number is how many passages do.</p>
 ${rows.length === 0 && html`<p>No labels to show yet.</p>`}${compare}<h2>Themes</h2><div class="three">${block("theme")}</div><h2>Topics</h2><div class="three">${block("topic")}</div></div>`);
@@ -264,12 +289,18 @@ ${rows.length === 0 && html`<p>No labels to show yet.</p>`}${compare}<h2>Themes<
 
 export async function idea(s, id) {
   const l = await first(s, "SELECT * FROM labels WHERE id = ?", id);
-  const books = l ? await all(s, `SELECT b.id, b.title, b.short, SUM(p.labels IN ('draft', 'final')) labelled,
-      SUM(EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ? AND f.in_passing = 0)) n
-    FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`, id) : [];
+  const books = l ? await all(s, `SELECT b.id, b.title, b.short, SUM(p.labels IN ('draft', 'final')) labelled, COALESCE(x.n, 0) n FROM books b JOIN passages p ON p.book = b.id
+    LEFT JOIN (SELECT p.book, COUNT(DISTINCT p.id) n FROM findings f JOIN passages p ON p.id = f.passage WHERE f.label = ? AND f.in_passing = 0 GROUP BY p.book) x ON x.book = b.id
+    WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`, id) : [];
   const shown = books.filter((b) => b.n);
   if (!shown.length) return null;
-  const unread = await notLookedFor(s);
+  const about = await aboutBooks(s);
+  const counted = new Map(books.map((b) => [b.id, b.n]));
+  const bars = collected(books.filter((b) => b.labelled), about.partOf).map((g) => ({ ...g, x: share(g.books, id, counted, about) }));
+  const bar = (of, name, to) => {
+    const x = share(of, id, counted, about);
+    return x ? html`<div class="bar"><span>${to ? html`<a href="?book=${to}">${name}</a>` : name}</span><i><span style="width:${pct(x.of, 1)}%"></span></i><b>${percent(x)}</b></div>` : html`<p class="src">${name}: not looked for yet</p>`;
+  };
   const book = shown.find((b) => b.id === s.query.get("book")) ?? null;
   const total = book ? book.n : shown.reduce((a, b) => a + b.n, 0);
   const pages = Math.ceil(total / PER_PAGE);
@@ -284,32 +315,38 @@ export async function idea(s, id) {
   const link = (n) => `?${book ? `book=${book.id}&` : ""}page=${n}`;
   return layout(s, l.name, "Ideas", html`<div class="wrap"><p><a href="/wisdom/ideas">All ideas</a></p><h1>${l.name}</h1><p class="lead">${l.definition}</p>
 <div class="two narrow"><div><h2>How often it appears</h2><p class="src">Share of each book’s labelled verses or passages</p>
-${books.filter((b) => b.labelled).map((b) => unread.has(`${b.id}|${id}`) ? html`<p class="src">${b.short}: not looked for yet</p>` : html`<div class="bar"><a href="?book=${b.id}">${b.short}</a><i><span style="width:${pct(b.n, b.labelled)}%"></span></i><b>${pct(b.n, b.labelled)}%</b></div>`)}
+${bars.map((g) => html`${bar(g.books, g.name, g.books.length === 1 && g.books[0].id)}${g.books.length > 1 && html`<details${(g.books.length <= MANY || (book && g.books.includes(book))) && css(" open")}><summary>Book by book</summary>${g.books.map((b) => bar([b], b.short, b.id))}</details>`}`)}
+${bars.some((g) => g.x?.atLeast) && html`<p class="src">${PLUS}</p>`}
 ${book && shown.length > 1 && html`<p><a href="/wisdom/ideas/${id}">Show every book</a></p>`}</div>
 <div><h2>${book ? `What ${book.short} says` : "What each book says"}</h2>${rows.map((r) => html`<article class="quote">${original(r, r, "or small")}${r.tr && html`<p class="tr">${r.tr}</p>`}${r.tr_note && html`<p class="src">${r.tr_note}</p>`}<p class="src"><a href="${at(r)}?finding=${r.finding}">${r.short} ${r.ref}</a>${!r.tr && html`, <a href="/wisdom/${r.book}/${r.chapter}">chapter ${r.chapter} in English</a>`}${level(r.confidence) && `, ${level(r.confidence)}`}${r.labels === "draft" && ", draft label"}</p></article>`)}
 ${pages > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${link(page - 1)}">Previous</a>`}<span>Page ${page} of ${pages}</span>${page < pages && html`<a class="btn" href="${link(page + 1)}">Next</a>`}</nav>`}</div></div></div>`);
 }
 
 export async function progress(s) {
-  const [books, domains, levels, history, meta] = await Promise.all([
-    all(s, `SELECT b.id, b.title, b.short, b.unit, SUM(p.text <> '') n, SUM(p.labels = 'draft') draft, SUM(p.labels = 'final') final, SUM(p.review) review
+  const [books, domains, levels, history, meta, about] = await Promise.all([
+    all(s, `SELECT b.id, b.title, b.short, b.unit, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) labelled, SUM(p.labels = 'draft') draft, SUM(p.labels = 'final') final, SUM(p.review) review
       FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id ORDER BY b.position`),
     all(s, `SELECT l.grouping name, COUNT(*) n FROM findings f JOIN labels l ON l.id = f.label AND l.kind = 'theme' JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
       WHERE f.in_passing = 0 AND ${visible(s)} GROUP BY l.grouping ORDER BY n DESC`),
     all(s, `SELECT f.confidence name, COUNT(*) n FROM findings f JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book
       WHERE f.kind IN ('theme', 'topic', 'rule') AND f.in_passing = 0 AND ${visible(s)} GROUP BY f.confidence ORDER BY CASE f.confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 WHEN 'low' THEN 2 ELSE 3 END`),
-    all(s, `SELECT h.*, b.short FROM history h JOIN books b ON b.id = h.book WHERE ${visible(s)} ORDER BY h.day DESC, b.position LIMIT 60`),
+    all(s, `SELECT h.*, b.short FROM history h JOIN books b ON b.id = h.book WHERE ${visible(s)} ORDER BY h.day DESC, b.position`),
     first(s, "SELECT value FROM meta WHERE key = 'updated'"),
+    aboutBooks(s),
   ]);
+  const add = (rows, ...keys) => Object.fromEntries(keys.map((k) => [k, rows.reduce((sum, r) => sum + r[k], 0)]));
+  const groups = collected(books, about.partOf).map((g) => ({ ...g.books[0], title: g.books.length > 1 ? g.name : g.books[0].title, books: g.books, ...add(g.books, "n", "draft", "final", "review") }));
+  const named = new Map(groups.flatMap((g) => g.books.map((b) => [b.id, g.books.length > 1 ? g.title : b.short])));
+  const days = [...Map.groupBy(history, (h) => `${h.day}|${named.get(h.book)}`).values()].map((hs) => ({ ...hs[0], name: hs.length > 1 ? named.get(hs[0].book) : hs[0].short, books: hs.length, ...add(hs, "labelled", "passages", "review") })).slice(0, 60);
   const most = Math.max(1, ...domains.map((d) => d.n));
   const sum = levels.reduce((a, x) => a + x.n, 0);
   return layout(s, "Progress", "Progress", html`<div class="wrap"><h1>Progress</h1><p class="src">Updated ${meta?.value}</p>
-${books.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">${number(b.draft + b.final)} <span>of ${number(b.n)} ${b.unit}s labelled</span></p>
+${groups.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big">${number(b.draft + b.final)} <span>of ${number(b.n)} ${b.unit}s labelled</span></p>
 <div class="meter"><span class="final" style="width:${(100 * b.final) / b.n}%"></span><span class="draft" style="width:${(100 * b.draft) / b.n}%"></span></div>
-<p>${number(b.final)} final, ${number(b.draft)} draft, ${number(b.review)} marked for review. <a href="/wisdom/read">See the chapters</a></p></section>`)}
+<p>${number(b.final)} final, ${number(b.draft)} draft, ${number(b.review)} marked for review. <a href="/wisdom/read">See the chapters</a></p>${b.books.length > 1 && html`<details><summary>${plural(b.books.length, "book")}, one by one</summary><table><thead><tr><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${b.books.map((x) => html`<tr><td>${x.short}</td><td>${number(x.labelled)} of ${number(x.n)}</td><td>${number(x.review)}</td></tr>`)}</tbody></table></details>`}</section>`)}
 <div class="two even"><section><h2>Which ideas come up</h2><p class="src">Number of theme findings</p>${domains.map((d) => html`<div class="bar long"><span>${d.name}</span><i><span style="width:${pct(d.n, most)}%"></span></i><b>${number(d.n)}</b></div>`)}</section>
 <section><h2>How sure the labels are</h2><p class="src">Themes, topics and rules together</p>${levels.map((x) => html`<div class="bar long"><span>${level(x.name) || "not compared yet"}</span><i><span style="width:${pct(x.n, sum)}%"></span></i><b>${pct(x.n, sum)}%</b></div>`)}
-${books.some((b) => b.final) && CONFIDENCE}<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${history.map((h) => html`<tr><td>${h.day}</td><td>${h.short}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
+${books.some((b) => b.final) && CONFIDENCE}<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${days.map((h) => html`<tr><td>${h.day}</td><td>${h.name}${h.books > 1 && ` (${h.books} books)`}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
 }
 
 const KINDS = { commentary: "Commentary", textual: "Footnotes on the Greek", crossrefs: "Linked passages", index: "Topic indexes" };

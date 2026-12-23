@@ -174,6 +174,17 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     return out
 
 
+def open_here(tables: dict[str, list[tuple]], books: list[dict]) -> None:
+    """Give a reference to another book the passage it names, when that book is here too. `cited_as` is the book's short name in references."""
+    names = {b["cited_as"]: b["id"] for b in books if b.get("cited_as")}
+    ids = {(p[1], p[3], p[4]): p[0] for p in tables["passages"]}
+    for table, shown in (("crossrefs", 4), ("note_refs", 2)):  # the target is the last column of both
+        for i, r in enumerate(tables.get(table, [])):
+            m = None if r[-1] else re.match(r"(.+) (\d+):(\d+)", r[shown])
+            if m and m[1] in names:
+                tables[table][i] = (*r[:-1], ids.get((names[m[1]], int(m[2]), int(m[3]))))
+
+
 def english(book: dict) -> list[dict]:
     """Every English wording of each verse, to recognise what a commentator quotes. Used for matching only, never exported."""
     db = sqlite3.connect(f"{pathlib.Path(book['results']).resolve().as_uri()}?mode=ro", uri=True)
@@ -219,6 +230,7 @@ def build(cfg: dict, today: str | None = None) -> dict:
         b = next(b for b in cfg["books"] if b["id"] == notes["book"])
         for t, rows in commentary.read(notes, c["folder"], english(b)).items():
             tables.setdefault(t, []).extend(rows)
+    open_here(tables, cfg["books"])
     tables["labels"] = list({r[0]: r for r in tables["labels"]}.values())
     tables["findings"] = [(i, *r[1:]) for i, r in enumerate(tables["findings"], start=1)]
 
@@ -234,7 +246,8 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables["credits"] = [(i, *c) for i, c in enumerate(credits)]
     tables["featured"] = [(f["passage"], f["label"]) for f in cfg.get("featured") or []]
     tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or "")]
-    tables["meta"] += [(f"not_looked_for:{b['id']}", ",".join(b["not_looked_for"])) for b in cfg["books"] if b.get("not_looked_for")]
+    tables["meta"] += [(f"{key}:{b['id']}", ",".join(b[key])) for b in cfg["books"] for key in ("not_looked_for", "at_least") if b.get(key)]
+    tables["meta"] += [(f"part_of:{b['id']}", b["part_of"]) for b in cfg["books"] if b.get("part_of")]
 
     if cfg.get("corpus"):
         rows, facts = corpus.read(cfg["corpus"])

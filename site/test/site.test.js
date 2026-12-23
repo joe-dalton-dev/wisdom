@@ -205,6 +205,27 @@ test("a theme added after a book was labelled is not shown as 0%", async () => {
   await DB.prepare("DELETE FROM meta WHERE key LIKE 'not_looked_for:%'").run();
 });
 
+test("books of one collection share a bar, and each keeps its own figures", async () => {
+  await DB.batch([
+    `INSERT INTO books VALUES ('1gen',3,'First Sequel','1 Gen','he','rtl','Hebrew edition','PD','',1,'verse','religious')`,
+    `INSERT INTO passages VALUES ('1gen.001.001','1gen',0,1,1,'1:1','ראשון','final','','none','','',0),('1gen.001.002','1gen',1,1,2,'1:2','שני','final','','none','','',0)`,
+    `INSERT INTO findings VALUES (90,'1gen.001.001','theme','T0301','Ultimate reality','Spirit',3,'high',0,'',NULL,NULL)`,
+    `INSERT INTO meta VALUES ('part_of:gen','Old Books'),('part_of:1gen','Old Books'),('part_of:john','HIDDEN part'),('at_least:1gen','T0301')`,
+  ].map((q) => DB.prepare(q)));
+  const t = await page("/ideas");
+  assert.match(t, /<span>Old Books<\/span>.*?<b>75%\+<\/b>.*<span>Ench<\/span>/s); // 3 of 4 verses, and a minimum
+  assert.match(t, /What leads in each book.*1 Gen<\/a><\/td><td>.*?50%\+/s);
+  assert.match(t, /A plus sign marks/);
+  assert.match(await page("/ideas/T0301"), /Old Books.*?75%\+.*Book by book.*book=1gen/s);
+  assert.match(await page("/progress"), /<h2>Old Books<\/h2><p class="big">4 <span>of 4/);
+  assert.equal((await get("/1gen/1")).status, 200); // an id may start with a digit
+  assert.equal((await get("/1gen/1/2")).status, 200);
+  await DB.prepare("INSERT INTO meta VALUES ('not_looked_for:gen', 'T0301')").run();
+  assert.match(await page("/ideas"), /<span>Old Books<\/span>.*?<b>50%\+<\/b>/s); // a book never searched does not count against the share
+  await DB.batch(["DELETE FROM meta WHERE key LIKE '%:%gen' OR key LIKE 'part_of:%'", "DELETE FROM findings WHERE id = 90", "DELETE FROM passages WHERE book = '1gen'", "DELETE FROM books WHERE id = '1gen'"].map((q) => DB.prepare(q)));
+  assert.doesNotMatch(await page("/ideas"), /Old Books|HIDDEN/);
+});
+
 test("the credits page names who made each text, once, and every page links to it", async () => {
   const t = await page("/credits");
   assert.match(t, /<h3>Hebrew<\/h3><p><a href="https:\/\/example\.com">Edition<\/a>.*Used for Gen\.</s);

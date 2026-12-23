@@ -202,6 +202,8 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
             print(f"\n{card}, {model}")
             _finish(r, [(card, b, w) for b in books for w in wins[b]], a, wf, model, effort)
             name = f"out_{card}@{model}.jsonl" if k else f"out_{card}.jsonl"
+            for b in books:
+                rescue(cfg, b)  # first what an improved check can accept for free
             gaps = {b: gap_windows(d / b / name, wins[b]) for b in books}
             for b, g in gaps.items():
                 _add_windows(d / b / f"gaps_{card}.jsonl", g)
@@ -213,6 +215,8 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
             items += [(judge, b, w) for w in rows]
         print(f"\n{judge}, the judge: {sum(len(w['targets']) for _, _, w in items)} verses where the readers differ")
         _finish(r, items, a, wf)
+        for b in books:
+            rescue(cfg, b)
         gaps = {b: gap_windows(d / b / f"out_{judge}.jsonl", [w for _, bk, w in items if bk == b]) for b in books}
         for b, g in gaps.items():
             _add_windows(d / b / f"disputes_{judge}.jsonl", g)

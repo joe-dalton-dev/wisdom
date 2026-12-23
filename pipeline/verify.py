@@ -45,7 +45,14 @@ def greek_span(span: str, text: str) -> str:
     for i in range(len(words) - len(want) + 1):
         if look[i:i + len(want)] == want:
             return " ".join(words[i:i + len(want)]).strip(".,;·")
-    return ""
+    # Latin letters that sound like the Greek ones instead: ἐνοchλῇ, ὁμολogίας. A run of n Latin letters may stand for 1 to n
+    # Greek ones, if the word keeps three Greek letters or more and exactly one place in the text fits.
+    pats = [re.sub("[a-z]+", lambda m: f"[α-ω]{{1,{len(m[0])}}}", w) for w in _norm(span).split()]
+    if any(re.search("[a-z]", w) and len(re.findall("[α-ω]", w)) < 3 for w in _norm(span).split()):
+        return ""
+    plain = [_norm(w) for w in words]
+    hits = [i for i in range(len(words) - len(pats) + 1) if all(re.fullmatch(p, w) for p, w in zip(pats, plain[i:i + len(pats)]))]
+    return " ".join(words[hits[0]:hits[0] + len(pats)]).strip(".,;·") if len(hits) == 1 else ""
 
 
 def parse_reply(text: str):

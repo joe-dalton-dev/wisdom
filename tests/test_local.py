@@ -204,6 +204,9 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(greek_span("ὁ bασιλικόs", "λέγει ὁ βασιλικός· Κύριε"), "ὁ βασιλικός")  # Latin b and s
         self.assertEqual(greek_span("ὁ Πιλᾶτος", "λέγει ὁ βασιλικός"), "")
         self.assertEqual(greek_span("basilikos", "λέγει ὁ βασιλικός"), "")  # a transliteration is not a quote
+        self.assertEqual(greek_span("ἐνοchλῇ", "ῥίζα πικρίας ἄνω φύουσα ἐνοχλῇ καὶ"), "ἐνοχλῇ")
+        self.assertEqual(greek_span("κρατῶμεν τῆς ὁμολogίας", "κρατῶμεν τῆς ὁμολογίας."), "κρατῶμεν τῆς ὁμολογίας")
+        self.assertEqual(greek_span("λόgος", "λόγος καὶ λόγος"), "")  # two places fit
 
     def test_schema_is_tightened(self):
         greek.run_split(self.cfg)

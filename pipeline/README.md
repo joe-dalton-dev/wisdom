@@ -123,3 +123,9 @@ Names such as `gemma4:12b+think` in `agents/models.lock` are recipes: the same m
 Every command can be stopped with Ctrl+C and run again; finished work is kept. The vault script only touches files it wrote itself.
 
 Tests: `python -m unittest tests.test_local` (stand-in Ollama server; no GPU, API key or corpus needed).
+
+## Our own translation
+
+`python -m pipeline.translate estimate|draft|check|status|export --chapters 2-21 --max-usd N` translates John from the Greek with
+the card `agents/T1_translate.yaml`, by batch. `draft` and `check` cost money and need the maintainer's yes. Everything sent and
+received stays in `data/translate/` (gitignored). `export` writes the file that `pipeline/readings.py` checks and the site shows.

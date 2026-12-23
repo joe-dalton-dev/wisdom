@@ -1,7 +1,7 @@
 """Our own close translation: what it says, how it sits against the original, and the notes on doubtful wording.
 
 A file is a list of verses: ref, status, label, greek_html, ours_html, <column>_html for the translation it is compared
-with, words as [original, English] pairs and notes as [title, text] pairs. <mark> shows where they part. The file is
+with, words as [original, English] pairs (empty: the site shows a published word list) and notes as [title, text] pairs. <mark> shows where they part. The file is
 checked against the text the site shows, so a translation of a different edition cannot slip in.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ def read(path, tid: str, texts: dict[str, tuple[str, str]], compared: dict[str, 
         shown, marks = plain(v["greek_html"])
         if shown != original:
             raise ValueError(f"{v['ref']}: the translation was made from a different original")
-        if _bare(" ".join(w for w, _ in v["words"])) != _bare(original):
+        if v["words"] and _bare(" ".join(w for w, _ in v["words"])) != _bare(original):
             raise ValueError(f"{v['ref']}: the word-by-word line does not cover the verse")
         ours, own = plain(v["ours_html"])
         out["translations"].append((pid, tid, ours, ""))
@@ -64,5 +64,5 @@ def read(path, tid: str, texts: dict[str, tuple[str, str]], compared: dict[str, 
             found += [(other, *m) for m in marks]
         out["reading_marks"] += [(pid, *m) for m in found]
         out["reading_words"] += [(pid, i, a, b) for i, (a, b) in enumerate(v["words"])]
-        out["reading_notes"] += [(pid, i, a, plain(re.sub(r"<b lang=grc>(.*?)</b>", r"\1", b))[0]) for i, (a, b) in enumerate(v["notes"])]
+        out["reading_notes"] += [(pid, i, a, plain(re.sub(r"</?(?:b|i)(?: lang=grc)?>", "", b))[0]) for i, (a, b) in enumerate(v["notes"])]
     return out

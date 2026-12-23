@@ -67,27 +67,27 @@ def marked(text: str, marks: list[str]) -> str:
     return out + html.escape(text[last:], quote=False)
 
 
-def finish(v: dict, greek: str, common: str) -> dict:
-    """A reply's record in the form pipeline/readings.py reads; ValueError if it breaks a rule."""
+def finish(v: dict, greek: str, common: str, words: bool = True) -> dict:
+    """A record in the form pipeline/readings.py reads; ValueError if it breaks a rule. words=False: the site shows the published word list."""
     ours = curly(v["ours"].strip())
-    words = [[re.sub(r"[^\w\s’ʼ᾽']", "", w["greek"]).strip(), w["english"].strip()] for w in v["words"]]
-    if readings._bare(" ".join(w for w, _ in words)) != readings._bare(greek):
+    pairs = [[re.sub(r"[^\w\s’ʼ᾽']", "", w["greek"]).strip(), w["english"].strip()] for w in v["words"]]
+    if words and readings._bare(" ".join(w for w, _ in pairs)) != readings._bare(greek):
         raise ValueError("the word-by-word line does not cover the verse")
-    if not ours or not all(e for _, e in words):
+    if not ours or not all(e for _, e in pairs):
         raise ValueError("an empty translation")
     notes = [[n["title"].strip(), curly(n["text"].strip())] for n in v["notes"]]
     if v["status"] == "agrees":
         return {"ref": v["ref"], "status": "agrees", "label": AGREES, "greek_html": html.escape(greek, quote=False),
-                "ours_html": html.escape(ours, quote=False), "web_html": html.escape(common, quote=False), "words": words, "notes": []}
+                "ours_html": html.escape(ours, quote=False), "web_html": html.escape(common, quote=False), "words": pairs, "notes": []}
     if not 1 <= len(notes) <= 3 or not all(a and b for a, b in notes):
         raise ValueError("needs one to three notes")
-    if any(re.search(r"<|—| – ", a + b) for a, b in notes):
+    if any(re.search(r"<(?!/?[bi]>)|—| – ", a + b) for a, b in notes):
         raise ValueError("a dash or a tag in a note")
     if not (v["greek_marks"] or v["ours_marks"] or v["common_marks"]):
         raise ValueError("nothing is marked")
     return {"ref": v["ref"], "status": v["status"], "label": v["label"].strip(), "greek_html": marked(greek, v["greek_marks"]),
             "ours_html": marked(ours, [curly(m) for m in v["ours_marks"]]), "web_html": marked(common, v["common_marks"]),
-            "words": words, "notes": notes}
+            "words": pairs, "notes": notes}
 
 
 class Book:

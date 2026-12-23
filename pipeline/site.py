@@ -17,7 +17,7 @@ import unicodedata
 
 import yaml
 
-from . import commentary, readings
+from . import commentary, corpus, readings
 from .assemble import ROOT, Codebook
 from .verify import _norm
 
@@ -232,10 +232,14 @@ def build(cfg: dict, today: str | None = None) -> dict:
     tables["history"] = [tuple(h) for h in history]
     credits = [(b["id"], c["about"], c["text"], c["url"], c["licence"], c["licence_url"]) for b in cfg["books"] for c in b["credits"]]
     tables["credits"] = [(i, *c) for i, c in enumerate(credits)]
-    tables["plan"] = [(i, p["title"], p["status"], p["note"], shelf(p)) for i, p in enumerate(cfg["plan"])]
     tables["featured"] = [(f["passage"], f["label"]) for f in cfg.get("featured") or []]
     tables["meta"] = [("updated", today), ("support_url", cfg.get("support_url") or "")]
     tables["meta"] += [(f"not_looked_for:{b['id']}", ",".join(b["not_looked_for"])) for b in cfg["books"] if b.get("not_looked_for")]
+
+    if cfg.get("corpus"):
+        rows, facts = corpus.read(cfg["corpus"])
+        tables.update(rows)
+        tables["meta"] += [(k, str(v)) for k, v in facts.items()]
 
     sql = SCHEMA.read_text(encoding="utf-8") + "\n" + "\n".join(statements(tables)) + "\n"
     tmp = out / "graph.tmp"

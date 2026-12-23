@@ -22,8 +22,9 @@ def _open(path) -> sqlite3.Connection:
     return sqlite3.connect(f"{pathlib.Path(path).resolve().as_uri()}?mode=ro", uri=True)
 
 
-def _shape(db) -> list[tuple]:
-    return db.execute("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY rowid").fetchall()
+def _shape(db) -> dict[str, tuple]:
+    """name -> (type, table, sql)"""
+    return {n: rest for n, *rest in db.execute("SELECT name, type, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY rowid")}
 
 
 def _where(cols: list[str], values) -> str:
@@ -33,10 +34,13 @@ def _where(cols: list[str], values) -> str:
 def changes(live_path, new_path) -> tuple[str, dict]:
     """The SQL that turns the live database into the new one, and what it does to each table."""
     live, new = _open(live_path), _open(new_path)
-    if _shape(live) != _shape(new):
+    was, now = _shape(live), _shape(new)
+    if any(was[n] != now[n] for n in was.keys() & now.keys()):
         raise SystemExit("The tables themselves changed, so this needs a full load of graph.sql.")
+    fresh = [n for n in now if n not in was]  # new tables, and new indexes
+    shape = [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [f"{now[n][2]};" for n in fresh]
     deletes, writes, summary, cost = [], [], {}, 0
-    for kind, table, _ in _shape(new):
+    for table, (kind, *_) in now.items():
         if kind != "table":
             continue
         info = new.execute(f"PRAGMA table_info({table})").fetchall()
@@ -55,13 +59,13 @@ def changes(live_path, new_path) -> tuple[str, dict]:
             key, into = [LOOSE[table]], shown
         else:
             at = [cols.index(k) for k in key]
-            rows = lambda db: {tuple(r[i] for i in at): r for r in db.execute(f"SELECT * FROM {table}")}  # noqa: E731
+            rows = lambda db: {} if db is live and table in fresh else {tuple(r[i] for i in at): r for r in db.execute(f"SELECT * FROM {table}")}  # noqa: E731
             a, b = rows(live), rows(new)
             gone = [k for k in a if k not in b]
             changed = [(k, a[k], b[k]) for k in b if k in a and a[k] != b[k]]
             added, into = [r for k, r in b.items() if k not in a], cols
         deletes = [f"DELETE FROM {table} WHERE {_where(key, k)};" for k in gone] + deletes  # children before parents
-        writes += [f"UPDATE {table} SET {', '.join(f'{c} = {_sql(y)}' for c, x, y in zip(cols, was, now) if x != y)} WHERE {_where(key, k)};" for k, was, now in changed]
+        writes += [f"UPDATE {table} SET {', '.join(f'{c} = {_sql(y)}' for c, x, y in zip(cols, before, after) if x != y)} WHERE {_where(key, k)};" for k, before, after in changed]
         batch, size = [], 0
         for r in added:
             s = "(" + ",".join(map(_sql, r)) + ")"
@@ -77,9 +81,9 @@ def changes(live_path, new_path) -> tuple[str, dict]:
             cost += per_row * (len(gone) + len(changed) + len(added))
     live.close()
     new.close()
-    if not summary:
+    if not summary and not shape:
         return "", {"row_writes_at_most": 0}
-    return "PRAGMA defer_foreign_keys = on;\n" + "\n".join(deletes + writes) + "\n", {**summary, "row_writes_at_most": cost}
+    return "PRAGMA defer_foreign_keys = on;\n" + "\n".join(shape + deletes + writes) + "\n", {**summary, "row_writes_at_most": cost}
 
 
 def same(live_path, sql: str, new_path) -> pathlib.Path:

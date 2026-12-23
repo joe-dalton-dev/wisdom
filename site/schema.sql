@@ -116,7 +116,24 @@ CREATE TABLE textual (source TEXT NOT NULL REFERENCES sources(id), passage TEXT 
 CREATE TABLE crossrefs (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, phrase TEXT NOT NULL, ref TEXT NOT NULL, target TEXT REFERENCES passages(id), PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE headings (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), heading TEXT NOT NULL, PRIMARY KEY (passage, source, heading)) WITHOUT ROWID;
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);
-CREATE TABLE plan (position INTEGER PRIMARY KEY, title TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, shelf TEXT NOT NULL);
+-- The whole collection and what it costs to label (pipeline/corpus.py). Costs are worked out from `words` and the rates in meta.
+CREATE TABLE traditions (id TEXT PRIMARY KEY, position INTEGER NOT NULL, name TEXT NOT NULL, shelf TEXT NOT NULL);
+CREATE TABLE goals (id INTEGER PRIMARY KEY, name TEXT NOT NULL, shelf TEXT NOT NULL);  -- the parts of the core list, in order
+CREATE TABLE holdings (position INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, texts INTEGER NOT NULL, terms TEXT NOT NULL);  -- where the collection came from, for the credits
+CREATE TABLE corpus (
+  tradition TEXT NOT NULL REFERENCES traditions(id), id TEXT NOT NULL,
+  collection TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL,
+  language TEXT NOT NULL,                       -- what would be read: the original, or the English where that is all we have
+  words INTEGER NOT NULL,                       -- of English length
+  goal INTEGER NOT NULL,                        -- goals.id, 0 = not on the core list
+  status TEXT NOT NULL,                         -- done, running, next or ''
+  cents INTEGER,                                -- the real bill once it is done; before that, a closer estimate than its length gives
+  book TEXT,                                    -- books.id where it can be read on this site
+  note TEXT NOT NULL, edition TEXT NOT NULL,  -- author, editor or translator in full
+  source TEXT NOT NULL, rights TEXT NOT NULL,
+  PRIMARY KEY (tradition, id)
+) WITHOUT ROWID;
+CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

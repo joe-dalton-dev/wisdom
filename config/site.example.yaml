@@ -48,6 +48,4 @@ commentary:                           # older commentary beside a book; leave ou
   - {config: ./config/commentary.yaml, folder: ./data/commentary}
   - {config: ./config/commentary-enchiridion.yaml, folder: ./data/commentary}
 
-plan:                                 # the list of books on the first page, in order
-  - {title: Gospel of John, shelf: religious, status: Being labelled, note: Free to read here once it is checked.}
-  - {title: Old Testament, shelf: religious, status: Needs funding, note: Read in Hebrew.}
+corpus: ./config/corpus.yaml           # the whole collection and its costs, for the funding pages; leave out if you have none

@@ -45,9 +45,13 @@ INSERT INTO textual VALUES ('sbl','gen.001.001',0,'λόγος','WH','leave this 
 INSERT INTO crossrefs VALUES ('tsk','gen.001.001',0,'beginning','Gen 1:2','gen.001.002'),('tsk','gen.001.001',1,'beginning','Heb 11:3',NULL);
 INSERT INTO headings VALUES ('nave','gen.001.001','Creation'),('nave','gen.001.001','God');
 INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD',''),(1,'john','HIDDEN','HIDDEN','https://example.com','PD','');
-INSERT INTO plan VALUES (0,'Genesis','Done','Read it','religious'),(1,'Stoics','Next','Later','philosophical');
+INSERT INTO traditions VALUES ('bible',0,'The Bible','religious'),('stoic',1,'Stoic','philosophical');
+INSERT INTO goals VALUES (1,'Genesis part','religious'),(2,'Stoics part','philosophical');
+INSERT INTO holdings VALUES (0,'Library A','https://example.com/a',1200,'CC BY 4.0.'),(1,'Other or unknown','',3,'Unknown');
+INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebrew',1000,1,'done',123,'gen','','Ed','https://example.com/g','PD'),('bible','john','New Testament','John','','Greek',50000,1,'running',NULL,'john','','','x','PD'),
+('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
-INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url','');
+INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7');
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 let proxy, DB;
@@ -245,4 +249,33 @@ test("every book gets the same page, without the parts it lacks", async () => {
   assert.match(plain, /The highlight shows the words behind “Ultimate reality”/);
   const chapter = await page("/gen/1");
   assert.ok(chapter.indexOf("the Word was</p>") < chapter.indexOf("the Word &lt;was&gt;</p>"), "both translations, ours first");
+});
+
+test("the funding pages work out every cost from the database, down to a single book", async () => {
+  const closed = await page("/funding");
+  assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
+  assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
+  assert.match(closed, /7 second copies/);
+  assert.doesNotMatch(closed, /Letters/);
+  const open = await page("/funding?open=stoic");
+  assert.match(open, /Letters &lt;i&gt;/);
+  assert.match(open, /about \$26/);
+  assert.match(open, /href="\/wisdom\/funding\/stoic\/letters"/);
+  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Letters/);
+  const book = await page("/funding/stoic/letters");
+  assert.match(book, /\$60 to \$80/);
+  assert.match(book, /Donations are not open yet/);
+  assert.match(book, /Reynolds 1965/);
+  assert.match(await page("/credits"), /We hold 1,203 texts.*?Library A<\/a><\/td><td>1,200<\/td><td><a href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/"/s);
+  assert.equal((await get("/funding/stoic/nothing")).status, 404);
+  // A labelled book links to its pages, but on the public site only if it is published.
+  assert.match(await page("/funding/bible/genesis"), /\$1\.23.*?href="\/wisdom\/gen\/1"/s);
+  assert.doesNotMatch(await page("/funding/bible/john"), /href="\/wisdom\/john\/1"/);
+  // One changed row changes the totals.
+  await DB.prepare("UPDATE corpus SET status = 'done', cents = 7000 WHERE id = 'letters'").run();
+  assert.match(await page("/?texts=philosophical"), /All labelled, for \$70\.00/);
+  await DB.prepare("UPDATE corpus SET status = '', cents = NULL WHERE id = 'letters'").run();
+  await DB.prepare("UPDATE meta SET value = 'https://example.com/give' WHERE key = 'support_url'").run();
+  assert.match(await page("/funding/stoic/letters"), /example\.com\/give/);
+  await DB.prepare("UPDATE meta SET value = '' WHERE key = 'support_url'").run();
 });

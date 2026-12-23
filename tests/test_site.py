@@ -49,7 +49,6 @@ class BuildTest(unittest.TestCase):
                 {**base, "id": "john.001.002", "verse": 2, "ref": "1:2", "text": "", "web": "x", "status": "not in Greek text", "review": False}]
         export.build(self.tmp / "results.sqlite", {"john": rows}, {"D03": "Transcendence & Spirituality"})
         self.cfg = {"out_dir": str(self.tmp / "site"), "featured": [{"passage": "john.001.001", "label": "T0302"}],
-                    "plan": [{"title": "John", "status": "Done", "note": "", "shelf": "religious"}],
                     "books": [{"id": "john", "title": "Gospel of John", "short": "John", "shelf": "religious", "results": str(self.tmp / "results.sqlite"), "language": "grc",
                                "direction": "ltr", "edition": "E", "licence": "L", "missing_note": "M", "published": False, "credits": [],
                                "translations": {"web": {"name": "WEB", "licence": "public domain", "status": "published"}}}]}

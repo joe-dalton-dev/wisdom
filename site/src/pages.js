@@ -1,5 +1,6 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll } from "./html.js";
+import { fund as fundPage, funding as fundingPage, goals } from "./funding.js";
 import { WRITER, chapterMap, load, once, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
@@ -29,7 +30,7 @@ const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
 async function layout(s, title, here, body) {
-  const nav = [["/wisdom", "Wisdom"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"]];
+  const nav = [["/wisdom", "Wisdom"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -133,7 +134,6 @@ export async function home(s) {
   const shelf = Object.hasOwn(SHELVES, s.query.get("texts") ?? "") ? s.query.get("texts") : "";
   const on = shelf ? `b.shelf = '${shelf}'` : "1"; // one of our own keys, never what the visitor typed
   const { title } = SHELVES[shelf] ?? EVERY;
-  const plan = await all(s, "SELECT * FROM plan WHERE ?1 = '' OR shelf = ?1 ORDER BY position", shelf);
   const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
@@ -149,7 +149,7 @@ ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.te
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each book" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="white" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
-${plan.map((x) => html`<div class="fund"><b>${x.title}</b><span class="status">${x.status}</span><span>${x.note}</span></div>`)}
+${(await goals(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
 <div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
@@ -347,11 +347,12 @@ function licence(words) {
 
 /** Who made every text and data set on the site. One used for several books is listed once. */
 export async function credits(s) {
-  const [texts, versions, works] = await Promise.all([
+  const [texts, versions, works, holdings] = await Promise.all([
     all(s, `SELECT c.*, b.short FROM credits c JOIN books b ON b.id = c.book WHERE ${visible(s)} ORDER BY c.position`),
     all(s, `SELECT r.*, b.short FROM (SELECT t.translator, p.book FROM translations t JOIN passages p ON p.id = t.passage UNION SELECT translator, book FROM chapter_texts) u
       JOIN translators r ON r.id = u.translator JOIN books b ON b.id = u.book WHERE ${visible(s)} ORDER BY b.position, r.position`),
     all(s, `SELECT x.* FROM (SELECT s.*, b.short, b.position shelf_position FROM sources s JOIN books b ON b.id = s.book WHERE ${visible(s)} AND ${visibleSource(s)}) x ORDER BY x.shelf_position, x.position`),
+    all(s, "SELECT * FROM holdings ORDER BY name = 'Other or unknown', texts DESC"),
   ]);
   const terms = (x) => (x.licence_url ? html`<a href="${x.licence_url}">${x.licence}</a>` : licence(x.licence));
   const once = (rows, key, body) => [...Map.groupBy(rows, key).values()].map((of) => html`<article class="quote">${body(of[0])}<p class="src">Licence: ${terms(of[0])}. Used for ${[...new Set(of.map((x) => x.short))].join(", ")}.</p></article>`);
@@ -359,6 +360,8 @@ export async function credits(s) {
 ${texts.length > 0 && html`<h2>Texts and data</h2>${once(texts, (c) => `${c.about}|${c.text}|${c.licence}`, (c) => html`<h3>${c.about}</h3><p><a href="${c.url}">${c.text}</a></p>`)}`}
 ${versions.length > 0 && html`<h2>English translations</h2>${once(versions, (r) => `${r.name}|${r.licence}`, (r) => html`<h3>${r.name} ${badge(r)}</h3>`)}`}
 ${works.length > 0 && html`<h2>Older writers and reference works</h2>${once(works, (x) => x.id, (x) => html`<h3><a href="/wisdom/sources/${x.id}">${x.author}, ${x.work}</a></h3><p>${x.edition}</p>${x.credit && html`<p>Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}</p>`}`)}`}
+${holdings.length > 0 && html`<h2>The rest of the collection</h2><p class="read">We hold ${number(holdings.reduce((n, h) => n + h.texts, 0))} texts, counting translations and second copies. Most are not on this site, and we check the terms of each one before it is shown. The author, edition and rights of each text we would read are on its page under <a href="/wisdom/funding">Funding</a>.</p>
+<table class="holdings"><thead><tr><th>Source</th><th>Texts</th><th>Terms</th></tr></thead><tbody>${holdings.map((h) => html`<tr><td>${h.url ? html`<a href="${h.url}">${h.name}</a>` : h.name}</td><td>${number(h.texts)}</td><td>${licence(h.terms)}</td></tr>`)}</tbody></table>`}
 <h2>What we changed and added</h2><p class="read">We cut the texts into verses or passages and left the words of the originals as they are. The themes and other findings are ours, made with AI, and so are the translations marked as ours. None of the people or publishers named here endorses this site.</p></div>`);
 }
 
@@ -421,5 +424,8 @@ export async function writer(s) {
 ${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">The theme was found in the passage. The comment itself may be about something else.</p>`}
 ${notes.map(card)}</div>`);
 }
+
+export const funding = (s) => fundingPage(s, layout);
+export const fund = (s, ...at) => fundPage(s, layout, ...at);
 
 export const notFound = (s) => layout(s, "Not found", "", html`<div class="wrap"><h1>This page doesn’t exist</h1><p><a class="btn" href="/wisdom">Back to Wisdom</a></p></div>`);

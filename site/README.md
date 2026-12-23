@@ -7,6 +7,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `schema.sql` | The graph: books, passages, translations, labels, findings, and older commentary |
 | `src/index.js` | Who may see the site, and which page answers which address |
 | `src/pages.js` | The pages |
+| `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
@@ -46,11 +47,19 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 
 ## Load only what changed
 
-Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. If the tables themselves changed, load `graph.sql`.
+Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. New tables are created and dropped ones removed; if an existing table changed its columns, load `graph.sql`.
 
 ## Add a book
 
 Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew and Arabic. A translation needs a status: `published`, `ai` or `checked`; `checked` also needs `checked_by` and `checked_on`. For a text that is not cut into verses, set `unit: passage`; an English that is only divided into chapters goes in with `chapters:`. To show it beside each passage, add `passages:`, a file of `{passages: [{id, ref, original, text, note, from}], unplaced: [{chapter, text, why}]}`. It is refused if the original differs, or if any of the translator's words are changed, lost, or repeated without a note. Say in `note` where a match is not exact.
+
+## The whole collection and its costs
+
+`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). `/wisdom/funding` opens from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
+
+Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
+
+`/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). Before the site goes public, consider caching it.
 
 ## Add our own translation
 

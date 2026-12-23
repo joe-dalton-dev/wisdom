@@ -91,3 +91,17 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 .tabs{display:flex;gap:0;padding:0 max(5vw,16px);background:#B4C6D6;border-bottom:1px solid var(--line)}.tabs a{flex:0 1 auto;padding:14px 24px;text-decoration:none;font-size:19px;text-align:center;border-bottom:4px solid transparent}.tabs a[aria-current]{background:#E6EDF3;border-color:var(--ink);font-weight:500}
 @media(max-width:480px){.tabs a{flex:1;padding:12px 6px;font-size:17px}}
 .shelf{margin-bottom:40px}
+/* Funding (src/funding.js) */
+.read+h2{margin-top:40px}
+.s-done{background:var(--ink);color:#fff}.s-running{background:#B4C6D6}.total{font-size:21px;margin:20px 0 0}.total b{font-weight:500}
+.sums{margin-bottom:18px}.sums td,.sums th{padding:12px 24px 12px 0}.sums th[scope=row]{border-top:1px solid var(--line)}.sums b{font-weight:500}.sums thead td{border:0}h2.after{margin-top:44px}.tree{margin-top:14px}.sums+*{margin-top:0}
+.tree{margin-bottom:40px}.tree section{border-top:1px solid var(--line);scroll-margin-top:12px}.tree section:last-child{border-bottom:1px solid var(--line)}
+.branch,.tree summary{display:grid;grid-template-columns:20px minmax(0,1fr) 90px minmax(0,340px);gap:4px 16px;align-items:center;text-decoration:none;list-style:none}
+.tree summary::-webkit-details-marker{display:none}.branch{padding:14px 0;font-size:20px}.branch>span{font-weight:500}.tree b{font-weight:400;text-align:right}.tree small{font-size:15px;color:var(--soft);text-align:right}
+.branch::before,.tree summary::before{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(-45deg);justify-self:center}
+.branch[aria-expanded=true]::before,.tree details[open]>summary::before{transform:rotate(45deg)}.branch:hover>span,.tree summary:hover>span:first-child{text-decoration:underline}
+.leaves{background:#fff;padding:4px 20px 12px;margin-bottom:16px}.tree details{margin:0;border-top:1px solid var(--line)}.leaves>details:first-child{border:0}.tree summary{padding:11px 0;margin:0!important}
+.tree .text{margin-left:36px}.tree .text summary{grid-template-columns:20px minmax(0,1fr) auto 150px;font-weight:400}.tree .text p{margin:0 0 14px 36px;color:var(--soft);font-size:16px}.tree .text .status{border-color:var(--line);align-self:center}.tree .text .s-open{display:none}.tree .text summary b{grid-column:4}
+@media(max-width:800px){.branch,.tree summary{grid-template-columns:20px minmax(0,1fr) auto}.branch b,.leaves>details>summary b{grid-column:2/-1;text-align:left;font-size:16px;color:var(--soft)}.leaves{padding:4px 12px 12px}.tree .text{margin-left:12px}.tree .text summary{grid-template-columns:20px minmax(0,1fr) auto}.tree .text summary b{grid-column:3}.tree .text .status{grid-column:2;grid-row:2}.tree .text p{margin-left:36px}}
+@media(max-width:600px){.sums thead{display:none}.sums tr{display:block;border-top:1px solid var(--line);padding:10px 0}.sums tbody th,.sums tbody td{display:flex;justify-content:space-between;gap:16px;border:0!important;padding:3px 0}.sums tbody th{font-size:19px}.sums td::before{content:attr(data-name);color:var(--soft)}}
+.holdings td{vertical-align:top;overflow-wrap:anywhere}.holdings td:first-child{width:36%}.holdings td:nth-child(2){white-space:nowrap;width:76px;overflow-wrap:normal}.holdings+h2{margin-top:44px}

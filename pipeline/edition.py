@@ -102,7 +102,12 @@ def _letter(k: int) -> str:
 
 def couplets(book: dict, path: pathlib.Path) -> list[dict]:
     units, ch, title, k = [], 0, "", 0
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    source = path.read_text(encoding="utf-8-sig")
+    for wrong, right in book.get("typos", []):  # slips in the digital copy, put right before labelling
+        if wrong not in source:
+            raise SystemExit(f"{path.name}: the typo {wrong!r} in the config is not in the file")
+        source = source.replace(wrong, right)
+    for line in source.splitlines():
         if m := re.match(r"@@@ PAGE (\d+) (.+)", line):
             ch, title, k = int(m[1]), m[2].strip(), 0
         elif m := re.match(r"(\d+)\t(.+)", line):

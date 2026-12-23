@@ -23,5 +23,9 @@ books:
     lang: tam
     format: couplets
     couplets: 1330
+    typos:                                    # an unassigned character stands for the vowel sign i in 7 couplets; 1117 repeats a syllable
+      - ["\u0ba7 ", "\u0bbf"]
+      - ["\u0ba7", "\u0bbf"]
+      - ["க்குப் க்குப்", "க்குப்"]
     edition: Tiruvalluvar/Tirukkural.txt
     sha256: c720ba2aae60560cb6d539d69707e7442a7fe1dafaa4f785f099991ec6982caa

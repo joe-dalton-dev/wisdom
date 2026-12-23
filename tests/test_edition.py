@@ -55,6 +55,13 @@ class Edition(unittest.TestCase):
                              [("k.001.001", "1", "அகர முதல உலகு."), ("k.002.001", "2", "கற்றதனால் ஆய எனின்.")])
             self.assertEqual([p["speaker"] for p in read("published")], ["Tiruvalluvar", ""])
             self.assertNotIn("தலைப்பு", (root / "out/k/windows_sentence.jsonl").read_text(encoding="utf-8"))
+            book["typos"] = [["ஆய", "ஆன"]]
+            edition.run_split(cfg)
+            self.assertEqual(read("sentences")[1]["text"], "கற்றதனால் ஆன எனின்.")
+            book["typos"] = [["zz", "y"]]
+            with self.assertRaises(SystemExit):
+                edition.run_split(cfg)
+            del book["typos"]
             book["couplets"] = 3
             with self.assertRaises(SystemExit):
                 edition.run_split(cfg)

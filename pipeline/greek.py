@@ -144,7 +144,7 @@ def read_english(root: pathlib.Path, spec: str) -> dict[tuple[int, int], str]:
     files = expand(spec)
     for rel in files:
         digits = re.findall(r"\d+", pathlib.PurePath(rel).stem)
-        chapter = int(digits[-1]) if digits else 0
+        chapter = int(digits[-1][-3:]) if digits else 0  # jo1001.txt is 1 John, chapter 1
         for line in read_body(root / rel):
             m = re.match(r"^(?:(\d+):)?(\d+)\s+(\S.*)$", line.strip())
             if m and (m[1] or chapter):

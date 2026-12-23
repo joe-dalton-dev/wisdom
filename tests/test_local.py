@@ -177,6 +177,8 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn("en", w["targets"][0])
         self.assertEqual(we["targets"][0]["en"], "ASV: Now there is a pool.")
         self.assertEqual(greek.read_english(self.tmp / "en", "kjv{5..6}.txt")[6, 1], "K After these things.")
+        (self.tmp / "en/jo1002.txt").write_text(HEAD + "3 K Hereby we know.", encoding="utf-8")
+        self.assertEqual(greek.read_english(self.tmp / "en", "jo1{002..002}.txt"), {(2, 3): "K Hereby we know."})
 
     def test_a_later_addition_inside_a_verse_is_left_out(self):
         text = {(16, 8): "ἐφοβοῦντο γάρ. ⟦Πάντα δὲ τὰ παρηγγελμένα.⟧"}

@@ -24,6 +24,9 @@ function tables(country) {
       passages: `SELECT x.id, x.book, x.position, x.chapter, x.verse, x.ref, ${words("text", open("book", "x.book"))}, x.labels, x.speaker, x.speaker_confidence, x.addressee, x.note, x.review FROM passages x`,
       findings: `SELECT x.id, x.passage, x.kind, x.label, x.name, x.detail, x.weight, x.confidence, x.in_passing, ${words("words", open("book", bookOf))}, CASE WHEN ${open("book", bookOf)} THEN x.start END start, x.length FROM findings x`,
       translations: `SELECT x.passage, x.translator, ${words("text", open("translation", "x.translator"))}, x.ref FROM translations x`,
+      translation_notes: `SELECT x.* FROM translation_notes x WHERE ${open("translation", "x.translator")}`,
+      // These notes compare the versions and quote them, so one blocked version takes them all out.
+      reading_notes: `SELECT x.* FROM reading_notes x WHERE ${open("book", bookOf)} AND NOT EXISTS (SELECT 1 FROM translations t WHERE t.passage = x.passage AND NOT ${open("translation", "t.translator")})`,
       chapter_texts: `SELECT x.book, x.chapter, x.translator, ${words("text", open("translation", "x.translator"))} FROM chapter_texts x`,
       notes: `SELECT x.id, x.source, x.position, x.title, x.voice, x.voice_lived, ${words("text", open("source", "x.source"))}, ${words("original", open("source", "x.source"))}, x.how FROM notes x`,
       apparatus: `SELECT x.* FROM apparatus x WHERE ${open("source", "x.source")} AND ${open("book", bookOf)}`,

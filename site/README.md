@@ -58,7 +58,7 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 ### AI apps
 
-A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
+A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. Both answer nothing unless `SITE_MODE` is `public` (or `AGENTS_TEST` is `on`, for a private test) and the secret `WHO_KEY` is set, a long random text. With it the site makes the number by which the agent server counts one person's calls, a new one each day. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
 
 ### Impressum
 

@@ -306,6 +306,7 @@ test("people can delete themselves and sign out", async () => {
 test("a reader connects an AI app once, sees it, and can end it", async () => {
   const { reads, redeem } = await import("../src/connect.js");
   const AGENTS = "https://agents.example/callback", request = "a".repeat(64), env = { AGENTS };
+  const site = { PEOPLE, SITE_MODE: "public", WHO_KEY: "k".repeat(64) };
   const DE = { country: "DE", continent: "EU" };
   const b = browser("public", {}, "192.0.2.1", DE, env);
   assert.equal((await browser("public").get(`/connect?request=${request}`)).status, 404); // no agent server, no page
@@ -321,42 +322,64 @@ test("a reader connects an AI app once, sees it, and can end it", async () => {
   assert.equal((await b.post("/connect", { request }, { origin: "https://evil.example" })).status, 403);
   const codeFrom = async (who = b) => { const to = new URL((await who.post("/connect", { request })).to); assert.equal(to.origin + to.pathname, AGENTS); assert.equal(to.searchParams.get("request"), request); return to.searchParams.get("code"); };
   const code = await codeFrom();
-  assert.equal(await redeem(PEOPLE, { code, request: "b".repeat(64), app: "X" }), null);
-  const got = await Promise.all([1, 2].map(() => redeem(PEOPLE, { code, request, app: "My <b>\n app" })));
+  assert.equal(await redeem(site, { code, request: "b".repeat(64), app: "X" }), null);
+  const got = await Promise.all([1, 2].map(() => redeem(site, { code, request, app: "My <b>\n app" })));
   assert.equal(got.filter(Boolean).length, 1); // once, also when asked twice at the same moment
   const { connection, country } = got.find(Boolean);
   assert.equal(country, "DE");
-  const may = await reads(PEOPLE, connection);
+  const may = await reads(site, connection);
   assert.ok(may.books.includes("john") && may.books.includes("matthew") && !may.books.includes("newbook"));
   assert.deepEqual([...may.rights].sort(), ["free", "noncommercial"]);
   assert.equal(may.country, "DE");
   assert.ok(!JSON.stringify([got, may]).includes("example.com"));
-  const second = await redeem(PEOPLE, { code: await codeFrom(), request, app: "Two" });
-  assert.equal((await reads(PEOPLE, second.connection)).who, may.who); // one limit for one person
+  const second = await redeem(site, { code: await codeFrom(), request, app: "Two" });
+  assert.equal((await reads(site, second.connection)).who, may.who); // one limit for one person
   assert.match((await b.get("/me")).text, /My &lt;b&gt; app/);
+  // A closed site answers no app, and neither does one without its key.
+  for (const shut of [{ SITE_MODE: "soon" }, { SITE_MODE: "private" }, { WHO_KEY: undefined }]) assert.equal(await reads({ ...site, ...shut }, connection), null);
+  assert.equal(await redeem({ ...site, SITE_MODE: "soon" }, { code: await codeFrom(), request }), null);
+  assert.ok(await reads({ ...site, SITE_MODE: "private", AGENTS_TEST: "on" }, connection));
   // Nobody else can end it. The reader can.
   const other = browser("public", {}, "192.0.2.2", US, env);
   await signUp(other, "b@example.com");
   await other.post("/me/disconnect", { connection });
-  assert.ok(await reads(PEOPLE, connection));
+  assert.ok(await reads(site, connection));
   await b.post("/me/disconnect", { connection });
-  assert.equal(await reads(PEOPLE, connection), null);
+  assert.equal(await reads(site, connection), null);
   // An unused code is no connection, runs out, and a deleted account ends everything.
   const late = await codeFrom(other);
-  assert.equal(await reads(PEOPLE, (await PEOPLE.prepare("SELECT id FROM connections WHERE code IS NOT NULL").first()).id), null);
+  assert.equal(await reads(site, (await PEOPLE.prepare("SELECT id FROM connections WHERE code IS NOT NULL").first()).id), null);
   await PEOPLE.prepare("UPDATE connections SET expires = 1").run();
-  assert.equal(await redeem(PEOPLE, { code: late, request }), null);
-  const last = await redeem(PEOPLE, { code: await codeFrom(other), request, app: "" });
+  assert.equal(await redeem(site, { code: late, request }), null);
+  const last = await redeem(site, { code: await codeFrom(other), request, app: "" });
   assert.equal(last.country, null); // outside Europe
-  assert.notEqual((await reads(PEOPLE, last.connection)).who, may.who);
-  assert.ok(await reads(PEOPLE, last.connection));
+  assert.notEqual((await reads(site, last.connection)).who, may.who);
+  assert.ok(await reads(site, last.connection));
   await PEOPLE.prepare("UPDATE connections SET expires = 1").run();
-  assert.equal(await reads(PEOPLE, last.connection), null);
-  const ends = await redeem(PEOPLE, { code: await codeFrom(other), request, app: "" });
+  assert.equal(await reads(site, last.connection), null);
+  const ends = await redeem(site, { code: await codeFrom(other), request, app: "" });
   await other.post("/me/delete");
-  assert.equal(await reads(PEOPLE, ends.connection), null);
-  for (const bad of [undefined, {}, { code: 1, request: {} }]) assert.equal(await redeem(PEOPLE, bad), null);
-  assert.equal(await reads(PEOPLE, null), null);
+  assert.equal(await reads(site, ends.connection), null);
+  // Signing up again with the same address doesn't start a new day of calls.
+  await b.post("/me/delete");
+  const again = browser("public", {}, "192.0.2.3", US, env);
+  await signUp(again, "A@example.com");
+  assert.equal((await reads(site, (await redeem(site, { code: await codeFrom(again), request, app: "" })).connection)).who, may.who);
+  for (const bad of [undefined, {}, { code: 1, request: {} }]) assert.equal(await redeem(site, bad), null);
+  assert.equal(await reads(site, null), null);
+});
+
+test("the page to connect an app names it, also after signing up on the way", async () => {
+  const request = "a".repeat(64), b = browser("public", {}, "192.0.2.1", US, { AGENTS: "https://agents.example/callback" });
+  const about = `&app=${encodeURIComponent("Claude\u202e <i>|; 書\n")}&to=claude.ai`;
+  assert.equal((await b.get(`/connect?request=${request}${about}`)).to, "/wisdom/join");
+  await b.post("/join", { email: "a@example.com" });
+  const back = (await b.post("/enter", { key: keyIn(mails.at(-1)) })).to;
+  const { text } = await b.get(back.slice("/wisdom".length));
+  assert.match(text, /The app calls itself <b>Claude &lt;i&gt;\|; 書<\/b>\. This app gave its own name.*Access goes to <b>claude\.ai<\/b>/);
+  assert.doesNotMatch((await b.get(`/connect?request=${request}`)).text, /calls itself|Access goes to/);
+  assert.doesNotMatch((await b.get(`/connect?request=${request}&to=${encodeURIComponent("a b<c")}`)).text, /Access goes to/);
+  assert.equal((await b.get(`/connect?request=${request}&app=${encodeURIComponent("😀".repeat(90))}`)).status, 200);
 });
 
 test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {
@@ -517,7 +540,8 @@ const DE = { country: "DE", continent: "EU", isEUCountry: "1" }, ES = { country:
 test("visitors in Europe find every text, but read only the words that are cleared there", async () => {
   const run = async (db, ...sql) => { for (const x of sql) await db.prepare(x).run(); };
   await run(DB, "INSERT INTO translators VALUES ('john.x', 90, 'Someone, 1950', 'PD', 'published', '', '')", "INSERT INTO translations VALUES ('john.001.001', 'john.x', 'WORDS-translation', '')",
-    "INSERT INTO chapter_texts VALUES ('john', 1, 'john.x', 'WORDS-whole')", "INSERT INTO recordings VALUES ('john', 1, 'john.x', 'R', 'PD', '', 'https://example.com/r', 'https://ebible.org/SOUND.mp3', 9, 1, '')",
+    "INSERT INTO chapter_texts VALUES ('john', 1, 'john.x', 'WORDS-whole')", "INSERT INTO translation_notes VALUES ('john.001.001', 'john.x', 'WORDS-remark')",
+    "INSERT INTO readings VALUES ('john.001.001', 'agrees', 'Agrees')", "INSERT INTO reading_notes VALUES ('john.001.001', 0, 'What changes', 'WORDS-compared')", "INSERT INTO recordings VALUES ('john', 1, 'john.x', 'R', 'PD', '', 'https://example.com/r', 'https://ebible.org/SOUND.mp3', 9, 1, '')",
     "INSERT INTO findings VALUES (900, 'john.001.001', 'theme', 'T0301', 'Reality', 'Spirit', 3, 'high', 0, 'WORDS-john', 0, 10)",
     "INSERT INTO sources VALUES ('gl-john', 91, 'john', 'glosses', 'Lists', 'x', 'Work', '', 'Ed', 'PD', '', '', 'About', 'by hand', 1)", `INSERT INTO apparatus VALUES ('gl-john', 'john.001.001', 1, '[["WORDS-gloss","WORDS-english"]]')`,
     "UPDATE notes SET original = 'COMMENT-original' WHERE id = 'src-john.1'");
@@ -561,7 +585,10 @@ test("visitors in Europe find every text, but read only the words that are clear
   assert.match((await member.get("/texts/free/1")).text, /WORDS-free/);
   assert.doesNotMatch((await member.get("/texts/nc/1")).text, /WORDS-/);
   const spain = browser("public", {}, "192.0.2.79", ES);
-  assert.doesNotMatch((await spain.get("/john/1/1")).text, /WORDS-translation/);
+  const inSpain = (await spain.get("/john/1/1")).text;
+  assert.match(inSpain, /WORDS-john/);
+  assert.doesNotMatch(inSpain, /WORDS-(translation|remark|compared)/);
+  assert.match(verse, /WORDS-compared/);
   // Somewhere unknown it could be Spain, so only what is cleared everywhere opens.
   const nowhere = (await browser("public", {}, "192.0.2.81", null).get("/john/1/1")).text;
   assert.match(nowhere, /WORDS-john/);
@@ -576,7 +603,7 @@ test("visitors in Europe find every text, but read only the words that are clear
   assert.doesNotMatch(seen, /COMMENT-/);
   assert.match(seen, /as a visitor in Europe would/);
   await run(DB, "DELETE FROM europe", "DELETE FROM apparatus WHERE source = 'gl-john'", "DELETE FROM sources WHERE id = 'gl-john'", "DELETE FROM findings WHERE id = 900", "DELETE FROM recordings WHERE translator = 'john.x'",
-    "DELETE FROM chapter_texts WHERE translator = 'john.x'", "DELETE FROM translations WHERE translator = 'john.x'", "DELETE FROM translators WHERE id = 'john.x'", "UPDATE notes SET original = '' WHERE id = 'src-john.1'");
+    "DELETE FROM reading_notes", "DELETE FROM readings", "DELETE FROM translation_notes", "DELETE FROM chapter_texts WHERE translator = 'john.x'", "DELETE FROM translations WHERE translator = 'john.x'", "DELETE FROM translators WHERE id = 'john.x'", "UPDATE notes SET original = '' WHERE id = 'src-john.1'");
   await run(TEXTS, "DELETE FROM europe");
 });
 

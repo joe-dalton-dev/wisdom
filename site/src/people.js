@@ -18,7 +18,7 @@ export const now = () => Math.floor(Date.now() / 1000);
 export const all = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).all()).results;
 const first = (s, sql, ...args) => s.people.prepare(sql).bind(...args).first();
 export const run = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).run()).meta.changes;
-const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+export const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 export const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 export const hash = async (x) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x))));
 const plural = (n, word) => `${Number(n).toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;

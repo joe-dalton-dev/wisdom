@@ -1,3 +1,4 @@
+import { about } from "./about.js";
 import { agents } from "./agents.js";
 import { isSound, sound } from "./audio.js";
 import { FONTS } from "./fonts.js";
@@ -29,6 +30,7 @@ const ROUTES = [
   [/^\/sources\/([a-z][a-z0-9-]*)$/, source],
   [/^\/notes\/([a-z][a-z0-9.-]*)$/, note],
   [/^\/writers$/, writer],
+  [/^\/about$/, about],
   [/^\/agents$/, agents],
   [/^\/credits$/, credits],
   [/^\/impressum$/, impressum],

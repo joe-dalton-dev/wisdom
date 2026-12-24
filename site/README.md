@@ -11,6 +11,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
+| `src/about.js` | Who is behind the site, and the list of people to extend |
 | `src/agents.js` | How to connect an AI service. The server it leads to is in `mcp/` |
 | `src/robots.js` | The check against robots on the sign-up form |
 | `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |

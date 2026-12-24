@@ -647,3 +647,9 @@ test("Get involved shows the ways to help that work today, and the old address l
   assert.equal(old.headers.get("location"), "https://example.com/wisdom/get-involved?open=stoic");
   assert.equal((await get("/funding", "private")).status, 403);
 });
+
+test("the page on who is behind the site names one person and is linked from every page", async () => {
+  assert.match(await page("/about"), /work of one person, Joe Dalton/);
+  for (const p of ["/credits", "/get-involved"]) assert.match(await page(p), /href="\/wisdom\/about"/);
+  assert.doesNotMatch(await page("/soon", "soon"), /wisdom\/about/); // the page before the opening leads nowhere else
+});

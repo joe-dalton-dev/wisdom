@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.5.0
+version: 0.6.0
 status: draft
 
 domains:
@@ -318,7 +318,7 @@ themes:
     label: "The outsider"
     definition: "The stranger, foreigner, unbeliever or enemy."
     include: "How a text regards those outside the group: kindness to the stranger, hostility, impurity of outsiders."
-    exclude: "Hospitality as a duty (T1203); war (T0603)."
+    exclude: "Hospitality as a duty (T1203); war (T0603); all people as one community, with no outsiders (T1206)."
     terms: [ger, mleccha, barbaros]
   - id: T0607
     domain: D06
@@ -577,7 +577,7 @@ themes:
     label: "Fellowship"
     definition: "Belonging to a body of believers."
     include: "The saṅgha, ummah or church; communal life; unity of the faithful."
-    exclude: "Friendship between individuals (T1204); the outsider (T0606)."
+    exclude: "Friendship between individuals (T1204); the outsider (T0606); the bond of all people, whatever they believe (T1206)."
     terms: [saṅgha, ummah, ekklēsia]
   - id: T1202
     domain: D12
@@ -607,3 +607,10 @@ themes:
     include: "Covenants between God and people, treaties, sworn bonds and their breaking."
     exclude: "Oaths in court (topic P28); vows to God (topic P45) when the binding bond is not the point."
     terms: [berit, ʿahd]
+  - id: T1206
+    domain: D12
+    label: "Human fellowship"
+    definition: "All people belong together, by nature or by common origin."
+    include: "Humanity as one family, body or city; the world citizen; people made for each other's sake; working for the common good because all are kin."
+    exclude: "The community of believers (T1201); kindness to someone when no common bond is named (T0401); how foreigners are regarded (T0606); the order of the universe as such (T0802)."
+    terms: [koinōnia, kosmopolitēs, societas generis humani]

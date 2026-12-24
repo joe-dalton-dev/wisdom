@@ -117,3 +117,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - Words broken at a line end are joined, and misprints ("eum" for "cum") are listed per passage in the config and put right after the cutting, so no passage gets a new number. The Latin was compared with the Latin Library copy; only clear misprints were changed, not the readings where editors differ.
 - On Providence was labelled before this. Its labels stay; quotes in them that hold a misprint are repaired the same way.
+
+## 2026-12-24 · Human fellowship, before the Meditations (maintainer)
+
+- T1206 Human fellowship (codebook 0.6.0): all people belong together. Marcus returns to it often (Haines' index of 1916 lists over 20 places), and Fellowship (T1201) covers only believers. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- On Providence was read with 0.5.0 and is not run again; it is marked for a check like the older books.

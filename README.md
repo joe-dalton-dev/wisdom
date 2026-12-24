@@ -51,6 +51,7 @@ The Gospel of John and the *Enchiridion* also have our own close translation, ma
 
 - **You read an old language, or know one of these traditions well:** see the [reviewer guide](docs/guide-reviewer.md).
 - **You write code:** see the [developer guide](docs/guide-developer.md).
+- **You have a paid Claude plan:** label part of a book with the [volunteer kit](kit/README.md).
 - **You want to pay for a book:** donations are not open yet. The website will list what each book costs.
 
 New here? Start with [START-HERE.md](START-HERE.md).

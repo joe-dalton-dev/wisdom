@@ -1,0 +1,26 @@
+name: Claim a part
+description: Say which part of a book you will label with the volunteer kit
+title: "[part] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See [kit/README.md](https://github.com/joe-dalton-dev/wisdom/blob/main/kit/README.md). This page is public, so don't post your results or your email address here. Send the file by email.
+  - type: input
+    id: part
+    attributes:
+      label: Book and part
+      description: Put the same in the title.
+      placeholder: discourses 7
+    validations: {required: true}
+  - type: checkboxes
+    id: ready
+    attributes:
+      label: Before you start
+      options:
+        - label: Nobody has claimed this part yet
+          required: true
+        - label: The practice run worked on my computer
+          required: true
+        - label: I will use my own Claude account
+          required: true

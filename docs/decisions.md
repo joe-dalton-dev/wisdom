@@ -160,6 +160,14 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - When the website opens, everyone can read John and the Enchiridion. A free sign-up opens the other labelled books and the texts whose rights allow it. Texts whose rights are unsettled stay with testers. The data can't be downloaded. This replaces "Other books stay private" (2026-12-22). Opening the site needs a separate yes.
 
+## 2026-12-24 · A kit for volunteers with their own Claude plan (maintainer)
+
+- People can label parts of a book on their own Claude plan and send in the result, so that no money reaches the project. The kit is part of this repository: `kit/` and `pipeline/kit.py`.
+- It uses the same cards, theme list, readers and judge as `panel`. Each request goes through the volunteer's own Claude Code. The kit never handles a sign-in.
+- The first book is the *Discourses* of Epictetus in Greek, in 65 parts. The text is downloaded from its source, not kept here.
+- Results come by email, not through GitHub, because labels are not published as data. Each file is checked as a stranger's, and the final labels are worked out again from the answers in it.
+- Labels made on volunteers' personal plans are not used to train a model.
+
 ## 2026-12-22 to 2026-12-24 · Standing rules for every book (maintainer)
 
 Recorded together here on 2026-12-24:

@@ -1,0 +1,49 @@
+# The books that volunteers can label on their own Claude plan. See kit/README.md.
+# Texts are never in this repository: the kit downloads them from the source named here, pinned by commit and hash.
+# Only add a book whose licence lets anyone download, use and adapt it, and that the maintainer has chosen.
+#   part     how many windows of five passages make one part
+#   parts    only on the practice text: how many parts there are to try
+#   the rest is what pipeline/edition.py needs, as in config/stoics.example.yaml
+# Don't change a book, the theme list or the reader cards while parts of the book are out: every part must be read alike.
+sources:
+  perseus-greek: "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/"
+
+books:
+  - id: enchiridion
+    practice: true                            # already labelled; for trying out the kit
+    part: 2
+    parts: 1
+    title: "the Enchiridion (Handbook) of Epictetus"
+    about: "Epictetus teaches a student; 'you' is the student."
+    credit: "Greek text: Schenkl 1916, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Epictetus
+    tradition: cla
+    lang: grc
+    source: perseus-greek
+    edition: data/tlg0557/tlg002/tlg0557.tlg002.perseus-grc2.xml
+    sha256: 385d87958e5288fe380583d0925587bb20d47f4e2e348a8013b666fe459b6bf6
+
+  - id: discourses
+    part: 10
+    title: "the Discourses of Epictetus"
+    about: "Epictetus talks with students and visitors; Arrian wrote it down. The opening passages, numbered 000, are Arrian's own letter."
+    credit: "Greek text: Schenkl 1916, Perseus Digital Library, CC BY-SA 4.0."
+    speaker: Epictetus
+    speakers: {0: Arrian}
+    tradition: cla
+    lang: grc
+    source: perseus-greek
+    edition: data/tlg0557/tlg001/tlg0557.tlg001.perseus-grc2.xml
+    sha256: 30e8579aaee4cacc10ee0003969caee07b77174a7d4f524cc5b6076cb18f887b
+    typos:                                    # [ref, as in the file, as it should be]: clear slips of the digital copy only
+      - ["1.1.30", "φυγῇ,, φησίν", "φυγῇ, φησίν"]
+      - ["1.4.11", "προςθέσει", "προσθέσει"]
+      - ["1.6.8", "ὅραςις", "ὅρασις"]
+      - ["1.22.8a", "ἐρωμένην;. τὴν", "ἐρωμένην; τὴν"]
+      - ["2.17.37", "1εἰς", "εἰς"]
+      - ["2.26.7", "κινεῖται,, ἄν", "κινεῖται, ἄν"]
+      - ["3.15.14", "διοικεῖται;· ὁ", "διοικεῖται; ὁ"]
+      - ["3.18.5a", "ἀπολέςαι", "ἀπολέσαι"]
+      - ["3.22.9", "σὺβούλευσαι", "σὺ βούλευσαι"]
+      - ["4.5.16", "ἀνθρωπικά,τοὺς", "ἀνθρωπικά, τοὺς"]
+      - ["4.8.23a", "φιλόσοφος;;", "φιλόσοφος;"]

@@ -11,6 +11,7 @@ None of the texts or data below are in this repository. The people and publisher
 | *Enchiridion*, Greek and English | Greek edited by Heinrich Schenkl, 1916; English by T. W. Higginson, 1890. Digital text by the [Perseus Digital Library](https://github.com/PerseusDL/canonical-greekLit) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | *Meditations*, Greek | Edited by Jan Hendrik Leopold, 1908. Digital text by the [Perseus Digital Library](https://github.com/PerseusDL/canonical-greekLit) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | *Meditations*, English | George Long, 1862. Digital text by [Standard Ebooks](https://standardebooks.org/) | Public domain in the United States |
+| *Discourses*, Greek (volunteer kit, not on the website yet) | Edited by Heinrich Schenkl, 1916. Digital text by the [Perseus Digital Library](https://github.com/PerseusDL/canonical-greekLit) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Seneca's three essays, Latin | Edited by John W. Basore, 1928 and 1932. Digital text by the [Perseus Digital Library](https://github.com/PerseusDL/canonical-latinLit) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Seneca's three essays, English | Aubrey Stewart, 1889. Digital text by [Standard Ebooks](https://standardebooks.org/) | Public domain in the United States |
 

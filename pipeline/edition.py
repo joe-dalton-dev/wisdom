@@ -204,7 +204,10 @@ def split_book(book: dict, root: pathlib.Path) -> list[dict]:
 
 
 def _speaker(book: dict, chapter: int) -> str:
-    """no_speaker_from: chapters from this one on are spoken by characters the text does not name."""
+    """no_speaker_from: chapters from this one on are spoken by characters the text does not name.
+    speakers: {0: Arrian} names another speaker for single chapters."""
+    if chapter in book.get("speakers", {}):
+        return book["speakers"][chapter]
     return "" if chapter >= book.get("no_speaker_from", 10 ** 6) else book.get("speaker", "")
 
 

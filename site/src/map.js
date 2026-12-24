@@ -146,8 +146,16 @@ function drawThreads({ ws, ts, word, centre, heads, pick, link, wide }) {
   const head = wide && [ws.length && [X.name, heads[0], "end"], [485, heads[1], "middle"], [690, heads[2], "start"], ts.some((t) => t.near.length) && [912, heads[3], "start"]].filter(Boolean).map(([x, s, at]) => text(x, 18, s, { at, size: 15, fill: SOFT }));
   return svg(`map ${wide ? "wide" : "tall"}`, wide ? 1104 : 380, H, ws.length ? `Writers on ${centre}, and its themes` : `The themes of ${centre}`, [head, people,
     ws.length === 0 && (wide ? text(X.a - 24, top + tall / 2 + 6, "No older comment linked yet", { at: "end", fill: SOFT }) : split("No older comment yet", 10).map((x, i) => text(X.a - 12, top + tall / 2 - 12 + i * 16, x, { at: "end", size: 13, fill: SOFT }))), rect(X.a, top, X.z - X.a, tall, HIT),
-    text((X.a + X.z) / 2, top + tall / 2 + 6, wide ? centre : centre.replace(/^\D+ /, ""), { at: "middle", size: wide ? (centre.length > 13 ? 17 : 22) : 16, bold: true }), themes,
+    middle((X.a + X.z) / 2, top + tall / 2, centre, wide), themes,
     ts.length === 0 && (wide ? text(X.theme - 100, top + tall / 2 + 6, `No theme found in this ${word}`, { fill: SOFT }) : split(`No theme found in this ${word}`, 14).map((x, i) => text(X.a + 66, top + tall / 2 - 16 + i * 16, x, { size: 13, fill: SOFT })))]);
+}
+
+/** The name in the middle box: on two lines when it is too long for one, and only the number on a phone. */
+function middle(x, y, name, wide) {
+  const at = name.lastIndexOf(" "), book = name.slice(0, at), o = { at: "middle", bold: true };
+  if (!wide) return text(x, y + 6, name.slice(at + 1), { ...o, size: 16 });
+  if (name.length <= 13) return text(x, y + 6, name, { ...o, size: 22 });
+  return html`${text(x, y - 4, book, { ...o, size: book.length > 13 ? 14 : 17 })}${text(x, y + 17, name.slice(at + 1), { ...o, size: 17 })}`;
 }
 
 /** The strip: a chapter from left to right, a dot where a writer comments on a verse and a mark where a theme is found. */

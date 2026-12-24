@@ -5,7 +5,7 @@ import { player } from "./listen.js";
 import { icons } from "./logo.js";
 import { MATCHED, account, own, recordings, spoken, visible } from "./pages.js";
 import { CSS, SCRIPT_AT } from "./reader-client.js";
-import { chapterOf, credit, name } from "./texts.js";
+import { chapterOf, credit, letters, name } from "./texts.js";
 
 // The reader: a book read through, one chapter after the other, on one page. It works for every labelled book and every text
 // without labels, and fills itself from the database. The settings are plain form fields that the stylesheet reads, so they work
@@ -158,7 +158,7 @@ export async function readText(s, slug, n) {
     blocks.at(-1).rows.push({ id: `p${c.n}.${(at - 1) * 200 + i + 1}`, ref: lines ? "" : ref, [mine]: words(r.ours, mine), ...(other && { [theirs]: words(r.theirs, theirs) }) });
   });
   const here = (k, page = 1) => `/wisdom/texts/${slug}/${k}/read${page > 1 || s.query.get("book") ? `?${[s.query.get("book") && pick && `book=${pick.slug}`, page > 1 && `page=${page}`].filter(Boolean).join("&")}` : ""}`;
-  const about = (x) => html`${x.author || x.title}`;
+  const about = (x) => html`${x.author || x.title}${letters(x) && html`. ${letters(x)}`}`;
   const kinds = [[mine, t.translation === 1 ? "English" : t.language, about(t)], ...(other ? [[theirs, other.translation === 1 ? other.language : other.language, about(other)]] : [])].sort((x) => (x[0] === "or" ? -1 : 1));
   const next = at < last ? here(c.n, at + 1) : c.n < t.chapters && here(c.n + 1);
   return frame(s, {

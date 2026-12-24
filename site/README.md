@@ -56,6 +56,10 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 `PEOPLE` is a database of its own because a load of the graph replaces its tables. Never load anything else into it.
 
+### AI apps
+
+A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
+
 ### Impressum
 
 `/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.

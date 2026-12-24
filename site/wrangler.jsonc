@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "wisdom",
-  "main": "src/index.js",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-22",
   // One pattern, so that /wisdom?from=somewhere is covered too.
   "routes": [{ "pattern": "joedalton.us/wisdom*", "zone_name": "joedalton.us" }, { "pattern": "firstscrolls.com", "custom_domain": true }],
@@ -16,7 +16,9 @@
     // The sender must be on a domain set up in Cloudflare's Email Sending. The real OWNER, who alone sees /wisdom/people, is set only
     // on the deployed Worker, so that no address stands in this public repository.
     "ROOT_HOST": "firstscrolls.com", // on this domain the site starts at /, elsewhere at /wisdom
-    "MAIL_FROM": "hello@firstscrolls.com", "OWNER": "local@example.com" },
+    "MAIL_FROM": "hello@firstscrolls.com",
+    "AGENTS": "https://agents.firstscrolls.com/callback", // where a reader goes back to after connecting an AI app (src/connect.js). Without it nobody can connect one
+    "OWNER": "local@example.com" },
   // How many pages one visitor can open in a minute (src/index.js). It only guards the bill and the site's speed.
   "ratelimits": [{ "name": "READS", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
   "send_email": [{ "name": "EMAIL" }],

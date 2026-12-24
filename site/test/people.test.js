@@ -303,6 +303,62 @@ test("people can delete themselves and sign out", async () => {
   assert.match((await tester.get("/john/1")).text, /<a href="\/wisdom\/me">Your account/); // also in the full view of the private site
 });
 
+test("a reader connects an AI app once, sees it, and can end it", async () => {
+  const { reads, redeem } = await import("../src/connect.js");
+  const AGENTS = "https://agents.example/callback", request = "a".repeat(64), env = { AGENTS };
+  const DE = { country: "DE", continent: "EU" };
+  const b = browser("public", {}, "192.0.2.1", DE, env);
+  assert.equal((await browser("public").get(`/connect?request=${request}`)).status, 404); // no agent server, no page
+  assert.equal((await b.get("/connect?request=short")).status, 404);
+  assert.equal((await b.get(`/connect?request=${request}`)).to, "/wisdom/join");
+  assert.equal((await b.post("/join", { email: "a@example.com" })).status, 200);
+  const back = (await b.post("/enter", { key: keyIn(mails.at(-1)) })).to;
+  assert.equal(back, `/wisdom/connect?request=${request}`); // signed up on the way
+  const page = await b.get(back.slice("/wisdom".length));
+  assert.match(page.text, /a@example\.com/);
+  assert.match(page.headers.get("content-security-policy"), /form-action 'self' https:\/\/agents\.example;/);
+  assert.doesNotMatch((await b.get("/me")).headers.get("content-security-policy"), /agents/);
+  assert.equal((await b.post("/connect", { request }, { origin: "https://evil.example" })).status, 403);
+  const codeFrom = async (who = b) => { const to = new URL((await who.post("/connect", { request })).to); assert.equal(to.origin + to.pathname, AGENTS); assert.equal(to.searchParams.get("request"), request); return to.searchParams.get("code"); };
+  const code = await codeFrom();
+  assert.equal(await redeem(PEOPLE, { code, request: "b".repeat(64), app: "X" }), null);
+  const got = await Promise.all([1, 2].map(() => redeem(PEOPLE, { code, request, app: "My <b>\n app" })));
+  assert.equal(got.filter(Boolean).length, 1); // once, also when asked twice at the same moment
+  const { connection, country } = got.find(Boolean);
+  assert.equal(country, "DE");
+  const may = await reads(PEOPLE, connection);
+  assert.ok(may.books.includes("john") && may.books.includes("matthew") && !may.books.includes("newbook"));
+  assert.deepEqual([...may.rights].sort(), ["free", "noncommercial"]);
+  assert.equal(may.country, "DE");
+  assert.ok(!JSON.stringify([got, may]).includes("example.com"));
+  const second = await redeem(PEOPLE, { code: await codeFrom(), request, app: "Two" });
+  assert.equal((await reads(PEOPLE, second.connection)).who, may.who); // one limit for one person
+  assert.match((await b.get("/me")).text, /My &lt;b&gt; app/);
+  // Nobody else can end it. The reader can.
+  const other = browser("public", {}, "192.0.2.2", US, env);
+  await signUp(other, "b@example.com");
+  await other.post("/me/disconnect", { connection });
+  assert.ok(await reads(PEOPLE, connection));
+  await b.post("/me/disconnect", { connection });
+  assert.equal(await reads(PEOPLE, connection), null);
+  // An unused code is no connection, runs out, and a deleted account ends everything.
+  const late = await codeFrom(other);
+  assert.equal(await reads(PEOPLE, (await PEOPLE.prepare("SELECT id FROM connections WHERE code IS NOT NULL").first()).id), null);
+  await PEOPLE.prepare("UPDATE connections SET expires = 1").run();
+  assert.equal(await redeem(PEOPLE, { code: late, request }), null);
+  const last = await redeem(PEOPLE, { code: await codeFrom(other), request, app: "" });
+  assert.equal(last.country, null); // outside Europe
+  assert.notEqual((await reads(PEOPLE, last.connection)).who, may.who);
+  assert.ok(await reads(PEOPLE, last.connection));
+  await PEOPLE.prepare("UPDATE connections SET expires = 1").run();
+  assert.equal(await reads(PEOPLE, last.connection), null);
+  const ends = await redeem(PEOPLE, { code: await codeFrom(other), request, app: "" });
+  await other.post("/me/delete");
+  assert.equal(await reads(PEOPLE, ends.connection), null);
+  for (const bad of [undefined, {}, { code: 1, request: {} }]) assert.equal(await redeem(PEOPLE, bad), null);
+  assert.equal(await reads(PEOPLE, null), null);
+});
+
 test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {
   assert.equal((await browser("private").get("/john/1")).status, 403); // no Access, no site
   const b = browser("private", access("tester@example.com"));

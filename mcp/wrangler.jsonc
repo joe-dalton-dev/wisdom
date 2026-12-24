@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wisdom-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "mcp.firstscrolls.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "redact_query_string": true },
+  // "tester" also opens books not yet published and texts whose rights are not settled. Without it, only what visitors may read.
+  "vars": { "AUDIENCE": "tester" },
+  // Never bind wisdom-people (who signed up) here.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" },
+    { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" },
+    { "binding": "SEARCH", "database_name": "wisdom-search", "database_id": "3923e3d9-8e1e-4761-894a-00ab0de9d191" }
+  ],
+  // A stand-in sign-in for `wrangler dev` only.
+  "access": { "dev": { "aud": "local", "identity": { "email": "local@example.com" } } }
+}

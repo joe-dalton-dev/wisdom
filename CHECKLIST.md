@@ -1,5 +1,7 @@
 # Project checklist
 
+This is the task list of the first plan (November 2026). What has been done since is in docs/decisions.md and codebook/labelled.yaml.
+
 The live copy is the "Project checklist" sheet in Google Drive → Wisdom Graph → 00 Start here. This file is regenerated from `project/checklist.csv`; edit the CSV, not this file.
 
 ## 0 Setup

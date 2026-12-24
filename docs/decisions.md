@@ -113,6 +113,12 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 - T0309 Kingdom of God and T0310 Hope (codebook 0.4.0), added after the 26 books were labelled. They go only on the verses where the readers had suggested them (53 and 35), through `corrections.jsonl`. No model run, so other verses may deserve them too. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - John and the Enchiridion were not looked at for these two. The 26 books are not run through `panel` again: the longer list changes every request, so they would be paid for twice.
 
+## 2026-12-24 · Four themes from the Tirukkural, and the list is settled (maintainer)
+
+- T0408 Gratitude, T0707 Romantic love & longing, T1008 Learning and T1009 Strategy & planning (codebook 0.5.0). An exception to the 20-sentence, 3-book, 2-tradition rule.
+- What is in our power (T0907) no longer stands in for a second theme that also fits.
+- New ideas now wait under `ideas:` in `codebook/versions.yaml`.
+
 ## 2026-12-24 · Slips in the digital copies of the Stoics
 
 - Words broken at a line end are joined, and misprints ("eum" for "cum") are listed per passage in the config and put right after the cutting, so no passage gets a new number. The Latin was compared with the Latin Library copy; only clear misprints were changed, not the readings where editors differ.
@@ -136,3 +142,29 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 ## 2026-12-24 · A rule can be dropped after the run
 
 - `corrections.jsonl` also takes `"kind": "norms"`, with the quoted words of the rule in `"remove"`. First use: Meditations 8.42, where the judge kept a rule and gave no reason for it.
+
+## 2026-12-24 · The project is called First Scrolls (maintainer)
+
+- The name replaces Wisdom Graph. The website will be at firstscrolls.com. The repository keeps its address, and the base prompt keeps the old name until its next version, because changing it would change every request.
+
+## 2026-12-24 · Mission and respect (maintainer)
+
+- The mission statement on the first page is approved, with the heading "Read what was actually written".
+- First Scrolls studies texts, not people. It doesn't judge beliefs or criticize a faith. Criticism is about a specific work. Practices that conflict are treated with respect unless they are illegal. The website holds no debates.
+
+## 2026-12-24 · Funders get credit, but no say in the findings (maintainer)
+
+- Part of every request for funding. Funders don't choose, change or preview what we find.
+
+## 2026-12-24 · Who will read what (maintainer)
+
+- When the website opens, everyone can read John and the Enchiridion. A free sign-up opens the other labelled books and the texts whose rights allow it. Texts whose rights are unsettled stay with testers. The data can't be downloaded. This replaces "Other books stay private" (2026-12-22). Opening the site needs a separate yes.
+
+## 2026-12-22 to 2026-12-24 · Standing rules for every book (maintainer)
+
+Recorded together here on 2026-12-24:
+- Look for the original-language text first, for every tradition.
+- Settle the theme list, then label each book once.
+- For every analysis, look for earlier scholars or critics who did the same work, and compare.
+- Every book gets the same page: the original, our own close translation and a published one side by side, then notes, findings, commentary and maps. Pages fill themselves from the database.
+- The project is not commercial.

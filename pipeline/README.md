@@ -1,4 +1,8 @@
-# Pipeline (pilot version)
+# Pipeline
+
+The programs that cut, label, check and publish the texts. [docs/architecture.md](../docs/architecture.md) explains the method. The labels on the website are made by `panel.py`: two Claude readers and a judge, described under [Local models](#local-models-the-gospel-of-john-in-greek), where it started. The first part of this page is the November pilot, which still runs.
+
+# The first pilot
 
 Runs the level 1 agents (S1–S4) on Claude Haiku 5.5 over the 6 pilot books. Text is split by code; Claude only labels; every reply is checked by the V1 verifier before it is saved.
 

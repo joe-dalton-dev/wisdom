@@ -3,6 +3,10 @@ description: Register a finished chunk you uploaded to Drive 03 Outputs/incoming
 title: "[results] chunk "
 labels: ["results"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Not in use at the moment: books are labelled by the maintainer. See docs/guide-runner.md.
   - type: input
     id: chunk
     attributes:

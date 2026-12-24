@@ -30,12 +30,12 @@ const access = (email) => ({ access: { getIdentity: async () => ({ email }) } })
 /** One browser: it keeps its cookies and follows no redirects. */
 const US = { country: "US", continent: "NA", regionCode: "OH" };
 const asked = (url, init, cf = US) => Object.defineProperty(new Request(url, init), "cf", { value: cf });
-function browser(mode = "public", ctx = {}, ip = "192.0.2.1", cf = US) {
+function browser(mode = "public", ctx = {}, ip = "192.0.2.1", cf = US, env = {}) {
   const jar = new Map();
   const ask = async (method, path, body, headers = {}) => {
     const waits = [];
     const r = await worker.fetch(asked(`${ORIGIN}/wisdom${path}`, { method, body: body && new URLSearchParams(body), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), "cf-connecting-ip": ip, ...(method === "POST" && { origin: ORIGIN }), ...headers } }, cf),
-      { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: mode, MAIL_FROM: "hello@example.org", OWNER }, { waitUntil: (p) => waits.push(p), ...ctx });
+      { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: mode, MAIL_FROM: "hello@example.org", OWNER, ...env }, { waitUntil: (p) => waits.push(p), ...ctx });
     await Promise.all(waits);
     for (const c of r.headers.getSetCookie()) {
       const [, k, v] = c.match(/^([^=]+)=([^;]*)/);
@@ -146,6 +146,63 @@ test("nobody can flood an address, and one place cannot ask without end", async 
   const b = from(99), other = [];
   for (let i = 0; i < 12; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
   assert.deepEqual(other, [...Array(10).fill(200), 429, 429]);
+});
+
+test("changing the end of an IPv6 address does not give more tries, and readers can sign in when new addresses have used up their share", async () => {
+  const from = (ip) => browser("public", {}, ip);
+  const tries = [];
+  for (let i = 0; i < 11; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
+  assert.deepEqual(tries, [...Array(10).fill(200), 429]);
+  await signUp(from("203.0.113.1"), "old@example.com");
+  const t = Math.floor(Date.now() / 1000);
+  await PEOPLE.batch(Array.from({ length: 140 }, (_, i) => PEOPLE.prepare("INSERT INTO links VALUES (?, 'enter', ?, 0, ?, ?, NULL)").bind(`h${i}`, `n${i}@example.com`, t, t + 60)));
+  assert.equal((await from("203.0.113.2").post("/join", { email: "new@example.com" })).status, 429);
+  assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 200);
+});
+
+test("the check against robots stands before every email, and only the form may load it", async () => {
+  const real = globalThis.fetch, b = browser("public", {}, "192.0.2.1", US, { TURNSTILE_KEY: "site-key", TURNSTILE_SECRET: "hush" });
+  const sent = [];
+  let says = async () => Response.json({ success: true });
+  globalThis.fetch = async (url, init) => { sent.push([String(url), Object.fromEntries(init.body)]); return says(); };
+  try {
+    const page = await b.get("/join"), csp = (r) => r.headers.get("content-security-policy");
+    assert.match(page.text, /data-sitekey="site-key"/);
+    assert.ok(!page.text.includes("hush"));
+    assert.match(csp(page), /script-src https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com$/);
+    for (const p of ["/john/1", "/read", "/enter?key=x"]) assert.doesNotMatch(csp(await b.get(p)), /challenges/, p);
+    assert.doesNotMatch((await browser().get("/join")).text, /turnstile/); // without a key there is no check
+    assert.equal((await b.post("/join", { email: "a@example.com" })).status, 403);
+    assert.equal(sent.length, 0); // no pass, nothing to ask
+    const again = { email: "a@example.com", "cf-turnstile-response": "pass" };
+    for (const bad of [async () => Response.json({ success: false, "error-codes": ["invalid-input-response"] }), async () => new Response("oops", { status: 500 }), async () => { throw new Error("down"); }]) {
+      says = bad;
+      const r = await b.post("/join", again);
+      assert.equal(r.status, 403);
+      assert.match(r.text, /value="a@example\.com"/); // nothing to type again
+    }
+    assert.equal(mails.length, 0);
+    says = async () => Response.json({ success: true });
+    assert.equal((await b.post("/join", again)).status, 200);
+    assert.equal(mails.length, 1);
+    assert.deepEqual(sent.at(-1), ["https://challenges.cloudflare.com/turnstile/v0/siteverify", { secret: "hush", response: "pass" }]);
+    const half = browser("public", {}, "192.0.2.1", US, { TURNSTILE_KEY: "site-key" });
+    assert.equal((await half.post("/join", again)).status, 403); // the secret is missing: closed, not open
+  } finally { globalThis.fetch = real; }
+});
+
+test("one visitor can't open pages without end, and a form can't be larger than it says", async () => {
+  const keys = [], READS = { limit: async ({ key }) => { keys.push(key); return { success: keys.length < 3 }; } };
+  const b = browser("public", {}, "2001:db8:1:2:3::4", US, { READS });
+  assert.deepEqual([(await b.get("/john/1")).status, (await b.get("/john/1")).status], [200, 200]);
+  const r = await b.get("/john/1");
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get("retry-after"), "60");
+  assert.deepEqual(new Set(keys), new Set(["2001:db8:1:2"]));
+  const body = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(`email=a@example.com&x=${"y".repeat(30000)}`)); c.close(); } });
+  const big = asked(`${ORIGIN}/wisdom/join`, { method: "POST", body, duplex: "half", headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "192.0.2.9" } });
+  assert.equal((await worker.fetch(big, { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: "public", OWNER }, { waitUntil() {} })).status, 400);
+  assert.equal(mails.length, 0);
 });
 
 test("the mailing list is off unless ticked, and counts only after a second email is confirmed", async () => {

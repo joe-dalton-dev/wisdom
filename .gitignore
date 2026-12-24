@@ -21,3 +21,4 @@ config/*.yaml
 __pycache__/
 *.pyc
 .venv/
+.dev.vars

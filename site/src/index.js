@@ -1,6 +1,7 @@
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
-import { answer, gate, reader, remember, takes } from "./people.js";
+import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
+import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
 import { home, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
@@ -36,7 +37,8 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-// The reader and the list of books are the only pages with a script. It is our own, and it may fetch from this site alone: the next chapter.
+// The reader and the list of books have a script. It is our own, and it may fetch from this site alone: the next chapter.
+// The sign-up form is the only page with a script from elsewhere: the check against robots (robots.js).
 const withScript = (page, headers) => ([read, readBook, readText].includes(page) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
 const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
@@ -80,7 +82,10 @@ export default {
     const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
+    if (!base) headers["strict-transport-security"] = "max-age=31536000"; // on our own domain only, the other one also holds another site
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
+    // Keeps one visitor from running up the bill for the database or slowing the site down. Far above what a person reads.
+    if (env.READS && !(await env.READS.limit({ key: placeOf(request) })).success) return new Response("That was a lot of pages in a short time. Please wait a minute and try again.", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
     if (closed && path !== "/" && !(path === "/impressum" && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
@@ -103,7 +108,7 @@ export default {
           people: env.PEOPLE, library: env.TEXTS, texts: env.TEXTS, closed: !open, open: who.books !== null,
           origin: url.origin, root: `${url.origin}${base}`, mail: env.EMAIL, from: env.MAIL_FROM,
           onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks; the owner may try any address
-          cf: request.cf,
+          cf: request.cf, robots: { key: env.TURNSTILE_KEY, secret: env.TURNSTILE_SECRET },
           isOwner: async () => !open && Boolean(env.OWNER) && (await identity()) === env.OWNER.toLowerCase(),
         });
         confine();
@@ -114,7 +119,7 @@ export default {
           const a = await answer(site, request, path);
           if (a instanceof Response) return moved(a, base);
           const [status, body] = Array.isArray(a) ? a : a ? [200, a] : [404, await notFound(site)];
-          return new Response(local(await body, base), { status, headers: { ...headers, "cache-control": "private, no-store", "referrer-policy": "same-origin", "x-robots-tag": "noindex" } });
+          return new Response(local(await body, base), { status, headers: { ...headers, ...(path === "/join" && site.robots.key && { "content-security-policy": `${headers["content-security-policy"]}; ${BOT_CHECK}` }), "cache-control": "private, no-store", "referrer-policy": "same-origin", "x-robots-tag": "noindex" } });
         }
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
       }

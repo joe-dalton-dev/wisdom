@@ -11,6 +11,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
+| `src/robots.js` | The check against robots on the sign-up form |
 | `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
@@ -45,6 +46,8 @@ With the `PEOPLE` binding (database `wisdom-people`, tables in `people.sql`, kep
 - **Testers only**: only on the private site. A book that is not in the table counts as this.
 
 Texts without labels are opened by the column `rights` in `texts.sql`: `free` or `noncommercial`. Those marked `check` or `no` can't be opened by any setting.
+
+The form has a check against robots, Cloudflare Turnstile (`src/robots.js`, free). It runs when the Worker has `TURNSTILE_KEY` and the secret `TURNSTILE_SECRET`; with only the key, nobody gets through. To try it locally, put Cloudflare's [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) in `site/.dev.vars`. Besides that there are limits per address, per place and per day (top of `src/people.js`), and `READS` in `wrangler.jsonc` limits how many pages one visitor opens in a minute.
 
 The mailing list is separate: a box that starts empty, then a second email to confirm. Write only to `list = 'yes'`, and put `/wisdom/list/leave?key=<leave_key>` in every email. The owner's page shows who signed up, their last visit, the books they opened and who is on the list. It exists only on the private site, for the address in `OWNER`; that variable is set on the deployed Worker, not here. While the site is private, sign-in links go only to the address the person used for Cloudflare Access, so nobody else gets an email. **See it as a visitor** in the top bar shows the site as it will open.
 

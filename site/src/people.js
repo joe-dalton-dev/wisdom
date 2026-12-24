@@ -1,10 +1,11 @@
 import { html } from "./html.js";
 import { layout } from "./pages.js";
+import { botCheck, isPerson } from "./robots.js";
 
 // Free sign-up by a link in an email, the mailing list, and the owner's page about both. The tables are in site/people.sql.
 const HOUR = 3600, DAY = 24 * HOUR;
 const ENTER = HOUR / 2, CONFIRM = 7 * DAY, SESSION = 90 * DAY; // how long a sign-in link, a mailing list link and a sign-in last
-const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 180; // emails to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200)
+const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 180, FOR_NEW = 140; // emails to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200), and how many of those may go to new addresses, so that readers can always sign in
 const PER_PAGE = 100;
 export const WORDING = "Yes, send me the newsletter: new books, who sponsored them, and new findings. I can leave the list at any time.";
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
@@ -74,7 +75,7 @@ const KINDS = {
 async function send(s, purpose, email, wantsList = false) {
   const k = KINDS[purpose], key = secret(), t = now(), hashed = await hash(key);
   const made = await run(s, `INSERT INTO links SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL
-    WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < ${PER_DAY}`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
+    WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < CASE WHEN EXISTS (SELECT 1 FROM people WHERE email = ?3) THEN ${PER_DAY} ELSE ${FOR_NEW} END`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
   if (!made) return false;
   const to = `${s.root}${k.path}?key=${key}`;
   try {
@@ -98,10 +99,15 @@ async function askList(s, person) {
   return true;
 }
 
+/** Where a request comes from: the address, or for IPv6 the part that belongs to one connection. `parts` 3 takes in a whole customer of a provider. */
+export function placeOf(request, parts = 4) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "none";
+  return ip.includes(":") ? ip.split(":").slice(0, parts).join(":") : ip;
+}
+
 /** Counts a request from one place. The address itself is never kept: only a hash with a salt that is thrown away after a day. */
 async function tooMany(s, request) {
-  const t = now(), ip = request.headers.get("cf-connecting-ip") ?? "none";
-  const place = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const t = now(), place = placeOf(request, 3);
   const today = `salt:${Math.floor(t / DAY)}`;
   await s.people.batch([
     s.people.prepare("DELETE FROM tries WHERE at < ?").bind(t - DAY),
@@ -119,14 +125,15 @@ const join = (s, problem = "", email = "") => says(s, problem ? "We did not send
 <form method="post" action="/wisdom/join" class="stack"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${email}">
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
-<button class="btn main">Send me the link</button></form>
-<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
+${botCheck(s.robots)}<button class="btn main">Send me the link</button></form>
+<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days.${s.robots?.key && " A check by Cloudflare keeps robots out of this form."} <a href="https://joedalton.us/privacy">Privacy</a></p>`);
 
 async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
   const email = address(form.get("email"));
   if (!email) return [400, join(s, "That doesn't look like an email address. Please check it.", String(form.get("email") ?? "").slice(0, 254))];
   if (s.onlyTo && email !== (await s.onlyTo()) && !(await s.isOwner())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
+  if (!(await isPerson(s.robots, form.get("cf-turnstile-response")))) return [403, join(s, "The check that keeps robots out did not finish. Please wait until it shows a tick, then press the button again.", email)];
   if ((await tooMany(s, request)) || !(await send(s, "enter", email, form.get("list") === "yes"))) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
   return says(s, "Look in your inbox", html`<p class="lead">We sent a link to ${email}. It works once, for 30 minutes.</p><p>Nothing there after a few minutes? Look in your spam folder, or <a href="/wisdom/join">try again</a>.</p>`);
 }
@@ -176,7 +183,7 @@ async function me(s) {
 <h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>${p.track ? "None yet." : "We don’t note what you read."}</p>`}
 ${p.track ? html`<p class="read">We note these to see what people read. You can turn that off. It also deletes the list, and you can still read everything.</p><form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="off">Don’t note what I read</button></form>` : html`<form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="on">Note the books I open</button></form>`}
 <h2>Leave</h2><form method="post" action="/wisdom/me/out"><button class="btn">Sign out</button></form>
-<details><summary>Delete my account</summary><p>This deletes your address, the list of books you opened and your place on the mailing list, at once and for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn">Delete everything</button></form></details>`);
+<details><summary>Delete my account</summary><p>This deletes your address, the list of books you opened and your place on the mailing list from the site at once. Our provider’s backups hold them for up to 30 more days, then they are gone for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn">Delete everything</button></form></details>`);
 }
 
 /** The names of the books in some visits. */
@@ -310,6 +317,18 @@ const erase = (s, person) => s.people.batch([
   s.people.prepare("DELETE FROM people WHERE id = ?").bind(person.id), // sessions and visits go with it
 ]);
 
+const LARGEST = 20000; // bytes in a form
+/** A form that was sent to us, or null if it is too large. It is counted while it comes in, because the sender's own figure can be wrong. */
+async function formOf(request) {
+  const parts = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    if ((size += part.length) > LARGEST) return null;
+    parts.push(part);
+  }
+  return new Response(new Blob(parts), { headers: { "content-type": request.headers.get("content-type") } }).formData().catch(() => null);
+}
+
 /** Answers the addresses above: a page, [status, page], a Response, or null if there is no such page. */
 export async function answer(s, request, path) {
   const table = request.method === "POST" ? POST : GET;
@@ -317,7 +336,7 @@ export async function answer(s, request, path) {
   if (request.method !== "POST") return table[path](s);
   // A form on another site must not act for our reader. Only a mail program's "unsubscribe" comes without an origin, and it brings a key.
   if (request.headers.get("origin") !== s.origin && path !== "/list/leave") return new Response("This form was sent from another site.", { status: 403, headers: { "cache-control": "no-store" } });
-  if (Number(request.headers.get("content-length") ?? 0) > 20000 || !/^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(request.headers.get("content-type") ?? "")) return new Response("Bad request", { status: 400 });
-  return table[path](s, request, await request.formData());
+  const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(request.headers.get("content-type") ?? "") && (await formOf(request));
+  return form ? table[path](s, request, form) : new Response("Bad request", { status: 400 });
 }
 export const takes = (path) => Object.hasOwn(GET, path) || Object.hasOwn(POST, path);

@@ -30,7 +30,7 @@ function tables(country) {
     },
     texts: {
       texts: `SELECT x.id, x.slug, x.source_id, x.title, x.author, x.language, x.lang, x.direction, x.translation, x.words, x.chapters, x.passages, x.credit, x.url, x.problem, CASE WHEN x.withheld <> '' OR ${open("text", "x.source_id")} THEN x.withheld ELSE '${BLOCKED}' END withheld, x.rights FROM texts x`,
-      recordings: `SELECT x.* FROM recordings x WHERE ${open("recording", "x.page")}`,
+      recordings: `SELECT x.* FROM recordings x WHERE ${open("recording", "x.page")} AND ${open("text", "(SELECT t.source_id FROM texts t WHERE t.id = x.text)")}`,
     },
   };
 }

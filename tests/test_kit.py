@@ -24,6 +24,8 @@ from tests.test_edition import TEI
 FAKE = r'''#!%s
 import json, os, pathlib, re, sys
 a = sys.argv[1:]
+if a == ["--version"]:
+    print(os.environ.get("FAKE_VERSION", "2.1.290") + " (Claude Code)"); sys.exit()
 get = lambda k: a[a.index(k) + 1]
 assert "ANTHROPIC_API_KEY" not in os.environ and not os.listdir(".") and get("--tools") == ""
 log = pathlib.Path(os.environ["FAKE_LOG"])
@@ -101,12 +103,12 @@ class Kit(unittest.TestCase):
         self.assertEqual(len((self.home / "log").read_text()), 9)
 
     def test_an_old_claude_code_is_named(self):
-        (self.home / "claude").write_text("#!/bin/sh\necho \"error: unknown option '--x'\" >&2\nexit 1\n", encoding="utf-8")
-        with self.assertRaisesRegex(kit.Stop, "claude update"):
+        with mock.patch.dict(os.environ, {"FAKE_VERSION": "2.1.113"}), self.assertRaisesRegex(kit.Stop, "2.1.113.*claude update"):
             self.sent()
+        self.assertFalse((self.home / "log").exists())  # before any request
 
     def test_an_expired_sign_in_is_explained(self):
-        (self.home / "claude").write_text("#!/bin/sh\necho '{\"is_error\": true, \"result\": \"Failed to authenticate. API Error: 401\"}'\nexit 1\n", encoding="utf-8")
+        (self.home / "claude").write_text("#!/bin/sh\n[ $1 = --version ] && echo 2.2.0 && exit\necho '{\"is_error\": true, \"result\": \"Failed to authenticate. API Error: 401\"}'\nexit 1\n", encoding="utf-8")
         with self.assertRaisesRegex(kit.Stop, "claude auth login"):
             self.sent()
 

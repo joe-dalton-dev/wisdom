@@ -43,6 +43,7 @@ FORMAT = 1
 HOME = pathlib.Path("data/kit")
 SEND_TO = "hello@firstscrolls.com"
 ROUNDS = 3  # tries per window; later ones ask only for what is missing
+OLDEST = (2, 1, 290)  # the first Claude Code that can use the judge's model
 TIMEOUT = 900  # seconds for one request
 MAX_BYTES = 5_000_000  # a part of 50 passages is well under 1 MB
 MAX_TEXT = 600  # letters in any one piece of text in an answer
@@ -176,6 +177,12 @@ def find_claude() -> str:
     if exe.lower().endswith((".cmd", ".bat", ".ps1")):
         raise Stop("This Claude Code was installed through npm, which breaks long requests on Windows. Install it with the "
                    "Windows installer from https://code.claude.com and try again.")
+    # Asked first, so that nobody spends their plan on the readers and is stopped at the judge.
+    said = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8", timeout=60).stdout
+    found = re.search(r"(\d+)\.(\d+)\.(\d+)", said)
+    if not found or tuple(map(int, found.groups())) < OLDEST:
+        raise Stop(f"The kit needs Claude Code {'.'.join(map(str, OLDEST))} or newer, and this one is {found[0] if found else 'unknown'}. "
+                   "Run `claude update`, then try again.")
     return exe
 
 

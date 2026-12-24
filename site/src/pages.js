@@ -2,6 +2,7 @@ import style from "./style.css";
 import { css, greekIn, html, marked, markedAll } from "./html.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, goals } from "./funding.js";
+import { part, text, texts as allTexts } from "./texts.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
@@ -262,7 +263,7 @@ export async function read(s) {
   const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, b.shelf, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
-  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${books.size === 0 && html`<p>No book is open to read yet.</p>`}
+  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${s.texts && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}
 ${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
 <div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div>`);
 }
@@ -553,6 +554,9 @@ ${last > 1 && html`<p class="src">Page ${page} of ${last}</p>`}${here.map((id) =
 ${last > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${to(page - 1)}">Previous page</a>`}${page < last && html`<a class="btn" href="${to(page + 1)}">Next page</a>`}</nav>`}</div>`);
 }
 
+export const library = (s) => allTexts(s, layout);
+export const libraryText = (s, ...at) => text(s, layout, ...at);
+export const libraryPart = (s, ...at) => part(s, layout, ...at);
 export const funding = (s) => fundingPage(s, layout);
 export const fund = (s, ...at) => fundPage(s, layout, ...at);
 

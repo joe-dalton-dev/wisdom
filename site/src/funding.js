@@ -1,5 +1,6 @@
 import { fundedMap } from "./collection.js";
 import { html } from "./html.js";
+import { place } from "./texts.js";
 
 // Costs are never stored for a text that is not labelled yet: they are worked out here from its length and the rates in
 // `meta`, so one changed row or rate shows up in every total at once.
@@ -91,7 +92,7 @@ ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only 
 
 /** One book: what it is, what it costs and where it stands. The address to share when asking for its funding. */
 export async function fund(s, layout, tradition, id) {
-  const [m, [c]] = await Promise.all([facts(s), all(s, `SELECT c.*, ${LOW} low, ${HIGH} high, t.name place, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
+  const [m, where, [c]] = await Promise.all([facts(s), place(s, tradition, id), all(s, `SELECT c.*, ${LOW} low, ${HIGH} high, t.name place, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
     FROM corpus c JOIN traditions t ON t.id = c.tradition LEFT JOIN books b ON b.id = c.book WHERE c.tradition = ? AND c.id = ?`, tradition, id)]);
   if (!c) return null;
   const readable = c.chapter != null && (!s.open || c.published === 1);
@@ -101,6 +102,7 @@ export async function fund(s, layout, tradition, id) {
 <p class="lead">${c.author || c.collection}</p><div class="two"><div class="panel"><p>${tag(c.status)}</p><p class="big">${price(c)}</p>
 <p>${c.status === "done" ? "What it cost to label." : "What it would cost to label. This is an estimate."}</p>${c.note && html`<p class="src">${c.note}</p>`}
 ${readable && html`<p><a class="btn main" href="/wisdom/${c.book}/${c.chapter}">Read it here</a></p>`}
+${!readable && where && html`<p>${where.withheld ? html`<a href="/wisdom/texts/${where.slug}">About the copy we hold</a>` : html`<a class="btn main" href="/wisdom/texts/${where.slug}${where.first > 1 && `/${where.first}`}">Read the text</a>`}</p>`}
 ${wanted && (m.support_url ? html`<p><a class="btn main" href="${m.support_url}">Fund this book</a></p>` : html`<p class="note">Donations are not open yet.</p>`)}</div>
 <div><h2>About this text</h2><dl class="refs"><dt>Read in</dt><dd>${c.language}</dd><dt>Length</dt><dd>About ${length(c.words)} in English</dd><dt>Collection</dt><dd>${c.collection}</dd>
 ${c.edition && html`<dt>Edition</dt><dd>${c.edition}</dd>`}<dt>Copy from</dt><dd>${link ? html`<a href="${c.source}">${new URL(c.source).hostname}</a>` : c.source || "Not known"}</dd><dt>Rights</dt><dd>${c.rights || "Not known"}</dd></dl></div></div>

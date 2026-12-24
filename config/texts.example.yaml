@@ -7,6 +7,7 @@ ids: data/texts/ids.json            # keep this file: the live database uses its
 already: [bib/gnt, perseus/tlg0031.*]   # on the site as labelled books
 withhold:                           # by the index's can_publish: loaded, but the site doesn't show the words
   "No": Its rights do not allow showing the text here.
+  Check first: Its rights have not been checked yet, so the text is kept but not shown.
 beside:                             # originals and translations the index doesn't pair, but whose chapters have the same names
   bib/tan: [bib/jps, bib/kjv]
 parts:                              # a file that holds several books of the graph: the first letters of its chapters' keys, and corpus.id

@@ -32,7 +32,7 @@ SMALL = 400  # words; numbered parts longer than this on average are chapters, n
 MAX_STATEMENT = 90_000  # bytes; D1 refuses statements over 100 KB
 CODES = {"Greek": "grc", "Latin": "la", "Hebrew": "he", "Aramaic": "arc", "Hebrew and Aramaic": "he", "Judeo-Arabic": "jrb", "Arabic": "ar", "Persian": "fa",
          "Syriac": "syr", "Sanskrit": "sa", "Vedic Sanskrit": "sa", "Pali": "pi", "Classical Chinese": "zh-Hant", "Chinese": "zh-Hant", "Tamil": "ta",
-         "Old Norse": "non", "Coptic": "cop", "Egyptian": "egy", "German": "de", "French": "fr", "Italian": "it", "Spanish": "es", "Japanese": "ja", "English": "en"}
+         "Old Norse": "non", "Coptic": "cop", "Egyptian": "egy", "German": "de", "French": "fr", "Italian": "it", "Spanish": "es", "Japanese": "ja", "English": "en", "Akkadian": "akk", "Modern Greek": "el", "Russian": "ru", "Portuguese": "pt", "Tibetan": "bo"}
 RTL = {"he", "arc", "jrb", "ar", "fa", "syr"}
 SKIPPED = re.compile(r"\b(contents|index|title page|errata|list of (plates|illustrations|figures|maps)|illustrations|plates|bibliography|advertisements?)\b", re.I)
 _PAGE_NO = re.compile(r"\s*(\{p\.? ?[0-9ivxlc]+\}|\[p\.? ?[0-9ivxlc]+\]|\[fp\. [0-9ivxlc]+\]|\{[0-9]+\}|\[Pg [0-9ivxlc]+\])\s*", re.I)

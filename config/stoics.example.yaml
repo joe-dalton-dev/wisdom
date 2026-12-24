@@ -35,6 +35,14 @@ books:
     lang: grc
     edition: canonical-greekLit/data/tlg0562/tlg001/tlg0562.tlg001.perseus-grc2.xml
     sha256: 2cbd5d0262b4904b71651d56ed84951e92821affacded48264ce79c8457fab96
+    typos:                                    # [ref, as in the file, as it should be]
+      - ["7.9a", "σύνὸεσις", "σύνδεσις"]
+      - ["7.74", "φύσιν·μὴ", "φύσιν· μὴ"]
+      - ["8.17a", "ἐπὶ·σοί", "ἐπὶ σοί"]
+      - ["9.2c", "ἀνθρώπων,καθὸ", "ἀνθρώπων, καθὸ"]
+      - ["10.8.2a", "ὲν τούτοις", "ἐν τούτοις"]
+      - ["11.5", "γίνεται ὴ ἐκ", "γίνεται ἢ ἐκ"]
+      - ["11.18.1c", "τραπέζης, ὲν", "τραπέζης, ἐν"]
   - id: shortness
     short: Shortness of Life
     title: "Seneca, On the Shortness of Life"
@@ -46,6 +54,21 @@ books:
     drop_levels: 1                            # the file counts the essay as one book; citations leave that out
     edition: canonical-latinLit/data/stoa0255/stoa004/stoa0255.stoa004.perseus-lat2.xml
     sha256: 11914fce1e8ae37ebccef967ee6287982e5366e3faf4949548a48a67ae88773f
+    typos:                                    # [ref, as in the file, as it should be], checked against the Latin Library copy
+      - ["1.4b", "crescunt» ita", "crescunt: ita"]
+      - ["3.4d", "tune vivere", "tunc vivere"]
+      - ["7.1b", "ventrem ae", "ventrem ac"]
+      - ["7.1b", "isti viribus", "isti virilius"]
+      - ["11.1d", "fruerentur* quam", "fruerentur, quam"]
+      - ["12.1b", "e vocant", "evocant"]
+      - ["12.5a", "a coeo", "a coco"]
+      - ["12.5b", "secuntur,ut", "secuntur, ut"]
+      - ["12.6a", "numeraverim,qui", "numeraverim, qui"]
+      - ["13.7b", "tune credidit", "tunc credidit"]
+      - ["14.5b", "nocte convenio,", "nocte conveniri,"]
+      - ["16.5b", "care mereantur", "care mercantur"]
+      - ["17.5a", "deposimus", "deposuimus"]
+      - ["19.2a", "sanguis, agentibus", "sanguis, vigentibus"]
   - id: providence
     short: On Providence
     title: "Seneca, On Providence"
@@ -57,6 +80,18 @@ books:
     drop_levels: 1
     edition: canonical-latinLit/data/stoa0255/stoa012/stoa0255.stoa012.perseus-lat2.xml
     sha256: 4056eff32bcd1af38d225bd2fddc256d402fce25d4f58e94717aeabf15af0e16
+    typos:                                    # [ref, as in the file, as it should be], checked against the Latin Library copy
+      - ["1.4b", "sed querens.", "sed quereris."]
+      - ["2.2b", "eum periculo", "cum periculo"]
+      - ["2.3a", "eum fortissimis", "cum fortissimis"]
+      - ["2.11", "discedendum fugam", "discedentium fugam"]
+      - ["3.2a", "e veniunt", "eveniunt"]
+      - ["3.3c", "Quid ego istum", "Quid ergo istum"]
+      - ["3.6a", "tam eum Pyrrho", "tam cum Pyrrho"]
+      - ["3.6a", "quam eum divitiis", "quam cum divitiis"]
+      - ["4.13a", "agilia Sunt", "agilia sunt"]
+      - ["5.1b", "tribu erit", "tribuerit"]
+      - ["5.8a", "parti sumus", "parati sumus"]
   - id: happylife
     short: On a Happy Life
     title: "Seneca, On the Happy Life"
@@ -68,3 +103,26 @@ books:
     drop_levels: 1
     edition: canonical-latinLit/data/stoa0255/stoa014/stoa0255.stoa014.perseus-lat2.xml
     sha256: 70c4195b96ac64108eb9959c16717b0f08a3a2c869a6cb2cea825df66bb76cdf
+    typos:                                    # [ref, as in the file, as it should be], checked against the Latin Library copy
+      - ["3.2b", "Nostram autem eum", "Nostram autem cum"]
+      - ["3.4b", "parva ae", "parva ac"]
+      - ["4.3a", "e vagari", "evagari"]
+      - ["6.1b", "quae obiectare", "quae oblectare"]
+      - ["7.1a", "in iliis", "in illis"]
+      - ["7.1d", "honestaquaedam", "honesta, quaedam"]
+      - ["9.3a", "quae eum cursum", "quae cum cursum"]
+      - ["10.3a", "aurem pervenit", "aurem pervellit"]
+      - ["14.2b", "feras eum", "feras cum"]
+      - ["15.6b", "dest aliquid", "deest aliquid"]
+      - ["17.2c", "perite servitur", "perite struitur"]
+      - ["19.2a", "laudent virorum", "laudem virorum"]
+      - ["19.3a", "mirum, eum", "mirum, cum"]
+      - ["19.3c", "ahenam", "alienam"]
+      - ["21.3a", "Cato eum", "Cato cum"]
+      - ["23.5a", "donabit eum", "donabit cum"]
+      - ["24.5b", "diei", "dici"]
+      - ["25.4c", "superbi ae", "superbi ac"]
+      - ["26.3a", "Inditis", "luditis"]
+      - ["26.7b", "deos ae", "deos ac"]
+      - ["26.8", "mutum", "mutuum"]
+      - ["27.3b", "Agantur", "figantur"]

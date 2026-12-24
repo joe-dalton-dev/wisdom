@@ -112,3 +112,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - T0309 Kingdom of God and T0310 Hope (codebook 0.4.0), added after the 26 books were labelled. They go only on the verses where the readers had suggested them (53 and 35), through `corrections.jsonl`. No model run, so other verses may deserve them too. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - John and the Enchiridion were not looked at for these two. The 26 books are not run through `panel` again: the longer list changes every request, so they would be paid for twice.
+
+## 2026-12-24 · Slips in the digital copies of the Stoics
+
+- Words broken at a line end are joined, and misprints ("eum" for "cum") are listed per passage in the config and put right after the cutting, so no passage gets a new number. The Latin was compared with the Latin Library copy; only clear misprints were changed, not the readings where editors differ.
+- On Providence was labelled before this. Its labels stay; quotes in them that hold a misprint are repaired the same way.

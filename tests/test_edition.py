@@ -34,6 +34,15 @@ class Edition(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 edition.run_split(cfg)
 
+    def test_slips_are_repaired_in_the_named_passage_only(self):
+        used, book = set(), {"id": "x", "lang": "lat", "typos": [["1.1a", "eum gladio", "cum gladio"]]}
+        self.assertEqual(edition.repair("Num- quam eum eum gladio", book, "1.1a", used), "Numquam eum cum gladio")
+        self.assertEqual(used, {0})
+        self.assertEqual(edition.repair("eum gladio", book, "1.1b", used), "eum gladio")
+        with self.assertRaises(SystemExit):
+            edition.repair("gladio", book, "1.1a", used)
+        self.assertEqual(edition.repair("α- β", {"id": "x", "lang": "grc"}, "1.1", used), "α- β")
+
     def test_long_sentence_is_cut_at_half_stops_and_nothing_is_lost(self):
         text = "· ".join(" ".join(["ἀρετή"] * 20) for _ in range(4)) + "."
         parts = edition.passages(text, "grc")

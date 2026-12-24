@@ -162,6 +162,20 @@ def verses(book: dict, path: pathlib.Path) -> list[dict]:
     return units
 
 
+def repair(text: str, book: dict, ref: str, used: set) -> str:
+    """Slips of the digital copy, put right before labelling: Latin words broken at a line end ('igno- rare'), and
+    `typos: [[ref, wrong, right], ...]` from the config. Done after the cutting, so no passage gets a new number."""
+    if book["lang"] == "lat":
+        text = re.sub(r"(?<=[A-Za-z])- (?=[a-z])", "", text)
+    for k, (where, wrong, right) in enumerate(book.get("typos", [])):
+        if where == ref:
+            if text.count(wrong) != 1:
+                raise SystemExit(f"{book['id']} {ref}: the typo {wrong!r} in the config stands there {text.count(wrong)} times, not once")
+            text = text.replace(wrong, right)
+            used.add(k)
+    return text
+
+
 def split_book(book: dict, root: pathlib.Path) -> list[dict]:
     path = root / book["edition"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != book["sha256"]:
@@ -170,7 +184,7 @@ def split_book(book: dict, root: pathlib.Path) -> list[dict]:
         return couplets(book, path)
     if book.get("format") == "verses":
         return verses(book, path)
-    drop, units, count = book.get("drop_levels", 0), [], {}
+    drop, units, count, used = book.get("drop_levels", 0), [], {}, set()
     found = [(nums[drop:], text) for nums, text in sections(path)]
     alone = collections.Counter(tuple(nums[:-1]) for nums, _ in found)
     for nums, text in found:
@@ -183,7 +197,9 @@ def split_book(book: dict, root: pathlib.Path) -> list[dict]:
             ref = ".".join(nums) + (_letter(k) if len(parts) > 1 else "")
             uid = f"{book['id']}.{ch:03d}.{count[ch]:03d}"
             units.append({"id": uid, "book": book["id"], "chapter": ch, "verse": count[ch], "para": uid, "ref": ref,
-                          "text": p, "flag": "", "words": []})
+                          "text": repair(p, book, ref, used), "flag": "", "words": []})
+    if left := [t for k, t in enumerate(book.get("typos", [])) if k not in used]:
+        raise SystemExit(f"{book['id']}: no passage has the ref of these typos: {left}")
     return units
 
 

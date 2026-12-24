@@ -4,11 +4,11 @@ One versioned list of every label agents may use. Agents pick only from here; an
 
 | File | Holds | Kind |
 | --- | --- | --- |
-| `themes.yaml` | 12 domains, 84 themes | What a passage means (Compassion, Cosmic order) |
+| `themes.yaml` | 12 domains, 85 themes | What a passage means (Compassion, Cosmic order) |
 | `topics.yaml` | 46 topics in 8 groups | What a passage is literally about (Fasting, Marriage) |
 | `facets.yaml` | 7 closed value lists | Attributes such as speech act, force, stance |
 
-**Status: settled for labelling with v0.5.0 (2026-12-24).** New ideas wait under `ideas:` in `versions.yaml`, so that each book is labelled once. The 72-theme, 46-topic list of v0.1.0 was the starting list. Every label now has a definition and include/exclude rules for review; 3 positive and 3 negative examples per label are added from the corpus before phase 0 closes.
+**Status: settled for labelling with v0.6.0 (2026-12-24).** New ideas wait under `ideas:` in `versions.yaml`, so that each book is labelled once. The 72-theme, 46-topic list of v0.1.0 was the starting list. Every label now has a definition and include/exclude rules for review; 3 positive and 3 negative examples per label are added from the corpus before phase 0 closes.
 
 ## Versions, and what needs another look
 

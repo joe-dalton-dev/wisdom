@@ -1,0 +1,26 @@
+# The Enuma Elish in Akkadian, one unit per verse (usually two lines), labelled like John: two Claude readers and a judge.
+# Copy to config/enuma.yaml (gitignored) and check the paths. The run needs the maintainer's yes on cost first.
+#   python -m pipeline.local split    --config config/enuma.yaml
+#   python -m pipeline.local estimate --config config/enuma.yaml          (free)
+#   python -m pipeline.local panel    --config config/enuma.yaml --max-usd N
+#   python -m pipeline.local publish  --config config/enuma.yaml
+edition_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/akkadian"
+out_dir: ./data/enuma
+vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
+publish_with: [config/john.yaml, config/stoics.yaml, config/nt.yaml]   # the vault is rebuilt whole
+trial_file: ./data/john/panel/trial.json      # the method passed its trial on John (Greek; no trial on Akkadian yet)
+dense: 1.0                                    # estimate only: how much there is to label compared with John
+
+books:
+  - id: enuma
+    short: Enuma Elish
+    title: "the Enuma Elish, the Babylonian poem of creation"
+    about: "The Akkadian is Standard Babylonian, given in transcription. Each target is one verse, usually two lines, of a story poem about the gods. The mark … stands for words lost where the tablets are broken: judge only what is there."
+    credit: "Akkadian text: A. C. Heinrich and others, electronic Babylonian Library, LMU Munich."
+    tradition: akk
+    lang: akk
+    format: verses
+    tablets: [162, 162, 138, 146, 158, 166, 164]
+    split_lines: {7: [62, 121]}
+    edition: Babylonian/Enuma Elish.txt
+    sha256: 8b4b07f11c292b858424851a3836ab7ec28ff55e4d11f38210943581c35c07df

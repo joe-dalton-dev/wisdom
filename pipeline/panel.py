@@ -157,7 +157,7 @@ def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None, stric
 
 
 GAP_NOTE = ("An earlier reply left out a target or misquoted it. Answer every target, and quote a few words that stand "
-            "together in it, letter by letter and in Greek letters only.")
+            "together in it, letter by letter{letters}.")
 
 
 def gap_windows(out: pathlib.Path, wins: list[dict]) -> list[dict]:
@@ -170,12 +170,13 @@ def gap_windows(out: pathlib.Path, wins: list[dict]) -> list[dict]:
         if not miss:
             continue
         last = ids.index(miss[-1])
+        greek = any("\u0370" <= c <= "\u03ff" or "\u1f00" <= c <= "\u1fff" for t in w["targets"] for c in t["text"])
         before = [t for k, t in enumerate(w["targets"]) if t["id"] not in miss and k < last]
         after = [t for k, t in enumerate(w["targets"]) if k > last]
         g = {**w, "id": f"{w['id']}.gap" + "-".join(i.rsplit(".", 1)[1] for i in miss),
              "targets": [t for t in w["targets"] if t["id"] in miss],
              # The added line also makes this a new request where the passage had only this verse.
-             "note": (w.get("note", "") + " " + GAP_NOTE).strip(), "context_before": list(w["context_before"]) + before, "context_after": after + list(w["context_after"])}
+             "note": f"{w.get('note', '')} {GAP_NOTE.format(letters=' and in Greek letters only' if greek else '')}".strip(), "context_before": list(w["context_before"]) + before, "context_after": after + list(w["context_after"])}
         if w.get("candidates"):
             g["candidates"] = [c for c in w["candidates"] if c["unit_id"] in miss]
         res.append(g)
@@ -191,7 +192,8 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     d, names = panel_dir(cfg), _label_names(Codebook())
     r = Runner({**cfg, "out_dir": str(d), "ledger": str(d / "ledger.sqlite"), "spend_ledgers": []})
     a.mode, a.wait = "batch", True
-    wins = {b: windows(cfg, b, trial) for b in books}
+    # --chapter: only that chapter, to check it before the rest. Its answers are kept, so the whole book does not pay for it again.
+    wins = {b: [w for w in windows(cfg, b, trial) if a.chapter in (None, w["chapter"])] for b in books}
 
     def wf(agent: str, book: str) -> dict:
         rows = _jsonl(d / book / f"disputes_{agent}.jsonl") if agent.startswith("J") else (

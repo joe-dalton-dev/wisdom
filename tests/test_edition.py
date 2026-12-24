@@ -34,6 +34,15 @@ class Edition(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 edition.run_split(cfg)
 
+    def test_slips_are_repaired_in_the_named_passage_only(self):
+        used, book = set(), {"id": "x", "lang": "lat", "typos": [["1.1a", "eum gladio", "cum gladio"]]}
+        self.assertEqual(edition.repair("Num- quam eum eum gladio", book, "1.1a", used), "Numquam eum cum gladio")
+        self.assertEqual(used, {0})
+        self.assertEqual(edition.repair("eum gladio", book, "1.1b", used), "eum gladio")
+        with self.assertRaises(SystemExit):
+            edition.repair("gladio", book, "1.1a", used)
+        self.assertEqual(edition.repair("α- β", {"id": "x", "lang": "grc"}, "1.1", used), "α- β")
+
     def test_long_sentence_is_cut_at_half_stops_and_nothing_is_lost(self):
         text = "· ".join(" ".join(["ἀρετή"] * 20) for _ in range(4)) + "."
         parts = edition.passages(text, "grc")
@@ -65,6 +74,30 @@ class Edition(unittest.TestCase):
             book["couplets"] = 3
             with self.assertRaises(SystemExit):
                 edition.run_split(cfg)
+
+    def test_verses_are_cited_by_tablet_and_line(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = pathlib.Path(t) / "e.txt"
+            f.write_text("# head\n\n@@@ PAGE 1 Tablet I\n1-2\tenūma eliš lā nabû šamāmū / šap[liš] ammatum\n3\tapsû-ma rēštû\n\n"
+                         "@@@ PAGE 4 Tablet IV\n1\tiddûšum-ma parak rubûtim\n", encoding="utf-8")
+            book = {"id": "e", "format": "verses", "edition": "e.txt", "tablets": [3, 1]}
+            book["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+            with self.assertRaises(SystemExit):  # tablet 4 where tablet 2 is expected
+                edition.split_book(book, pathlib.Path(t))
+            f.write_text(f.read_text(encoding="utf-8").replace("PAGE 4 Tablet IV", "PAGE 2 Tablet II"), encoding="utf-8")
+            book["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+            units = edition.split_book(book, pathlib.Path(t))
+            self.assertEqual([(u["id"], u["ref"]) for u in units],
+                             [("e.001.001", "I 1-2"), ("e.001.002", "I 3"), ("e.002.001", "II 1")])
+            self.assertEqual(units[0]["text"], "enūma eliš lā nabû šamāmū šapliš ammatum")
+            self.assertEqual(units[0]["printed"][1], "šap[liš] ammatum")
+            f.write_text("@@@ PAGE 1 Tablet I\n1-2a\tapsûm-(ma) / b\n2b\tc\n", encoding="utf-8")
+            book |= {"tablets": [2], "split_lines": {1: [2]}, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
+            units = edition.split_book(book, pathlib.Path(t))
+            self.assertEqual([(u["ref"], u["text"]) for u in units], [("I 1-2a", "apsûm-ma b"), ("I 2b", "c")])
+            book["tablets"] = [3]  # a line is missing
+            with self.assertRaises(SystemExit):
+                edition.split_book(book, pathlib.Path(t))
 
     def test_tamil_vowel_signs_count_in_spans(self):
         self.assertTrue(span_ok("அகர முதல,", "அகர முதல எழுத்தெல்லாம்"))

@@ -226,8 +226,9 @@ def tei(path: pathlib.Path):
     return out, titles, left
 
 
-def bracketed(lines: list[str], inline: bool = False):
-    """Lines that begin with their own number in brackets: [Genesis.1.1] text."""
+def bracketed(lines: list[str], inline: bool = False, restored: bool = False):
+    """Lines that begin with their own number in brackets: [Genesis.1.1] text. With `restored`, brackets also hold words the
+    editors filled in, such as [ꜥḥꜥ.n]: one word without a digit is text, not a number."""
     units, path, buf = [], (), []
     label = re.compile(r"^\[([^\[\]…]{1,120})\]\s?(.*)$")
 
@@ -240,7 +241,7 @@ def bracketed(lines: list[str], inline: bool = False):
     for raw in lines:
         line = raw.strip()
         m = label.match(line)
-        if m and (re.search(r"\d", m[1]) or re.search(r"[A-Za-z]", m[1])) and not m[1].isspace() and _is_label(m[1]):
+        if m and (re.search(r"\d", m[1]) or re.search(r"[A-Za-z]", m[1])) and not m[1].isspace() and _is_label(m[1]) and not (restored and re.fullmatch(r"[^\s\d]+", m[1])):
             flush()
             path = _path(m[1])
             line = m[2]
@@ -257,6 +258,17 @@ def bracketed(lines: list[str], inline: bool = False):
         buf.append(line)
     flush()
     return units
+
+
+def papyrus(units: list[Unit], one_text: bool):
+    """Egyptian lines are numbered by column and line, 8,7. In a single text the words before the first number belong to the
+    column that follows. In a collection of spells they are a spell of their own."""
+    first = next((u.path for u in units if u.path), ())
+    if one_text and len(first) > 1:
+        for u in itertools.takewhile(lambda u: not u.path, units):
+            u.path = first[:1]
+    titles = {u.path[:1]: f"Column {u.path[0]}" for u in units if one_text and len(u.path) > 1 and re.fullmatch(r"\d+[a-z]?", u.path[0])}
+    return units, titles, collections.Counter()
 
 
 def _is_label(s: str) -> bool:
@@ -696,8 +708,10 @@ def read(row: dict, root: pathlib.Path):
     lines = _MARKS.sub("", body).split("\n")
     full = [x for x in lines if x.strip()]
     labelled = sum(bool(re.match(r"^\[[^\[\]…]{1,120}\]", x.strip())) for x in full)
-    if col in {"sefaria", "sefaria-kabbalah", "mishnah-english", "pseudepigrapha", "opengreekandlatin", "perseus-norse", "egyptian", "corpusthomisticum", "copticscriptorium"} and labelled:
+    if col in {"sefaria", "sefaria-kabbalah", "mishnah-english", "pseudepigrapha", "opengreekandlatin", "perseus-norse", "corpusthomisticum", "copticscriptorium"} and labelled:
         return bracketed(lines, col == "pseudepigrapha"), {}, collections.Counter()
+    if col == "egyptian" and labelled:
+        return papyrus(bracketed(lines, restored=True), row["id"].startswith("egyptian/Egyptian literature/"))
     if labelled > 0.5 * len(full):
         return bracketed(lines), {}, collections.Counter()
     return plain(text)
@@ -931,6 +945,9 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + SCHEMA.read_text(encoding="utf-8"))
     meta, report, names, level = {r["id"]: r for r in rows}, [], name_all(rows, ids), {}
+    for f in cfg.get("titles") or []:  # English titles for texts whose source names them in another language: id,title
+        with open(f, encoding="utf-8", newline="") as h:
+            names |= {x["id"]: (*names[x["id"]][:2], x["title"]) for x in csv.DictReader(h) if x["id"] in names}
     pairs = originals(rows, meta) + [(o, t, 0) for o, ts in (cfg.get("beside") or {}).items() for t in ts if o in meta and t in meta]
     first = {t: o for o, t, _ in reversed(pairs) if meta[o]["file"].endswith(".xml") and meta[t]["file"].endswith(".xml")}
     longest = lambda ids_: sorted(ids_, key=lambda i: -float(meta[i]["words"] or 0))  # noqa: E731  # keeps every core busy to the end

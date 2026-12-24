@@ -16,18 +16,21 @@ export function connect(s) {
   const request = s.query.get("request");
   if (!s.agents || !isRequest(request)) return null;
   const { app, to } = asker(s.query.get("app"), s.query.get("to"));
-  if (!s.person) return go("/wisdom/join", [setCookie(COOKIE, [request, app, to].map(encodeURIComponent).join("|"), 1800)]);
+  if (!s.person) return go("/wisdom/join", [setCookie(COOKIE, [request, app, to].map(encodeURIComponent).join("|"), 3600)]);
   return says(s, "Connect your AI app?", html`<p class="lead">${s.person.email}</p>
 ${(app || to) && html`<p class="note">${app && html`The app calls itself <b>${app}</b>. This app gave its own name, and we have not checked it. `}${to && html`Access goes to <b>${to}</b>.`}</p>`}
 <p class="read">Your app can then search and read what your free account opens here, for 30 days. It can’t change anything, and it doesn’t learn your email address or which books you opened here. Go on only if you have just started this in your own app.</p>
 <form method="post" action="/wisdom/connect"><input type="hidden" name="request" value="${request}"><button class="btn main">Connect</button> <a class="btn" href="/wisdom">Cancel</a></form>`);
 }
 
-/** Where to go after signing in: back to the app that was waiting, if there is one. */
+/** The app that was waiting before the sign-in, if there is one: what it calls itself, and where to go on. */
 export function waiting(s, request) {
   const [id, app, to] = (cookie(request, COOKIE) ?? "").split("|");
   const about = [["app", app], ["to", to]].filter(([, x]) => /^[\w.!~*'()%-]+$/.test(x ?? "")).map(([k, x]) => `&${k}=${x}`).join("");
-  return s.agents && isRequest(id) ? { to: `/wisdom/connect?request=${id}${about}`, cookies: [setCookie(COOKIE, "", 0)] } : null;
+  if (!s.agents || !isRequest(id)) return null;
+  let name = "";
+  try { name = asker(decodeURIComponent(app ?? "")).app; } catch { /* not our cookie: no name */ }
+  return { name, to: `/wisdom/connect?request=${id}${about}`, cookies: [setCookie(COOKIE, "", 0)] };
 }
 
 export async function allow(s, _, form) {

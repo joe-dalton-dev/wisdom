@@ -17,6 +17,12 @@ CREATE TABLE IF NOT EXISTS links (                         -- keys sent by email
   wants_list INTEGER NOT NULL, made INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_links ON links(email, made);
+CREATE TABLE IF NOT EXISTS codes (                         -- the short code in the same email as a link, for the browser that asked for it
+  browser TEXT PRIMARY KEY, link TEXT NOT NULL,            -- the hash of that browser's cookie, and links.hash: the code ends when the link does
+  code TEXT NOT NULL,                                      -- a hash of the cookie and the code together
+  app INTEGER NOT NULL,                                    -- 1: an AI app is waiting in that browser
+  tries INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE, expires INTEGER NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_sessions ON sessions(person);
 CREATE TABLE IF NOT EXISTS visits (                        -- one row for each book a person opened

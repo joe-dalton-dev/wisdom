@@ -18,8 +18,14 @@ const page = (s, last) => Math.min(Math.max(1, Number.parseInt(s.query.get("page
 export const name = (c) => c.title || (c.key ? `Part ${c.key.replace(/~/g, ", ")}` : `Part ${c.n}`);
 const NOT_LABELLED = "This is the text itself. It has not been labelled, so there are no findings on this page.";
 
+// Said under the author where a reader would otherwise wonder what the letters are, by texts.lang.
+const LETTERS = {
+  "egy-Latn": "These are Egyptian words spelled out in the letters scholars use for their sounds: ꜣ and ꜥ are consonants, and the vowels are mostly unknown. Brackets mark damaged, restored or corrected words, and [...] stands for a gap.",
+};
+export const letters = (t) => LETTERS[t.lang] ?? "";
+
 const find = async (s, slug) => (await all(s, `SELECT * FROM texts WHERE slug = ? AND ${cleared(s)}`, slug))[0];
-const about = (t) => html`${t.author && html`<p class="lead">${t.author}</p>`}<p class="src">${t.language}. ${plural(t.words, "word")}, ${plural(t.passages, "passage")}.${t.problem && ` Known problem with this copy: ${t.problem.toLowerCase()}.`}</p>`;
+const about = (t) => html`${t.author && html`<p class="lead">${t.author}</p>`}${letters(t) && html`<p class="src">${letters(t)}</p>`}<p class="src">${t.language}. ${plural(t.words, "word")}, ${plural(t.passages, "passage")}.${t.problem && ` Known problem with this copy: ${t.problem.toLowerCase()}.`}</p>`;
 export const credit = (t) => html`<p class="src">${licence(t.credit)}${/^https?:\/\//.test(t.url) && html` <a href="${t.url}">Source</a>`}</p>`;
 const steps = (label, at, last, to) => last > 1 && html`<nav class="step" aria-label="${label}">${at > 1 && html`<a class="btn" href="${to(at - 1)}">Page ${at - 1}</a>`}<span class="src">Page ${at} of ${last}</span>${at < last && html`<a class="btn" href="${to(at + 1)}">Page ${at + 1}</a>`}</nav>`;
 
@@ -131,7 +137,7 @@ export async function part(s, layout, slug, n) {
   const left = original ? pick : t, right = original ? t : pick;
   const to = (k) => `/wisdom/texts/${slug}/${c.n}?${pick && s.query.get("book") ? `book=${pick.slug}&` : ""}page=${k}`;
   const line = (ref, body) => html`<article class="verse"><span class="num">${ref}</span><div>${body}</div></article>`;
-  return layout(s, `${t.title}, ${name(c)}`, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts/${slug}">${t.title}</a></p><h1 class="long">${name(c)}</h1><p class="src">${NOT_LABELLED}</p><p><a class="btn" href="/wisdom/texts/${slug}/${c.n}/read">Read it through</a></p>
+  return layout(s, `${t.title}, ${name(c)}`, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts/${slug}">${t.title}</a></p><h1 class="long">${name(c)}</h1><p class="src">${NOT_LABELLED} ${letters(t)}</p><p><a class="btn" href="/wisdom/texts/${slug}/${c.n}/read">Read it through</a></p>
 ${read && player(sounds.filter((r) => r.text === read.id), name(c), read.translation ? read.title : `original ${read.language}`, !read.translation && OTHER_EDITION)}${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. The two are matched by the numbers in their editions.</p>`}
 ${others.length > 1 && html`<p class="src">Beside it: ${others.map((x, i) => html`${i > 0 && ", "}${x === pick ? html`<b>${x.author || x.title}</b>` : html`<a href="?book=${x.slug}">${x.author || x.title}</a>`}`)}</p>`}
 ${rows ? rows.map((r) => line(r.ref, html`<div class="cols"><div>${(original ? r.theirs : r.ours).map((p) => passage(p, left))}</div><div>${(original ? r.ours : r.theirs).map((p) => passage(p, right))}</div></div>`)) : ours.map((p, i) => line(p.ref !== ours[i - 1]?.ref ? p.ref : "", passage(p, t)))}

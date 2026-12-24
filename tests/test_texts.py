@@ -83,6 +83,13 @@ class Texts(unittest.TestCase):
             self.assertTrue(all(len(p) <= 2 * texts.LONG for p in parts))
             self.assertEqual("".join("".join(parts).split()), "".join(text.split()))
 
+    def test_an_egyptian_text_keeps_its_first_words_in_the_first_column_and_restored_words_in_the_text(self):
+        units = texts.bracketed(["[...] opening", "[8,8] one", "[ꜥḥꜥ.n] two", "[9,1] three"], restored=True)
+        chapters, rows, _ = cut(texts.papyrus(units, True))
+        self.assertEqual([c[1:3] for c in chapters], [("8", "Column 8"), ("9", "Column 9")])
+        self.assertEqual([r[4] for r in rows], ["[...] opening", "one [ꜥḥꜥ.n] two", "three"])
+        self.assertEqual(cut(texts.papyrus(texts.bracketed(["first spell", "[2,1] second"], restored=True), False))[0][0][1], "")
+
     def test_every_word_ends_up_in_a_chapter_even_after_a_heading_alone(self):
         units = [Unit(("1",), "PART ONE", "h"), Unit(("2",), "Chapter", "h"), Unit(("2",), "words"), Unit(("3",), "Last", "h")]
         chapters, rows, _ = texts.assemble(units, {}, 1)

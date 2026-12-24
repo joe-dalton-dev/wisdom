@@ -8,12 +8,12 @@ body{margin:0;background:#E6EDF3;color:var(--ink);font:400 17px/1.6 Jost,"Segoe 
 a{color:var(--ink)}
 :focus-visible{outline:3px solid #a3541a;outline-offset:2px}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:2}
-.top{display:flex;flex-wrap:wrap;gap:0 28px;justify-content:space-between;padding:12px max(5vw,16px);background:#B4C6D6}
+.top{display:flex;flex-wrap:wrap;gap:0 28px;justify-content:space-between;align-items:center;padding:12px max(5vw,16px);background:#B4C6D6}
 .top a{display:inline-block;padding:10px 0;text-decoration:none}.top nav{display:flex;flex-wrap:wrap;gap:0 24px}
 .account{position:relative;margin:0}.account summary{padding:10px 0;cursor:pointer;list-style:none;margin:0!important;font-weight:400}.account summary::-webkit-details-marker{display:none}.account summary::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}.account summary:hover,.account div>a:hover,.account button:hover{text-decoration:underline}
 .account div{position:absolute;right:0;top:100%;z-index:3;width:250px;background:#fff;border-radius:2px;box-shadow:0 6px 24px rgba(31,58,87,.28);padding:8px 0}.account p{margin:0;padding:6px 18px 10px;font-size:15px;line-height:1.4;color:var(--soft)}.account form{margin:0}.account div>a,.account button{display:block;width:100%;padding:10px 18px;font:inherit;text-align:left;color:var(--ink);background:none;border:0;cursor:pointer}
 @media(max-width:800px){.top,.top nav{position:relative}.account{position:static}.account div{left:0;right:auto}}
-.brand{font-weight:500}.top [aria-current]{font-weight:500;text-decoration:underline;text-underline-offset:6px}
+.top .brand{padding:0}.brand img{display:block}.top [aria-current]{font-weight:500;text-decoration:underline;text-underline-offset:6px}
 .wrap{max-width:1360px;margin:auto;padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .white,footer{background:#fff}
 h1,h2{font-weight:300;line-height:1.15;margin:0 0 14px}h1{font-size:clamp(34px,4.4vw,56px)}h2{font-size:clamp(25px,2.8vw,34px)}

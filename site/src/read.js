@@ -2,6 +2,7 @@ import { MARK } from "./europe.js";
 import style from "./style.css";
 import { css, html } from "./html.js";
 import { player } from "./listen.js";
+import { icons } from "./logo.js";
 import { MATCHED, account, own, recordings, spoken, visible } from "./pages.js";
 import { CSS, SCRIPT_AT } from "./reader-client.js";
 import { chapterOf, credit, name } from "./texts.js";
@@ -28,7 +29,7 @@ async function frame(s, { title, back, unit, chapters, more, kinds, chosen, extr
   const both = others.length > 0 && `html:has(#both:checked):has(#v-or:checked) .k-${others[0][0]}{display:block}`;
   const two = kinds.length > 1 && others.length > 0;
   return html`<!doctype html><html lang="en" class="reader"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${title}, ${unit.title} | First Scrolls</title><link rel="canonical" href="${unit.at}"><style>${FONTS}${css(CSS)}${css(pick)}{display:var(--as,inline)}${css(both || "")}@supports not selector(:has(*)){.k-${css(chosen)}{display:inline}}</style></head><body>
+<title>${title}, ${unit.title} | First Scrolls</title>${icons}<link rel="canonical" href="${unit.at}"><style>${FONTS}${css(CSS)}${css(pick)}{display:var(--as,inline)}${css(both || "")}@supports not selector(:has(*)){.k-${css(chosen)}{display:inline}}</style></head><body>
 <a class="skip" href="#text">Skip to the text</a>
 <header class="bar"><a class="back" href="${back}" aria-label="Back to ${title}">‹</a><p class="where"><b>${title}</b> <span id="now">${unit.title}</span></p>
 <details class="pop" name="pop"><summary>Contents</summary><div class="sheet">${chapters && html`<nav aria-label="Contents"><ol class="${chapters.every((c) => c.short) && "grid"}">${chapters.map((c) => html`<li><a href="${c.to}"${c.n === unit.n && css(' aria-current="true"')}${c.short && html` aria-label="${c.title}"`}>${c.short || c.title}</a></li>`)}</ol></nav>`}<ul class="ways">${more && html`<li><a href="${back}">All parts of this text</a></li>`}<li><a href="/wisdom/read">All books</a></li><li><a href="/wisdom">First Scrolls, home</a></li></ul>${await account(s)}</div></details>

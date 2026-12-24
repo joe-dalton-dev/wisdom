@@ -284,7 +284,7 @@ test("before the opening there is one page, and it leads nowhere closed", async 
   assert.equal(r.status, 200);
   const t = await r.text();
   assert.match(t, /Coming soon.*The Genesis opens first.*What you will find here/s);
-  assert.doesNotMatch(t, /HIDDEN|href="\/wisdom/);
+  assert.doesNotMatch(t, /HIDDEN|<a [^>]*href="\/wisdom/);
   assert.match(t, /Edition \(PD\)/); // the credits stand on the page itself
   for (const path of ["/read", "/gen/1", "/funding", "/soon"]) {
     const x = await get(path, "soon");
@@ -504,6 +504,17 @@ test("a text whose rights are not cleared never shows its words", async () => {
     assert.doesNotMatch(t, /NEVER shown/);
   }
   assert.match(await page("/funding/stoic/couplets", ...signedIn), /About the copy we hold/);
+});
+
+test("the logo and the icons are served, also before the opening", async () => {
+  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo.svg", "image/svg+xml"], ["icon.svg", "image/svg+xml"], ["icon-32.png", "image/png"], ["icon-180.png", "image/png"]]) {
+    const r = await get(`/${name}`, mode);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), type);
+    assert.ok((await r.arrayBuffer()).byteLength > 1000);
+  }
+  assert.equal((await get("/logo.svg", "private")).status, 403);
+  for (const p of ["/credits", "/read/john/1"]) assert.match(await (await get(p)).text(), /rel="icon" href="\/wisdom\/icon\.svg"/, p);
 });
 
 test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {

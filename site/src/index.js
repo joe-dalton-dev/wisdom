@@ -1,6 +1,7 @@
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
+import { IMAGES } from "./logo.js";
 import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
@@ -83,6 +84,8 @@ export default {
     const base = env.ROOT_HOST && url.hostname === env.ROOT_HOST ? "" : "/wisdom";
     const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
+    const image = path.slice(1);
+    if (reads && Object.hasOwn(IMAGES, image)) return new Response(Uint8Array.from(atob(IMAGES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": IMAGES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
     const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!base) headers["strict-transport-security"] = "max-age=31536000"; // on our own domain only, the other one also holds another site
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";

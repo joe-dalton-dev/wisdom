@@ -4,6 +4,7 @@ import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { player } from "./listen.js";
+import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
@@ -60,9 +61,9 @@ export async function layout(s, title, here, body, credits) {
   const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
   if (s.people && s.open && !s.person) nav.push(["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | First Scrolls</title><style>${css(style)}</style></head><body>
+<title>${title} | First Scrolls</title>${icons}<style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
+<header class="top">${credits ? html`<span class="brand">${logo}</span>` : html`<a class="brand" href="/wisdom">${logo}</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}

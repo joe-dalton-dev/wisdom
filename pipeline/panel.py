@@ -31,6 +31,7 @@ from .verify import verify
 READERS = [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "medium")]
 STEPS = {"R2": "J2", "R3": "J3", "R5": "J5"}  # reader card -> judge card
 SYSTEM_TOKENS = {"R2": 14300, "R3": 6600, "R5": 2200}  # length of the cached instructions, from the John ledger
+PARTS = (1, 10, 50)  # requests in the first, the second and every later batch of a step
 CENTRAL = 2  # salience from which a label counts as a finding; 1 = in passing
 
 
@@ -143,15 +144,29 @@ def windows(cfg: dict, book: str, trial: bool) -> list[dict]:
     return rows
 
 
+def _cached(r: Runner, jobs: list[dict]) -> tuple[int, int]:
+    rows = [r.ledger.get(j["key"]) for j in jobs]
+    return sum(x["cache_read"] for x in rows), sum(x["cache_write"] for x in rows)
+
+
 def _finish(r: Runner, items: list[tuple], a, wf, model=None, effort=None, strict=True) -> None:
-    """Send what is open, up to the ledger's limit of attempts per window, so later rounds only redo gaps."""
-    while True:
-        jobs = r.plan_windows(items, model, effort)
-        if not jobs:
+    """Send what is open, up to the ledger's limit of attempts per window, so later rounds only redo gaps.
+
+    One request goes first, to store the instructions; sent all at once, every request may pay to store them again
+    (On the Happy Life: $5 too much). Then small batches, so that such a miss, or the cap, stops the run early."""
+    for size in itertools.chain(PARTS, itertools.repeat(PARTS[-1])):
+        left = r.plan_windows(items, model, effort)
+        if not left:
             return
-        before = r.spent()
+        jobs = left[:size]
+        before, (read, wrote) = r.spent(), _cached(r, jobs)
         send(r, jobs, a, wf)
-        if strict and all(r.ledger.get(j["key"])["status"] in ("failed", "pending") for j in jobs):
+        now = _cached(r, jobs)
+        read, wrote = now[0] - read, now[1] - wrote
+        if len(jobs) > 1 and wrote > read:
+            sys.exit(f"Stopped: most of these {len(jobs)} requests paid to store the instructions again (spent ${r.spent() - before:.2f} "
+                     "on them). Their answers are kept. Run the same command to go on.")
+        if strict and (len(jobs) > 1 or len(left) == 1) and all(r.ledger.get(j["key"])["status"] in ("failed", "pending") for j in jobs):
             errors = {str(r.ledger.get(j["key"])["error"])[:200] for j in jobs[:20]}
             sys.exit(f"Every request of this step failed (spent ${r.spent() - before:.2f}): " + " / ".join(sorted(errors)))
 

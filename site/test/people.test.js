@@ -452,6 +452,16 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.equal((await ask("/me")).headers.get("location"), "/join");
 });
 
+test("once open, the old address leads to the site's own", async () => {
+  const env = { DB, TEXTS, PEOPLE, EMAIL, ROOT_HOST: "scrolls.example", MOVED: "on" };
+  const to = async (url, mode, extra) => { const r = await worker.fetch(asked(url), { ...env, SITE_MODE: mode, ...extra }, { waitUntil() {}, ...access("tester@example.com") }); return [r.status, r.headers.get("location")]; };
+  assert.deepEqual(await to("https://example.com/wisdom/john/1?finding=2", "public"), [301, "https://scrolls.example/john/1?finding=2"]);
+  assert.deepEqual(await to("https://example.com/wisdom", "public"), [301, "https://scrolls.example/"]);
+  assert.deepEqual(await to("https://scrolls.example/john/1", "public"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "private"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "public", { MOVED: undefined }), [200, null]);
+});
+
 test("everyone who is signed in can sign out from every page", async () => {
   const b = browser();
   assert.doesNotMatch((await b.get("/john/1/1")).text, /Sign out/);

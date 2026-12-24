@@ -67,7 +67,11 @@ A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`)
 
 ### A domain of its own
 
-On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off.
+On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off. With `MOVED` set to `on`, the open site sends every other host there, so that it has one address.
+
+### The private site after the opening
+
+The same code can run as a second Worker that stays private, with the same databases: `SITE_MODE` `private`, its own `ROOT_HOST`, and its own Access sign-in. Leave out `AGENTS` and `WHO_KEY` there. Testers see everything on it, and the owner's page (`/people`) exists only there once the main site is `public`. Deploy both Workers with each change.
 
 **`public` without `PEOPLE`, and `soon`, need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
 

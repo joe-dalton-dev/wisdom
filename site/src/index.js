@@ -89,6 +89,8 @@ export default {
     const base = env.ROOT_HOST && url.hostname === env.ROOT_HOST ? "" : "/wisdom";
     const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
+    // Once open, the site has one address. The form of an old page is not worth carrying over, so only reading is sent on.
+    if (open && base && env.MOVED === "on" && env.ROOT_HOST && reads) return Response.redirect(`https://${env.ROOT_HOST}${path}${url.search}`, 301);
     const image = path.slice(1);
     if (reads && Object.hasOwn(IMAGES, image)) return new Response(Uint8Array.from(atob(IMAGES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": IMAGES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
     const headers = { ...HEADERS, ...(env.AUDIO && { "content-security-policy": HEADERS["content-security-policy"].replace(/media-src [^;]*/, "media-src 'self'") }), "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };

@@ -15,6 +15,7 @@ test("accents, vowel points and Chinese are folded; Indian vowels stay", () => {
   assert.equal(fold("बुद्ध"), "बुद्ध".normalize("NFC"));
   assert.equal(ask("道可"), '("道 可")');
   assert.equal(ask('" ) AND ('), null);
+  assert.equal(ask("virt* a* the* thei*"), '("virt"* AND "a" AND "the" AND "thei")'); // beginnings of very common words are too much for the database
 });
 
 test("indexes only what may be shown, and says so", async () => {

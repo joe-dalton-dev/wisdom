@@ -8,7 +8,11 @@ export const fold = (s) => s.normalize("NFKD").replace(MARKS, "").normalize("NFC
 
 const WORD = /[\p{L}\p{N}\p{M}\p{Co}]+/gu; // the same letters as in search.sql
 
-/** A question as FTS5 reads it. Words must all occur; "a phrase", either OR or, -without and begin* work. Null if it holds no word. */
+// begin* gathers every word that begins so. With one of these among them (each stands in more than 400,000 passages) the database runs out of memory. Some are here as the index shortens them.
+const COMMON = "all and are but for from had have him his man not that the thei their them there they thi this was were what when which who will with other".split(" ");
+const starts = (word) => word.length >= 3 && !COMMON.some((c) => c.startsWith(word));
+
+/** A question as FTS5 reads it. Words must all occur; "a phrase", either OR or, -without and begin* (from three letters) work. Null if it holds no word. */
 export function ask(question) {
   const groups = [[]], without = [];
   for (const [raw, not, phrase] of question.matchAll(/(-?)"([^"]*)"|\S+/gu)) {
@@ -17,7 +21,7 @@ export function ask(question) {
     const no = phrase === undefined ? /^-[\p{L}\p{N}]/u.test(raw) : not === "-";
     const words = fold(phrase ?? raw).match(WORD);
     if (!words) continue;
-    const term = `"${words.join(" ")}"${phrase === undefined && /[\p{L}\p{N}]\*$/u.test(raw) ? "*" : ""}`;
+    const term = `"${words.join(" ")}"${phrase === undefined && /[\p{L}\p{N}]\*$/u.test(raw) && starts(words.at(-1)) ? "*" : ""}`;
     if (no) without.push(term); else groups.at(-1).push(term);
   }
   const wanted = groups.filter((g) => g.length).map((g) => `(${g.join(" AND ")})`);

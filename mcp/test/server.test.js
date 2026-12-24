@@ -97,6 +97,7 @@ test("mistakes are explained, and no input reaches the SQL", async () => {
   assert.match((await raw("read_labelled_passage", { book: "john", chapter: 7, verse: 1 })).text, /has 1 chapters/);
   assert.match((await raw("read_labelled_passage", { book: "genesis", chapter: 1, verse: 1 })).text, /about_the_collection/);
   assert.match((await raw("search_texts", { query: "...!" })).text, /no word/);
+  assert.match((await raw("search_texts", { query: "enduring" }, await connect({ ...env, COMMON: 1 }))).text, /too many passages/);
   assert.equal((await use("search_texts", { query: `wisdom" OR 1=1) -- NEAR(` })).results.length, 0);
   assert.equal((await use("find_texts", { title_or_author: "' OR '1'='1" })).total, 0);
   assert.equal((await use("find_texts", { title_or_author: "λόγος".repeat(8) })).total, 0);

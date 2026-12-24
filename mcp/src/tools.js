@@ -5,6 +5,7 @@ import { ask } from "./fold.js";
 import { TEXT } from "./indexer.js";
 
 const SITE = "https://firstscrolls.com";
+const COMMON = 500_000; // passages with the words of a question; sorting more than that keeps the index busy for seconds, and it answers one question at a time
 const CHAPTER = 1e5; // passages.id = text * TEXT + chapter * CHAPTER + place
 const LONG = 24_000; // letters of text in one answer
 const RIGHTS = {
@@ -72,7 +73,7 @@ const describe = (t) => some({
   known_problem: t.problem, rights: t.rights, page: `${SITE}/texts/${t.slug}`,
 });
 
-const q = z.string().trim().min(1).max(300).describe('Words to look for; all must occur in one passage. "a phrase" in quotes, OR between alternatives, -word to leave out, begin* for beginnings. Accents and vowel points do not matter. Search in the language of the text.');
+const q = z.string().trim().min(1).max(300).describe('Words to look for; all must occur in one passage. "a phrase" in quotes, OR between alternatives, -word to leave out, begin* for beginnings of three letters or more. Accents and vowel points do not matter. Search in the language of the text.');
 const limit = (most, usual) => z.number().int().min(1).max(most).default(usual).describe(`How many results, up to ${most}`);
 
 export const TOOLS = {
@@ -223,8 +224,9 @@ export const TOOLS = {
       const open = await rows(env.TEXTS, `SELECT id FROM texts WHERE ${openTexts(env)} AND (?1 = '' OR language = ?1 COLLATE NOCASE) AND (?2 = '%%' OR title LIKE ?2 ESCAPE '\\' OR author LIKE ?2 ESCAPE '\\') AND (?3 = '' OR slug = ?3)`, a.language ?? "", like(a.title_or_author ?? ""), a.text ?? "");
       if (!open.length) throw new Mistake("No text fits that language, title or name. find_texts shows what there is.");
       const one = open.length === 1, id = open[0].id;
-      const hits = one
-        ? await rows(env.SEARCH, "SELECT rowid id FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ? ORDER BY rank LIMIT ?", match, id * TEXT, (id + 1) * TEXT - 1, a.limit)
+      if ((await rows(env.SEARCH, "SELECT COUNT(*) n FROM (SELECT 1 FROM words WHERE words MATCH ? LIMIT ?)", match, env.COMMON ?? COMMON))[0].n >= (env.COMMON ?? COMMON)) throw new Mistake("These words are in too many passages to sort. Add a rarer word.");
+      const hits = one // ranked after the text is picked out: ORDER BY rank would sort the whole index first
+        ? await rows(env.SEARCH, "SELECT id FROM (SELECT rowid id, bm25(words) best FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ? LIMIT 100000) ORDER BY best LIMIT ?", match, id * TEXT, (id + 1) * TEXT - 1, a.limit)
         : await rows(env.SEARCH, `SELECT rowid id FROM words WHERE words MATCH ? AND rowid / ${TEXT} IN (SELECT value FROM json_each(?)) ORDER BY rank LIMIT 200`, match, list(open.map((t) => t.id)));
       const of = (h) => Math.floor(h.id / TEXT), seen = new Map(), chosen = [];
       for (const h of hits) { // at most three from one text, so that one long work doesn't fill the list

@@ -10,7 +10,7 @@ Lets an AI agent search and read the graph and the texts. Its tools only read; t
 | `src/index.js` | The private address. Answers 403 unless Cloudflare Access signed the person in |
 | `src/readers.js` | The address for readers: signing in (OAuth), and the Europe block |
 | `src/server.js` | The MCP server both use |
-| `src/tools.js` | The eight tools, and what each kind of visitor may read |
+| `src/tools.js` | The eight tools, and what each kind of visitor may read. `search_texts` turns away words that stand in 500,000 passages or more, because sorting those holds up everyone else |
 | `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC), and 50,000 a day for all readers together |
 | `src/indexer.js` | A second Worker, without an address, that keeps the full-text index up to date every hour |
 | `src/fold.js` | Accents, vowel points and Chinese signs in the index and in a question |

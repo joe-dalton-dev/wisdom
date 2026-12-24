@@ -63,12 +63,12 @@ INSERT INTO recordings VALUES ('gen',1,'gen.pub','Reader <R>','Free to hear','',
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 const TEXTS_ROWS = `
-INSERT INTO texts VALUES (7,'poem','c/poem','SECRET Poem','Poet','Greek','grc','ltr',0,9,2,5,'SECRET credit','https://example.com/p','Partial',''),(8,'poem-english','c/poem-eng','Poem','Translated by <X>','English','en','ltr',1,9,2,2,'Credit','','',''),
-(9,'closed','c/closed','SECRET Closed','','English','en','ltr',0,9,1,1,'Credit','','','Rights not checked.');
+INSERT INTO texts VALUES (7,'poem','c/poem','SECRET Poem','Poet','Greek','grc','ltr',0,9,2,5,'SECRET credit','https://example.com/p','Partial','','free'),(8,'poem-english','c/poem-eng','Poem','Translated by <X>','English','en','ltr',1,9,2,2,'Credit','','','','noncommercial'),
+(9,'closed','c/closed','SECRET Closed','','English','en','ltr',0,9,1,1,'Credit','','','Rights not checked.','no');
 INSERT INTO chapters VALUES (7,1,'1','Book one',4),(7,2,'2','',1),(8,1,'1','',2),(9,1,'1','One',1);
 INSERT INTO passages VALUES (70000100001,'h','','Heading'),(70000100002,'','1','SECRET <line> one'),(70000100003,'','2','line two'),(70000100004,'','3','line three'),(70000100005,'','4','line four'),(70000200001,'','1','alone'),
 (80000100001,'','1','prose of one and two'),(80000100002,'','3','prose of three'),(90000100001,'','1','NEVER shown');
-INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,9,1,1,'Credit','','',''),(11,'short-english','c/short-eng','Short','','English','en','ltr',1,9,1,1,'Credit','','','');
+INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,9,1,1,'Credit','','','','check'),(11,'short-english','c/short-eng','Short','','English','en','ltr',1,9,1,1,'Credit','','','','free');
 INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
 INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
 INSERT INTO links VALUES (7,8,0),(10,11,0);

@@ -28,6 +28,7 @@ LONG = 1800  # letters; a longer passage is cut at the ends of sentences
 CUT = 1200
 TEXT, CHAPTER = 10_000_000_000, 100_000  # passages.id = text * TEXT + chapter * CHAPTER + n
 SMALL = 400  # words; numbered parts longer than this on average are chapters, not passages
+RIGHTS = {"Yes, with credit": "free", "Yes, with credit and the same licence": "free", "Non-commercial only, with credit": "noncommercial", "No": "no"}  # the index's can_publish; anything else counts as not checked
 MAX_STATEMENT = 90_000  # bytes; D1 refuses statements over 100 KB
 CODES = {"Greek": "grc", "Latin": "la", "Hebrew": "he", "Aramaic": "arc", "Hebrew and Aramaic": "he", "Judeo-Arabic": "jrb", "Arabic": "ar", "Persian": "fa",
          "Syriac": "syr", "Sanskrit": "sa", "Vedic Sanskrit": "sa", "Pali": "pi", "Classical Chinese": "zh-Hant", "Chinese": "zh-Hant", "Tamil": "ta",
@@ -947,8 +948,8 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
             raise ValueError(f"{tid} is too long for the numbering of passages")
         name, code, way = language(r)
         i = ids[tid]
-        db.execute("INSERT INTO texts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (i, *names[tid], r["author_translator"], name, code, way, int(r["kind"] in corpus.TRANSLATED), n, len(chapters),
-                   sum(not p[2] for p in passages), r["credit_line"], r["source"], r["state"] if r["state"] != "No problem found" else "", cfg["withhold"].get(r["can_publish"], "")))
+        db.execute("INSERT INTO texts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (i, *names[tid], r["author_translator"], name, code, way, int(r["kind"] in corpus.TRANSLATED), n, len(chapters),
+                   sum(not p[2] for p in passages), r["credit_line"], r["source"], r["state"] if r["state"] != "No problem found" else "", cfg["withhold"].get(r["can_publish"], ""), RIGHTS.get(r["can_publish"], "check")))
         db.executemany("INSERT INTO chapters VALUES (?,?,?,?,?)", ((i, *c) for c in chapters))
         db.executemany("INSERT INTO passages VALUES (?,?,?,?)", ((i * TEXT + c * CHAPTER + n, kind, ref, t) for c, n, kind, ref, t in passages))
         if tid in keys:

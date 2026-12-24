@@ -4,17 +4,24 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-22",
   // One pattern, so that /wisdom?from=somewhere is covered too.
-  "routes": [{ "pattern": "joedalton.us/wisdom*", "zone_name": "joedalton.us" }],
+  "routes": [{ "pattern": "joedalton.us/wisdom*", "zone_name": "joedalton.us" }, { "pattern": "firstscrolls.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true, "traces": { "enabled": true } },
   // "private" shows everything, but only to people signed in through Cloudflare Access.
   // "public" shows anyone the books marked published. "soon" shows anyone one "coming soon" page.
   // Anything else answers 403.
-  "vars": { "SITE_MODE": "private" },
+  "vars": { "SITE_MODE": "private",
+    // The sender must be on a domain set up in Cloudflare's Email Sending. The real OWNER, who alone sees /wisdom/people, is set only
+    // on the deployed Worker, so that no address stands in this public repository.
+    "ROOT_HOST": "firstscrolls.com", // on this domain the site starts at /, elsewhere at /wisdom
+    "MAIL_FROM": "hello@firstscrolls.com", "OWNER": "local@example.com" },
+  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [{ "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" },
     // The words of the texts nobody has labelled yet (texts.sql). Used only while SITE_MODE is "private".
-    { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" }],
+    { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" },
+    // Who signed up and who may read what (people.sql). Without this binding there is no sign-up.
+    { "binding": "PEOPLE", "database_name": "wisdom-people", "database_id": "d6cd1b4e-6a34-4dd0-ba03-7c5ae2a45f88" }],
   "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
   // A stand-in sign-in for `wrangler dev` only. It has no effect on the deployed site.
   "access": { "dev": { "aud": "local", "identity": { "email": "local@example.com" } } }

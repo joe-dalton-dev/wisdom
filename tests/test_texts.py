@@ -111,7 +111,7 @@ class Texts(unittest.TestCase):
             db = sqlite3.connect(out / "a.sqlite")
             db.executescript(texts.SCHEMA.read_text(encoding="utf-8"))
             for i in (1, 2):
-                db.execute("INSERT INTO texts VALUES (?,?,'x','It''s','','Greek','grc','ltr',0,1,1,1,'','','','')", (i, f"s{i}"))
+                db.execute("INSERT INTO texts VALUES (?,?,'x','It''s','','Greek','grc','ltr',0,1,1,1,'','','','','free')", (i, f"s{i}"))
                 db.execute("INSERT INTO chapters VALUES (?,1,'1','',1)", (i,))
                 db.execute("INSERT INTO passages VALUES (?,'','1','it''s\nλόγος')", (i * texts.TEXT + texts.CHAPTER + 1,))
             db.execute("INSERT INTO links VALUES (1,2,0)")

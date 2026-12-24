@@ -1,0 +1,294 @@
+import { html } from "./html.js";
+import { layout } from "./pages.js";
+
+// Free sign-up by a link in an email, the mailing list, and the owner's page about both. The tables are in site/people.sql.
+const HOUR = 3600, DAY = 24 * HOUR;
+const ENTER = HOUR / 2, CONFIRM = 7 * DAY, SESSION = 90 * DAY; // how long a sign-in link, a mailing list link and a sign-in last
+const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 300; // emails to one address in an hour, requests from one place in an hour, emails in a day
+const PER_PAGE = 100;
+export const WORDING = "Yes, email me when there are new books or findings. I can leave the list at any time.";
+const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
+const TEXTS = { free: "Texts free to publish", noncommercial: "Texts free for non-commercial use" }; // the only texts that can be opened. Unchecked and closed ones stay with the testers.
+const SESSION_COOKIE = "__Secure-wisdom", VIEW_COOKIE = "__Secure-wisdom-view";
+
+const now = () => Math.floor(Date.now() / 1000);
+const all = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).all()).results;
+const first = (s, sql, ...args) => s.people.prepare(sql).bind(...args).first();
+const run = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).run()).meta.changes;
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const hash = async (x) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x))));
+const plural = (n, word) => `${Number(n).toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const minute = (t) => `${day(t)}, ${new Date(t * 1000).toISOString().slice(11, 16)} UTC`;
+const cookie = (request, name) => request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+const setCookie = (name, value, age) => `${name}=${value}; Path=/wisdom; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+const go = (to, cookies = []) => {
+  const headers = new Headers({ location: to, "cache-control": "no-store" });
+  for (const c of cookies) headers.append("set-cookie", c);
+  return new Response(null, { status: 303, headers });
+};
+const address = (x) => {
+  const email = String(x ?? "").trim().toLowerCase();
+  return email.length <= 254 && /^[^\s@<>()",;:\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email) ? email : null;
+};
+const says = (s, title, body) => layout(s, title, null, html`<div class="wrap"><h1>${title}</h1>${body}</div>`);
+
+/** Who is asking, and which books and texts they may read. `closed` is true on the private site. */
+export async function reader(request, db, closed) {
+  const token = cookie(request, SESSION_COOKIE);
+  const [{ results: levels }, person] = await Promise.all([
+    db.prepare("SELECT what, level FROM levels").all(),
+    /^[0-9a-f]{64}$/.test(token ?? "") ? db.prepare("SELECT p.* FROM sessions x JOIN people p ON p.id = x.person WHERE x.hash = ? AND x.expires > ?").bind(await hash(token), now()).first() : null,
+  ]);
+  if (closed && cookie(request, VIEW_COOKIE) !== "visitor") return { person, books: null, rights: null, locked: [] };
+  const at = (level, kind) => levels.filter((x) => x.level === level && x.what.startsWith(kind)).map((x) => x.what.slice(kind.length));
+  const reads = (kind) => [...at("visitor", kind), ...(person ? at("member", kind) : [])];
+  const known = (xs) => xs.filter((x) => Object.hasOwn(TEXTS, x));
+  return { person, books: reads("book:"), rights: known(reads("texts:")), locked: person ? [] : at("member", "book:"), lockedTexts: !person && known(at("member", "texts:")).length > 0 };
+}
+
+/** Notes which book a signed-up reader opened. */
+export const remember = (db, person, book) => db.batch([
+  db.prepare("UPDATE people SET seen = ? WHERE id = ?").bind(now(), person.id),
+  ...(book ? [db.prepare("INSERT INTO visits SELECT id, ?2, ?3, ?3, 1 FROM people WHERE id = ?1 ON CONFLICT (person, book) DO UPDATE SET last = excluded.last, pages = pages + 1").bind(person.id, book, now())] : []),
+]);
+
+/** What someone sees at the address of a book that opens with the free sign-up. */
+export const gate = (s, title) => says(s, "Free to read after you sign up", html`<p class="lead">${title} ${title === "This collection" ? "opens" : "opens to you"} once you sign up. It costs nothing.</p><p><a class="btn main" href="/wisdom/join">Sign up free</a> <a class="btn" href="/wisdom/read">See what is open now</a></p>`);
+
+// ---- Sending -------------------------------------------------------------------------------------------------------------
+
+const KINDS = {
+  enter: { life: ENTER, path: "/enter", subject: "Your link to sign in", line: "Use this link to sign in. It works once, for 30 minutes.", button: "Sign in", none: "If you didn't ask for it, ignore this email and nothing happens." },
+  list: { life: CONFIRM, path: "/list", subject: "Please confirm that you want our emails", line: "You asked to join our mailing list. Please confirm it with this link, within 7 days.", button: "Confirm", none: "If you don't confirm, you will not be on the list." },
+};
+
+/** Sends one link. False if there have been too many. */
+async function send(s, purpose, email, wantsList = false) {
+  const k = KINDS[purpose], key = secret(), t = now(), hashed = await hash(key);
+  const made = await run(s, `INSERT INTO links SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL
+    WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < ${PER_DAY}`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
+  if (!made) return false;
+  const to = `${s.root}${k.path}?key=${key}`;
+  try {
+    await s.mail.send({
+      to: email, from: { email: s.from, name: "First Scrolls" }, subject: k.subject,
+      text: `${k.line}\n\n${to}\n\n${k.none}\n`,
+      html: html`<p>${k.line}</p><p><a href="${to}">${k.button}</a></p><p>Or copy this address into your browser:<br>${to}</p><p>${k.none}</p>`.toString(),
+    });
+  } catch (e) {
+    await run(s, "DELETE FROM links WHERE hash = ?", hashed);
+    throw e;
+  }
+  return true;
+}
+
+/** Asks someone who is signed in to confirm that they want the emails. */
+async function askList(s, person) {
+  if (person.list === "yes") return true;
+  if (!(await send(s, "list", person.email))) return false;
+  await run(s, "UPDATE people SET list = 'asked', list_wording = ?, list_asked = ? WHERE id = ?", WORDING, now(), person.id);
+  return true;
+}
+
+/** Counts a request from one place. The address itself is never kept: only a hash with a salt that is thrown away after a day. */
+async function tooMany(s, request) {
+  const t = now(), ip = request.headers.get("cf-connecting-ip") ?? "none";
+  const place = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const today = `salt:${Math.floor(t / DAY)}`;
+  await s.people.batch([
+    s.people.prepare("DELETE FROM tries WHERE at < ?").bind(t - DAY),
+    s.people.prepare("DELETE FROM links WHERE made < ?1 AND expires < ?2").bind(t - DAY, t),
+    s.people.prepare("DELETE FROM sessions WHERE expires < ?").bind(t),
+    s.people.prepare("INSERT INTO tries SELECT ?1 || ':' || ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM tries WHERE who LIKE ?1 || ':%')").bind(today, secret(), t),
+  ]);
+  const { who: salt } = await first(s, "SELECT who FROM tries WHERE who LIKE ? || ':%' ORDER BY who LIMIT 1", today);
+  return !(await run(s, `INSERT INTO tries SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM tries WHERE who = ?1 AND at > ?2 - ${HOUR}) < ${PER_PLACE}`, await hash(salt + place), t));
+}
+
+// ---- Pages for visitors --------------------------------------------------------------------------------------------------
+
+const join = (s, problem = "", email = "") => says(s, "Sign up free or sign in", html`<p class="lead">Enter your email address and we send you a link. There is no password and no cost.</p>
+${problem && html`<p class="note" role="alert">${problem}</p>`}
+<form method="post" action="/wisdom/join" class="stack"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${email}">
+<label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
+<p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
+<button class="btn main">Send me the link</button></form>
+<h2>What we keep</h2><p class="read">Your email address, when you signed up and last visited, and which books you opened. We use it to see what people read. Only we can see it, and you can delete it yourself at any time on your account page. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
+
+async function askJoin(s, request, form) {
+  if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
+  const email = address(form.get("email"));
+  if (!email) return [400, join(s, "That doesn't look like an email address. Please check it.", String(form.get("email") ?? "").slice(0, 254))];
+  if (s.onlyTo && email !== (await s.onlyTo())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
+  if ((await tooMany(s, request)) || !(await send(s, "enter", email, form.get("list") === "yes"))) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
+  return says(s, "Look in your inbox", html`<p class="lead">We sent a link to ${email}. It works once, for 30 minutes.</p><p>Nothing there after a few minutes? Look in your spam folder, or <a href="/wisdom/join">try again</a>.</p>`);
+}
+
+const open = async (s, purpose, key) => (/^[0-9a-f]{64}$/.test(key ?? "") ? first(s, "SELECT * FROM links WHERE hash = ? AND purpose = ? AND used IS NULL AND expires > ?", await hash(key), purpose, now()) : null);
+const used = async (s, purpose, key) => (/^[0-9a-f]{64}$/.test(key ?? "") ? first(s, "UPDATE links SET used = ?3 WHERE hash = ?1 AND purpose = ?2 AND used IS NULL AND expires > ?3 RETURNING *", await hash(key), purpose, now()) : null);
+const stale = (s) => [410, says(s, "This link no longer works", html`<p>It was used already, or it is too old.</p><p><a class="btn main" href="/wisdom/join">Get a new link</a></p>`)];
+// Opening a link changes nothing until the button is pressed, because mail programs open links to check them.
+const press = (action, key, button) => html`<form method="post" action="${action}"><input type="hidden" name="key" value="${key}"><button class="btn main">${button}</button></form>`;
+
+async function enter(s, request, form) {
+  const link = await used(s, "enter", form.get("key"));
+  if (!link) return stale(s);
+  const t = now(), token = secret();
+  await run(s, "INSERT INTO people (email, joined, seen, leave_key) VALUES (?1, ?2, ?2, ?3) ON CONFLICT (email) DO UPDATE SET seen = excluded.seen", link.email, t, secret());
+  const person = await first(s, "SELECT * FROM people WHERE email = ?", link.email);
+  await run(s, "INSERT INTO sessions VALUES (?, ?, ?)", await hash(token), person.id, t + SESSION);
+  let note = "in";
+  if (link.wants_list) {
+    try {
+      note = (await askList(s, person)) ? "list" : "later";
+    } catch (e) { // the sign-in itself worked
+      console.error(JSON.stringify({ message: "list email failed", error: String(e) }));
+      note = "later";
+    }
+  }
+  return go(`/wisdom/me?note=${note}`, [setCookie(SESSION_COOKIE, token, SESSION)]);
+}
+
+const NOTES = {
+  in: "You are signed in.",
+  list: "You are signed in. We sent you a second email: please confirm in it that you want to join the mailing list.",
+  asked: "We sent you an email. Please confirm in it that you want to join the mailing list.",
+  later: "We could not send the email for the mailing list just now. Please ask for it again below, later today.",
+  left: "You have left the mailing list.",
+};
+async function me(s) {
+  if (!s.person) return go("/wisdom/join");
+  const p = s.person, note = NOTES[s.query.get("note")];
+  const seen = await named(s, await all(s, "SELECT * FROM visits WHERE person = ? ORDER BY last DESC LIMIT 200", p.id));
+  return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}.</p>
+<p><a class="btn main" href="/wisdom/read">Read</a></p>
+<h2>Mailing list</h2>${p.list === "yes" ? html`<p>You are on the list since ${day(p.list_confirmed)}.</p><form method="post" action="/wisdom/me/leave"><button class="btn">Leave the list</button></form>` : html`<p>${p.list === "asked" ? "You asked to join, but have not confirmed it yet. Look for our email, or ask for a new one." : "You are not on the list."}</p>
+<form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
+<h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>None yet.</p>`}
+<h2>Leave</h2><form method="post" action="/wisdom/me/out"><button class="btn">Sign out</button></form>
+<details><summary>Delete my account</summary><p>This deletes your address, the list of books you opened and your place on the mailing list, at once and for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn">Delete everything</button></form></details>`);
+}
+
+/** The names of the books in some visits. */
+async function named(s, visits) {
+  const slugs = visits.filter((v) => v.book.startsWith("text:")).map((v) => v.book.slice(5));
+  const [books, texts] = await Promise.all([
+    s.db.prepare("SELECT id, title FROM books").all(),
+    slugs.length > 0 && s.library ? s.library.prepare("SELECT slug, title FROM texts WHERE slug IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...new Set(slugs)])).all() : { results: [] },
+  ]);
+  const names = new Map([...books.results.map((b) => [b.id, b.title]), ...texts.results.map((t) => [`text:${t.slug}`, t.title])]);
+  return visits.map((v) => ({ ...v, name: names.get(v.book) ?? v.book, to: v.book.startsWith("text:") ? `/wisdom/texts/${v.book.slice(5)}` : `/wisdom/${v.book}/1` }));
+}
+
+async function confirmList(s, request, form) {
+  const link = await used(s, "list", form.get("key"));
+  const t = now();
+  if (!link || !(await run(s, "UPDATE people SET list = 'yes', list_confirmed = ?, list_left = NULL WHERE email = ? AND list = 'asked'", t, link.email))) return stale(s);
+  return says(s, "You are on the list", html`<p class="lead">Thank you. You can leave the list at any time, from any email we send or on your account page.</p><p><a class="btn main" href="/wisdom">Go to the site</a></p>`);
+}
+
+const leave = (s, where, value) => run(s, `UPDATE people SET list = 'left', list_left = ? WHERE ${where} AND list IN ('asked', 'yes')`, now(), value);
+const signedIn = (then) => (s, ...rest) => (s.person ? then(s, ...rest) : go("/wisdom/join"));
+
+// ---- The owner's page ----------------------------------------------------------------------------------------------------
+
+const LIST = { "": "No", asked: "Asked, not confirmed", yes: "Yes", left: "Left" };
+
+async function people(s) {
+  const t = now();
+  const [sum, levels, { results: books }] = await Promise.all([
+    first(s, "SELECT COUNT(*) n, COALESCE(SUM(seen > ?1), 0) week, COALESCE(SUM(list = 'yes'), 0) list, COALESCE(SUM(list = 'asked'), 0) asked FROM people", t - 7 * DAY),
+    all(s, "SELECT what, level FROM levels"),
+    s.db.prepare("SELECT id, title FROM books ORDER BY position").all(),
+  ]);
+  const last = Math.max(1, Math.ceil(sum.n / PER_PAGE)), at = Math.min(last, Math.max(1, Number.parseInt(s.query.get("page") ?? "1", 10) || 1));
+  const rows = await all(s, `SELECT * FROM people ORDER BY seen DESC, id LIMIT ${PER_PAGE} OFFSET ${(at - 1) * PER_PAGE}`);
+  const visits = Map.groupBy(await named(s, await all(s, "SELECT * FROM visits WHERE person IN (SELECT value FROM json_each(?)) ORDER BY last DESC", JSON.stringify(rows.map((p) => p.id)))), (v) => v.person);
+  const level = new Map(levels.map((x) => [x.what, x.level]));
+  const pick = (what, name, note = "") => html`<tr><td><label for="${what}">${name}</label>${note && html` <span class="src">${note}</span>`}</td><td><select id="${what}" name="${what}">${Object.entries(LEVELS).map(([k, label]) => (k === (level.get(what) ?? "tester") ? html`<option value="${k}" selected>${label}</option>` : html`<option value="${k}">${label}</option>`))}</select></td></tr>`;
+  const books_of = (p) => {
+    const of = visits.get(p.id) ?? [], line = (v) => html`<li>${v.name} <span class="src">${plural(v.pages, "page")}, ${day(v.last)}</span></li>`;
+    return of.length ? html`<details><summary>${plural(of.length, "book")}</summary><ul class="plain">${of.map(line)}</ul></details>` : "None";
+  };
+  return says(s, "People", html`${s.query.get("note") === "saved" && html`<p class="note" role="status">Saved.</p>`}<p class="lead">${plural(sum.n, "person").replace("persons", "people")} signed up. ${sum.week} visited in the last 7 days. ${sum.list} on the mailing list${sum.asked > 0 && `, ${sum.asked} asked but not confirmed`}.</p>
+${rows.length > 0 && html`<div class="scroll"><table class="people"><thead><tr><th>Email</th><th>Signed up</th><th>Last visit</th><th>Books opened</th><th>Mailing list</th><th><span class="src">Remove</span></th></tr></thead><tbody>${rows.map((p) => html`<tr><td>${p.email}</td><td>${day(p.joined)}</td><td>${minute(p.seen)}</td><td>${books_of(p)}</td><td>${LIST[p.list]}${p.list === "yes" && html` <span class="src">since ${day(p.list_confirmed)}</span>`}</td>
+<td><details><summary>Remove</summary><form method="post" action="/wisdom/people/remove"><input type="hidden" name="person" value="${p.id}"><button class="btn">Delete ${p.email} for good</button></form></details></td></tr>`)}</tbody></table></div>`}
+${last > 1 && html`<nav class="step" aria-label="Pages">${at > 1 && html`<a class="btn" href="?page=${at - 1}">Page ${at - 1}</a>`}<span class="src">Page ${at} of ${last}</span>${at < last && html`<a class="btn" href="?page=${at + 1}">Page ${at + 1}</a>`}</nav>`}
+<h2>Who may read what</h2><p class="read">Everyone: open without signing up. Signed up: opens with the free sign-up. Testers only: seen only by people you let sign in to the private site. A new book starts with testers only.</p>
+<form method="post" action="/wisdom/people/levels"><table class="people">${books.map((b) => pick(`book:${b.id}`, b.title))}${Object.entries(TEXTS).map(([k, name]) => pick(`texts:${k}`, name, "not labelled yet"))}</table><p class="src">Texts whose rights are not checked, and texts that may not be shown, always stay with the testers.</p><button class="btn main">Save</button></form>`);
+}
+
+async function saveLevels(s, request, form) {
+  const { results: books } = await s.db.prepare("SELECT id FROM books").all();
+  const rows = [...books.map((b) => `book:${b.id}`), ...Object.keys(TEXTS).map((k) => `texts:${k}`)].map((what) => [what, form.get(what)]).filter(([, level]) => Object.hasOwn(LEVELS, level ?? ""));
+  if (rows.length) await s.people.batch(rows.map(([what, level]) => s.people.prepare("INSERT INTO levels VALUES (?, ?) ON CONFLICT (what) DO UPDATE SET level = excluded.level").bind(what, level)));
+  return go("/wisdom/people?note=saved");
+}
+
+const owner = (then) => async (s, ...rest) => ((await s.isOwner()) ? then(s, ...rest) : null);
+
+const GET = {
+  "/join": (s) => (s.person ? go("/wisdom/me") : join(s)),
+  "/enter": async (s) => {
+    const key = s.query.get("key"), link = await open(s, "enter", key);
+    return link ? says(s, "Sign in", html`<p class="lead">Sign in as ${link.email}?</p>${press("/wisdom/enter", key, "Sign in")}`) : stale(s);
+  },
+  "/list": async (s) => {
+    const key = s.query.get("key"), link = await open(s, "list", key);
+    return link ? says(s, "Join the mailing list", html`<p class="lead">${link.email}</p><p>${WORDING}</p>${press("/wisdom/list", key, "Confirm")}`) : stale(s);
+  },
+  "/list/leave": (s) => says(s, "Leave the mailing list", press("/wisdom/list/leave", s.query.get("key") ?? "", "Leave the list")),
+  "/me": me,
+  "/people": owner(people),
+};
+const POST = {
+  "/join": askJoin,
+  "/enter": enter,
+  "/list": confirmList,
+  "/list/leave": async (s, request, form) => {
+    await leave(s, "leave_key = ?", String(form.get("key") ?? s.query.get("key") ?? "")); // the key stands in the address when a mail program does it
+    return says(s, "You have left the mailing list", html`<p>We will not send you any more emails about new books.</p>`);
+  },
+  "/me/list": signedIn(async (s, request, form) => {
+    if (form.get("list") !== "yes") return go("/wisdom/me");
+    return go(`/wisdom/me?note=${(await askList(s, s.person)) ? "asked" : "later"}`);
+  }),
+  "/me/leave": signedIn(async (s) => {
+    await leave(s, "id = ?", s.person.id);
+    return go("/wisdom/me?note=left");
+  }),
+  "/me/out": signedIn(async (s, request) => {
+    await run(s, "DELETE FROM sessions WHERE hash = ?", await hash(cookie(request, SESSION_COOKIE)));
+    return go("/wisdom", [setCookie(SESSION_COOKIE, "", 0)]);
+  }),
+  "/me/delete": signedIn(async (s) => {
+    await erase(s, s.person);
+    return go("/wisdom", [setCookie(SESSION_COOKIE, "", 0)]);
+  }),
+  "/people/remove": owner(async (s, request, form) => {
+    const person = await first(s, "SELECT * FROM people WHERE id = ?", Number(form.get("person")) || 0);
+    if (person) await erase(s, person);
+    return go("/wisdom/people?note=saved");
+  }),
+  "/people/levels": owner(saveLevels),
+  // Lets a tester see the private site as a visitor would, sign-up included.
+  "/view": (s, request, form) => (s.closed ? go("/wisdom", [setCookie(VIEW_COOKIE, form.get("as") === "visitor" ? "visitor" : "", form.get("as") === "visitor" ? DAY : 0)]) : null),
+};
+const erase = (s, person) => s.people.batch([
+  s.people.prepare("DELETE FROM links WHERE email = ?").bind(person.email),
+  s.people.prepare("DELETE FROM people WHERE id = ?").bind(person.id), // sessions and visits go with it
+]);
+
+/** Answers the addresses above: a page, [status, page], a Response, or null if there is no such page. */
+export async function answer(s, request, path) {
+  const table = request.method === "POST" ? POST : GET;
+  if (!Object.hasOwn(table, path)) return null;
+  if (request.method !== "POST") return table[path](s);
+  // A form on another site must not act for our reader. Only a mail program's "unsubscribe" comes without an origin, and it brings a key.
+  if (request.headers.get("origin") !== s.origin && path !== "/list/leave") return new Response("This form was sent from another site.", { status: 403, headers: { "cache-control": "no-store" } });
+  if (Number(request.headers.get("content-length") ?? 0) > 20000 || !/^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(request.headers.get("content-type") ?? "")) return new Response("Bad request", { status: 400 });
+  return table[path](s, request, await request.formData());
+}
+export const takes = (path) => Object.hasOwn(GET, path) || Object.hasOwn(POST, path);

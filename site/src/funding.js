@@ -96,7 +96,7 @@ export async function fund(s, layout, tradition, id) {
   const [m, where, [c]] = await Promise.all([facts(s), place(s, tradition, id), all(s, `SELECT c.*, ${LOW} low, ${HIGH} high, t.name place, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
     FROM corpus c JOIN traditions t ON t.id = c.tradition LEFT JOIN books b ON b.id = c.book WHERE c.tradition = ? AND c.id = ?`, tradition, id)]);
   if (!c) return null;
-  const readable = c.chapter != null && (!s.open || c.published === 1);
+  const readable = c.chapter != null && (s.books ? s.books.includes(c.book) : !s.open || c.published === 1);
   const wanted = !["done", "running"].includes(c.status);
   const link = /^https:\/\//.test(c.source);
   return layout(s, c.title, "Funding", html`<div class="wrap"><p><a href="/wisdom/funding?open=${c.tradition}#${c.tradition}">${c.place}</a></p><h1 class="long">${c.title}</h1>

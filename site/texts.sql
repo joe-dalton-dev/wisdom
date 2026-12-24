@@ -16,7 +16,8 @@ CREATE TABLE texts (
   words INTEGER NOT NULL, chapters INTEGER NOT NULL, passages INTEGER NOT NULL,
   credit TEXT NOT NULL, url TEXT NOT NULL,
   problem TEXT NOT NULL,                        -- what is wrong with this copy, such as an uncorrected scan
-  withheld TEXT NOT NULL                        -- why its words may not be shown; '' if they may
+  withheld TEXT NOT NULL,                       -- why its words may not be shown; '' if they may
+  rights TEXT NOT NULL DEFAULT 'check'          -- free (public domain or an open licence), noncommercial, check (nobody has checked), no
 );
 CREATE TABLE chapters (text INTEGER NOT NULL, n INTEGER NOT NULL, key TEXT NOT NULL, title TEXT NOT NULL, passages INTEGER NOT NULL, PRIMARY KEY (text, n)) WITHOUT ROWID;
 CREATE TABLE passages (                         -- one key and no index, because this table has millions of rows

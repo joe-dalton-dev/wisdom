@@ -2,26 +2,29 @@ import { html } from "./html.js";
 import { player } from "./listen.js";
 
 // The words of the texts nobody has labelled yet. They live in a database of their own (site/texts.sql, binding TEXTS), about
-// a hundred times the size of the graph. Only the private site shows them: many are still in copyright or not checked.
+// a hundred times the size of the graph. The private site shows them all. Readers who signed
+// up see those whose rights are cleared: many are still in copyright or not checked.
 const TEXT = 1e10, CHAPTER = 1e5; // passages.id = text * TEXT + chapter * CHAPTER + place
 const ROWS = 200; // passages on one page
 const LIST = 60; // texts on one page of the list
 const all = async (s, sql, ...args) => (await s.texts.prepare(sql).bind(...args).all()).results;
 const number = (n) => Number(n).toLocaleString("en");
 const plural = (n, word) => `${number(n)} ${word}${n === 1 ? "" : "s"}`;
-const shown = (s) => Boolean(s.texts) && !s.open;
+const shown = (s) => Boolean(s.texts) && (!s.open || s.rights?.length > 0);
+// Readers who signed up see only texts whose rights are cleared (`s.rights`, people.js). An unknown word in the column never matches.
+const cleared = (s, t = "") => (s.open ? `(${t}withheld = '' AND ${t}rights IN (${(s.rights ?? []).filter((x) => /^[a-z]+$/.test(x)).map((x) => `'${x}'`)}))` : "1 = 1");
 const page = (s, last) => Math.min(Math.max(1, Number.parseInt(s.query.get("page") ?? "1", 10) || 1), Math.max(1, last));
 const name = (c) => c.title || (c.key ? `Part ${c.key.replace(/~/g, ", ")}` : `Part ${c.n}`);
 const NOT_LABELLED = "This is the text itself. It has not been labelled, so there are no findings on this page.";
 
-const find = async (s, slug) => (await all(s, "SELECT * FROM texts WHERE slug = ?", slug))[0];
+const find = async (s, slug) => (await all(s, `SELECT * FROM texts WHERE slug = ? AND ${cleared(s)}`, slug))[0];
 const about = (t) => html`${t.author && html`<p class="lead">${t.author}</p>`}<p class="src">${t.language}. ${plural(t.words, "word")}, ${plural(t.passages, "passage")}.${t.problem && ` Known problem with this copy: ${t.problem.toLowerCase()}.`}</p>`;
 const credit = (t) => html`<p class="src">${t.credit}${/^https?:\/\//.test(t.url) && html` <a href="${t.url}">Source</a>`}</p>`;
 const steps = (label, at, last, to) => last > 1 && html`<nav class="step" aria-label="${label}">${at > 1 && html`<a class="btn" href="${to(at - 1)}">Page ${at - 1}</a>`}<span class="src">Page ${at} of ${last}</span>${at < last && html`<a class="btn" href="${to(at + 1)}">Page ${at + 1}</a>`}</nav>`;
 
 /** Where a text of the collection can be read: {slug, first, last}, or null. */
 export async function place(s, tradition, key) {
-  return shown(s) ? ((await all(s, "SELECT t.slug, t.withheld, p.first, p.last FROM places p JOIN texts t ON t.id = p.text WHERE p.tradition = ? AND p.key = ?", tradition, key))[0] ?? null) : null;
+  return shown(s) ? ((await all(s, `SELECT t.slug, t.withheld, p.first, p.last FROM places p JOIN texts t ON t.id = p.text WHERE p.tradition = ? AND p.key = ? AND ${cleared(s, "t.")}`, tradition, key))[0] ?? null) : null;
 }
 
 /** Every text, to search by title or author. */
@@ -29,8 +32,8 @@ export async function texts(s, layout) {
   if (!shown(s)) return null;
   const asked = (s.query.get("name") ?? "").trim().slice(0, 80);
   const like = `%${asked.replace(/[\\%_]/g, "\\$&")}%`;
-  const where = "WHERE ?1 = '%%' OR title LIKE ?1 ESCAPE '\\' OR author LIKE ?1 ESCAPE '\\'";
-  const [[sum], [whole]] = await Promise.all([all(s, `SELECT COUNT(*) n FROM texts ${where}`, like), all(s, "SELECT COUNT(*) n, SUM(passages) passages FROM texts")]);
+  const where = `WHERE ${cleared(s)} AND (?1 = '%%' OR title LIKE ?1 ESCAPE '\\' OR author LIKE ?1 ESCAPE '\\')`;
+  const [[sum], [whole]] = await Promise.all([all(s, `SELECT COUNT(*) n FROM texts ${where}`, like), all(s, `SELECT COUNT(*) n, SUM(passages) passages FROM texts WHERE ${cleared(s)}`)]);
   const last = Math.ceil(sum.n / LIST), at = page(s, last);
   const rows = await all(s, `SELECT slug, title, author, language, translation, words, withheld FROM texts ${where} ORDER BY title COLLATE NOCASE, id LIMIT ${LIST} OFFSET ${(at - 1) * LIST}`, like);
   const to = (n) => `/wisdom/texts?${asked && `name=${encodeURIComponent(asked)}&`}page=${n}`;
@@ -46,8 +49,8 @@ export async function text(s, layout, slug) {
   if (!t) return null;
   const [chapters, others] = await Promise.all([
     all(s, "SELECT n, key, title, passages FROM chapters WHERE text = ? ORDER BY n", t.id),
-    all(s, `SELECT x.slug, x.title, x.author, x.language, l.partly, 1 original FROM links l JOIN texts x ON x.id = l.original WHERE l.translation = ?1
-      UNION ALL SELECT x.slug, x.title, x.author, x.language, l.partly, 0 FROM links l JOIN texts x ON x.id = l.translation WHERE l.original = ?1`, t.id),
+    all(s, `SELECT x.slug, x.title, x.author, x.language, l.partly, 1 original FROM links l JOIN texts x ON x.id = l.original WHERE l.translation = ?1 AND ${cleared(s, "x.")}
+      UNION ALL SELECT x.slug, x.title, x.author, x.language, l.partly, 0 FROM links l JOIN texts x ON x.id = l.translation WHERE l.original = ?1 AND ${cleared(s, "x.")}`, t.id),
   ]);
   const list = (rows, head) => rows.length > 0 && html`<h2>${head}</h2><ul class="plain">${rows.map((x) => html`<li><a href="/wisdom/texts/${x.slug}">${x.title}</a> <span class="src">${[x.author, x.language, x.partly === 1 && "only part of it"].filter(Boolean).join(", ")}</span></li>`)}</ul>`;
   return layout(s, t.title, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts">All texts</a></p><h1 class="long">${t.title}</h1>${about(t)}${credit(t)}
@@ -94,7 +97,7 @@ export async function part(s, layout, slug, n) {
   const [[size], others] = await Promise.all([
     all(s, "SELECT COUNT(*) n FROM passages WHERE id BETWEEN ? AND ?", start(t.id, c.n), start(t.id, c.n + 1) - 1),
     c.key || t.chapters === 1 ? all(s, `SELECT x.*, c.n chapter FROM links l JOIN texts x ON x.id = CASE l.original WHEN ?1 THEN l.translation ELSE l.original END JOIN chapters c ON c.text = x.id AND c.key = ?2 AND (c.key <> '' OR x.chapters = 1)
-      WHERE (l.original = ?1 OR l.translation = ?1) AND x.withheld = '' ORDER BY x.id LIMIT 8`, t.id, c.key) : [],
+      WHERE (l.original = ?1 OR l.translation = ?1) AND x.withheld = '' AND ${cleared(s, "x.")} ORDER BY x.id LIMIT 8`, t.id, c.key) : [],
   ]);
   // This text read aloud, or else a translation of the same chapter.
   const near = [{ ...t, chapter: c.n }, ...others];

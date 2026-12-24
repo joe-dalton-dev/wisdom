@@ -24,9 +24,11 @@ const CONFIDENCE = html`<p class="src">High: two AI readers, working apart, both
 const WAVES = html`<svg viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path fill="#a9bdcf" d="M0 250C90 190 130 210 210 150S330 200 420 170 560 60 640 90 760 190 850 160 1010 60 1080 110 1160 170 1200 150V400H0z"/><path fill="#c5d3df" d="M0 330C120 250 200 290 300 230S470 290 560 260 760 130 850 170 980 280 1060 250 1160 230 1200 250V400H0z"/><path fill="#E6EDF3" d="M0 390C180 320 320 370 500 330S860 270 960 320 1120 350 1200 330V400H0z"/></svg>`;
 const LABELS = { "": "Not labelled yet", partly: "Partly labelled", draft: "Draft labels", final: "Final labels" };
 
-// Every query that touches a book goes through this. On the public site it leaves out books that are not published.
-const visible = (s) => (s.open ? "b.published = 1" : "1 = 1");
-const visibleSource = (s) => (s.open ? "s.published = 1" : "1 = 1");
+// Every query that touches a book goes through this. With sign-up, `s.books` lists what this reader may see (people.js).
+// Without it, the public site leaves out books that are not published.
+const among = (column, ids) => `${column} IN (${ids.filter((x) => /^[a-z0-9_]+$/.test(x)).map((x) => `'${x}'`)})`;
+const visible = (s) => (s.books ? among("b.id", s.books) : s.open ? "b.published = 1" : "1 = 1");
+const visibleSource = (s) => (s.books ? among("s.book", s.books) : s.open ? "s.published = 1" : "1 = 1");
 const all = async (s, sql, ...args) => (await s.db.prepare(sql).bind(...args).all()).results;
 const first = (s, sql, ...args) => s.db.prepare(sql).bind(...args).first();
 const number = (n) => Number(n).toLocaleString("en");
@@ -35,17 +37,19 @@ const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
-async function layout(s, title, here, body, credits) {
-  const nav = [["/wisdom", "Wisdom"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
+export async function layout(s, title, here, body, credits) {
+  const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
+  if (s.people && s.open) nav.push(s.person ? ["/wisdom/me", "Your account"] : ["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><style>${css(style)}</style></head><body>
+<title>${title} | First Scrolls</title><style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-${!s.open && html`<p class="private">Private preview. Only people you let sign in can see this.</p>`}
-<header class="top"><a class="brand" href="/">Joe Dalton</a>${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}</nav>`}</header>
+${(!s.open || s.closed) && html`<div class="private"><p>${s.open ? "Private preview. You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>${s.people && html`<form method="post" action="/wisdom/view"><button name="as" value="${s.open ? "tester" : "visitor"}">${s.open ? "Back to the full site" : "See it as a visitor"}</button></form>`}${s.people && !s.open && html`<a href="/wisdom/people">People</a>`}</div>`}
+<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}</nav>`}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
-<p><a href="/impressum">Impressum</a> <a href="/privacy">Privacy</a></p></div></footer></body></html>`;
+<p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
+<p><a href="https://joedalton.us/impressum">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
 }
 
 const original = (p, f, tag = "or") =>
@@ -157,7 +161,7 @@ export async function home(s) {
   const books = labelled.filter((b) => !shelf || b.shelf === shelf);
   const shown = new Set((await all(s, "SELECT p.book FROM featured x JOIN passages p ON p.id = x.passage")).map((x) => x.book));
   const lead = books.length > BUTTONS && books.some((b) => shown.has(b.id)) ? books.filter((b) => shown.has(b.id)) : books.slice(0, BUTTONS);
-  return layout(s, title, "Wisdom", html`
+  return layout(s, title, "Home", html`
 ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav>`}<div class="hero">${WAVES}
 <div class="wrap two"><div><h1>${title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
@@ -267,7 +271,8 @@ export async function read(s) {
   const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, b.shelf, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
-  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${s.texts && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}
+  const more = s.locked?.length ? await all(s, `SELECT b.title FROM books b WHERE ${among("b.id", s.locked)} ORDER BY b.position`) : [];
+  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${s.texts && (!s.open || s.rights?.length > 0) && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}${more.length > 0 && html`<div class="note"><p><b>${plural(more.length, "more book")} open when you sign up.</b> It is free.</p><p>${more.map((b) => b.title).join(", ")}${s.lockedTexts && ", and thousands of other texts that are not labelled yet"}.</p><p><a class="btn main" href="/wisdom/join">Sign up free</a></p></div>`}
 ${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
 <div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div>`);
 }

@@ -1,3 +1,5 @@
+import { FONTS } from "./fonts.js";
+import { answer, gate, reader, remember, takes } from "./people.js";
 import { home, soon, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
@@ -38,39 +40,91 @@ function plain(url, path, mode) {
   return new Request(u);
 }
 
+/** The pages write every address as /wisdom/... On a domain of its own (ROOT_HOST) the site starts at /, so that part is taken off.
+    Text on a page can't be hit: html`...` never leaves a bare quotation mark in it. */
+const local = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)=")\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
+function moved(response, base) {
+  if (base) return response;
+  const headers = new Headers(response.headers), cookies = response.headers.getSetCookie();
+  if (headers.has("location")) headers.set("location", headers.get("location").replace(/^\/wisdom\/?/, "/"));
+  headers.delete("set-cookie");
+  for (const c of cookies) headers.append("set-cookie", c.replace("; Path=/wisdom;", "; Path=/;"));
+  return new Response(response.body, { status: response.status, headers });
+}
+
+/** The book a page belongs to, as visits are noted: its id, or text:<slug>. */
+const opened = (page, m) => (page === chapter || page === passage ? m[1] : page === libraryText || page === libraryPart ? `text:${m[1]}` : null);
+
 export default {
   async fetch(request, env, ctx) {
     const closed = env.SITE_MODE === "soon"; // anyone may see the page that says what is coming, and nothing else
     const open = env.SITE_MODE === "public" || closed;
     if (!open && !(env.SITE_MODE === "private" && ctx.access)) return new Response("Sign in needed.", { status: 403, headers: { "cache-control": "no-store" } });
-    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+    const signup = Boolean(env.PEOPLE) && !closed; // visitors can sign up, and what they may read depends on it
+    const reads = request.method === "GET" || request.method === "HEAD";
+    if (!reads && !(signup && request.method === "POST")) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/wisdom(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+    const base = env.ROOT_HOST && url.hostname === env.ROOT_HOST ? "" : "/wisdom";
+    const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
+    if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
-    if (closed && path !== "/") return Response.redirect(new URL("/wisdom", url).toString(), 302);
-    if (open && path === "/soon") return Response.redirect(new URL("/wisdom", url).toString(), 302);
+    if (closed && path !== "/") return Response.redirect(new URL(base || "/", url).toString(), 302);
+    if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams };
-    // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
-    const cache = open ? globalThis.caches?.default : undefined;
-    const key = cache && plain(url, path, env.SITE_MODE);
-    const keep = (response) => {
-      if (cache) ctx.waitUntil(cache.put(key, response.clone()));
-      return response;
-    };
+    let cache = open ? globalThis.caches?.default : undefined;
     try {
+      if (signup) {
+        const who = await reader(request, env.PEOPLE, !open);
+        const identity = async () => (await ctx.access?.getIdentity())?.email?.toLowerCase();
+        Object.assign(site, who, {
+          people: env.PEOPLE, library: env.TEXTS, texts: env.TEXTS, closed: !open, open: who.books !== null,
+          origin: url.origin, root: `${url.origin}${base}`, mail: env.EMAIL, from: env.MAIL_FROM,
+          onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks
+          isOwner: async () => !open && Boolean(env.OWNER) && (await identity()) === env.OWNER.toLowerCase(),
+        });
+        // The reader's own browser must ask again after signing in. Only what everyone sees goes into the shared cache.
+        headers["cache-control"] = open && !who.person ? "private, no-cache" : "private, no-store";
+        if (who.person || takes(path)) cache = undefined;
+        if (takes(path)) {
+          const a = await answer(site, request, path);
+          if (a instanceof Response) return moved(a, base);
+          const [status, body] = Array.isArray(a) ? a : a ? [200, a] : [404, await notFound(site)];
+          return new Response(local(await body, base), { status, headers: { ...headers, "cache-control": "private, no-store", "referrer-policy": "same-origin", "x-robots-tag": "noindex" } });
+        }
+        if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
+      }
+      // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
+      const key = cache && plain(url, path, env.SITE_MODE);
+      const keep = (response) => {
+        if (cache) {
+          const copy = response.clone();
+          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...headers, "cache-control": "public, s-maxage=3600" } }) : copy));
+        }
+        return response;
+      };
       const kept = await cache?.match(key);
-      if (kept) return kept;
-      if (closed) return keep(new Response((await soon(site)).toString(), { headers }));
+      if (kept) return signup ? new Response(kept.body, { headers }) : kept;
+      if (closed) return keep(new Response(local(await soon(site), base), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
         if (!m) continue;
         const body = await page(site, ...m.slice(1));
-        if (body) return keep(new Response(body.toString(), { headers }));
+        const book = signup && opened(page, m);
+        if (body) {
+          if (book && site.person && request.method === "GET") ctx.waitUntil(remember(env.PEOPLE, site.person, book));
+          return keep(new Response(local(body, base), { headers }));
+        }
+        if (book && site.locked.includes(book)) {
+          const { title } = (await env.DB.prepare("SELECT title FROM books WHERE id = ?").bind(book).first()) ?? {};
+          if (title) return new Response(local(await gate(site, title), base), { status: 403, headers });
+        }
+        if (signup && site.lockedTexts && /^\/texts(\/|$)/.test(path)) return new Response(local(await gate(site, "This collection"), base), { status: 403, headers });
         break;
       }
-      return new Response((await notFound(site)).toString(), { status: 404, headers });
+      return new Response(local(await notFound(site), base), { status: 404, headers });
     } catch (e) {
       console.error(JSON.stringify({ message: "page failed", path, error: String(e), stack: e?.stack }));
       return new Response("Something went wrong. Please try again in a minute.", { status: 500, headers: { "cache-control": "no-store" } });

@@ -10,6 +10,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
+| `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
 ## Try it on your PC
@@ -34,7 +35,27 @@ npm test
 
 Anything else answers 403. Signed in on the private site, `/wisdom/soon` shows the "coming soon" page before anyone else can see it.
 
-**Public and `soon` need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
+### Sign-up
+
+With the `PEOPLE` binding (database `wisdom-people`, tables in `people.sql`, kept inside the EU) visitors can sign up at `/wisdom/join` with a link sent to their email. No password, no fee per person. What someone may read depends on the table `levels`, which the owner changes at `/wisdom/people`:
+
+- **Everyone**: open without signing up.
+- **Signed up**: opens with the free sign-up. Visitors see the titles.
+- **Testers only**: only on the private site. A book that is not in the table counts as this.
+
+Texts without labels are opened by the column `rights` in `texts.sql`: `free` or `noncommercial`. Those marked `check` or `no` can't be opened by any setting.
+
+The mailing list is separate: a box that starts empty, then a second email to confirm. Write only to `list = 'yes'`, and put `/wisdom/list/leave?key=<leave_key>` in every email. The owner's page shows who signed up, their last visit, the books they opened and who is on the list. It exists only on the private site, for the address in `OWNER`; that variable is set on the deployed Worker, not here. While the site is private, sign-in links go only to the address the person used for Cloudflare Access, so nobody else gets an email. **See it as a visitor** in the top bar shows the site as it will open.
+
+Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. Limits: 5 emails to one address and 10 requests from one place in an hour, 300 emails in a day. `test/people.test.js` tries the misuse.
+
+`PEOPLE` is a database of its own because a load of the graph replaces its tables. Never load anything else into it.
+
+### A domain of its own
+
+On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off.
+
+**`public` without `PEOPLE`, and `soon`, need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
 
 ## Update the live site
 
@@ -69,7 +90,7 @@ Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a lis
 
 ## The texts without labels
 
-Every text of the collection can be read on the private site before anyone labels it. The words are in a second D1 database, `wisdom-texts` (binding `TEXTS`, tables in `site/texts.sql`), because they take about fifty times the room of the graph. `places` leads from a row of the graph's `corpus` to its chapters. `site/src/texts.js` fills three pages from it: `/wisdom/texts`, a page for each text, and one for each chapter, with the original and a translation side by side where both carry the same numbers. None of them exist while `SITE_MODE` is `public` or `soon`. A text the index marks "No" or "Check first" is loaded, but the site says so instead of showing its words (`withhold:` in the config).
+Every text of the collection can be read on the private site before anyone labels it. The words are in a second D1 database, `wisdom-texts` (binding `TEXTS`, tables in `site/texts.sql`), because they take about fifty times the room of the graph. `places` leads from a row of the graph's `corpus` to its chapters. `site/src/texts.js` fills three pages from it: `/wisdom/texts`, a page for each text, and one for each chapter, with the original and a translation side by side where both carry the same numbers. Without sign-up, none of them exist while `SITE_MODE` is `public` or `soon`. A text the index marks "No" or "Check first" is loaded, but the site says so instead of showing its words (`withhold:` in the config).
 
 1. Copy `config/texts.example.yaml` to `config/texts.yaml` and set the paths. Keep the file under `ids:` for good: it gives each text the number its passages are stored under.
 2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.

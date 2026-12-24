@@ -67,7 +67,7 @@ def matched(path: str, tid: str, passages: dict[str, tuple[int, str]], whole: di
     for chapter, english in whole.items():
         if chapter in foreign:
             continue
-        end = 0
+        english, end = squash(english), 0  # places are counted in the text without its paragraph breaks
         for a, b, p in sorted(used.get(chapter, []), key=lambda u: u[:2]):
             if english[end:a].strip():
                 sys.exit(f"{path}: chapter {chapter} loses “{english[end:a].strip()}”.")

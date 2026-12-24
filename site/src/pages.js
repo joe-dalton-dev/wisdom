@@ -48,6 +48,7 @@ ${(!s.open || s.closed) && html`<div class="private"><p>${s.open ? "Private prev
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
+<p>We study texts, not people. No judgment of anyone’s faith.</p>
 <p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
 <p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
 }
@@ -154,6 +155,10 @@ ${heads.length > 0 && html`<h2 id="topics">Where older indexes file this ${p.uni
   };
 }
 
+/** Where we stand on the beliefs in these texts. In full on the first page and the page before the opening; the footer has it in one line. */
+const RESPECT = html`<section id="respect"><div class="wrap"><h2>Respect for every tradition</h2><div class="mission"><p>First Scrolls studies texts, not people. We don’t judge anyone’s beliefs or criticize anyone’s faith. Where we are critical, it is about a specific work: its wording, its history or its translation.</p>
+<p>We do this to help people understand one another and see what they share. Traditions differ, and some practices conflict. Unless a practice is illegal, we ask everyone here to treat it with respect.</p></div></div></section>`;
+
 /** What the project is for, at the top of the first page and of the page before the opening. The wording is agreed; the number of books comes from the list of texts. */
 async function mission(s) {
   const n = await first(s, "SELECT COALESCE(SUM(status = 'done'), 0) done, COUNT(*) texts FROM corpus");
@@ -182,6 +187,7 @@ ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-
 <div class="wrap two"><div>${await mission(s)}
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
+${RESPECT}
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="dark" id="collection"><div class="wrap"><h2>What is in the collection</h2>${(await subgenres(s, shelf)) ?? html`<p class="note">There is nothing to draw here yet.</p>`}</div></section>
@@ -219,6 +225,7 @@ export async function soon(s) {
   return layout(s, "Coming soon", null, html`<div class="hero">${WAVES}
 <div class="wrap two"><div><p><span class="tag smoothed">Coming soon</span></p>${await mission(s)}<p>The ${both(books.map((b) => bare(b.title)))} ${books.length > 1 ? "open" : "opens"} first.</p></div>
 <div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name}</p>`}<p class="src">${p.short} ${p.ref}${f && `. The highlight shows the words behind one finding: ${f.name}`}</p></div></div></div>
+${RESPECT}
 <section class="white"><div class="wrap"><h2>What you will find here</h2><div class="three">
 ${books.map((b) => part(`The whole ${bare(b.title)}`, `All ${number(b.n)} ${b.unit}s in ${b.chapters} chapters, the original beside a published translation.${b.ours > 0 ? ` ${b.ours === b.n ? "Beside them stands" : `For ${number(b.ours)} of them there is also`} our own close translation, with notes on what is uncertain. It is made with AI and not yet checked by a scholar.` : ""}`))}
 ${part("Ideas you can follow", "Pick an idea and see every passage that carries it, with the words it rests on.")}

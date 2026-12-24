@@ -532,5 +532,7 @@ test("the first page opens its costs down to single books, like the funding page
 test("the first page opens with what the project is for", async () => {
   const front = await page("");
   assert.match(front, /<h1>Read what was actually written<\/h1><div class="mission">/);
+  assert.match(front, /We don’t judge anyone’s beliefs or criticize anyone’s faith/);
+  assert.match(await page("/funding"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
   assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
 });

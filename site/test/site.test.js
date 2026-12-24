@@ -49,10 +49,11 @@ INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD
 INSERT INTO traditions VALUES ('bible',0,'The Bible','religious'),('stoic',1,'Stoic','philosophical');
 INSERT INTO goals VALUES (1,'Genesis part','religious'),(2,'Stoics part','philosophical');
 INSERT INTO holdings VALUES (0,'Library A','https://example.com/a',1200,'CC BY 4.0.'),(1,'Other or unknown','',3,'Unknown');
-INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebrew',1000,1,'done',123,'gen','','Ed','https://example.com/g','PD'),('bible','john','New Testament','John','','Greek',50000,1,'running',NULL,'john','','','x','PD'),
-('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','');
+INSERT INTO subgenres VALUES ('bible','old-testament',0,'Old Testament'),('bible','new-testament',1,'New Testament'),('stoic','seneca',0,'Seneca <x>'),('stoic','verse',1,'Verse');
+INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebrew',1000,1,'done',123,'gen','','Ed','https://example.com/g','PD','old-testament'),('bible','john','New Testament','John','','Greek',50000,1,'running',NULL,'john','','','x','PD','new-testament'),
+('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD','seneca'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','','verse');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
-INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7');
+INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7'),('funded_note','Paid by <us>.');
 INSERT INTO tag_versions VALUES ('0.1.0',0,'2026-11-22','Start.'),('0.2.0',1,'2026-12-22','More.');
 INSERT INTO tag_changes VALUES ('0.2.0','T0301','Ultimate reality','wider','Now covers <more>.'),('0.2.0','T0207','Joy','new','');
 INSERT INTO tag_ideas VALUES (0,'HIDDEN idea','HIDDEN book');
@@ -332,6 +333,23 @@ test("every book gets the same page, without the parts it lacks", async () => {
   assert.match(plain, /The highlight shows the words behind “Ultimate reality”/);
   const chapter = await page("/gen/1");
   assert.ok(chapter.indexOf("the Word was</p>") < chapter.indexOf("the Word &lt;was&gt;</p>"), "both translations, ours first");
+});
+
+test("the first page draws the subgenres, and the funding page which texts are funded", async () => {
+  const front = await page("");
+  assert.match(front, /4 texts in 4 subgenres/);
+  assert.match(front, /href="\/wisdom\/funding\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
+  assert.doesNotMatch(await page("/?texts=religious"), /Seneca/);
+  const map = await page("/funding");
+  assert.match(map, /2 of 4 texts funded/); // one done, one being labelled
+  assert.match(map, /Paid by &lt;us&gt;/);
+  assert.match(map, /<a href="\/wisdom\/funding\/bible\/genesis" aria-label="Genesis, funded">/);
+  assert.match(map, /Old Testament<\/a><i><span style="width:100%"><\/span><\/i><span>1 of 1, \$1\.23 so far/);
+  const one = await page("/funding?open=stoic&genre=seneca");
+  assert.match(one, /Only Seneca &lt;x&gt;, 1 text/);
+  assert.match(one, /stoic\/letters/);
+  assert.doesNotMatch(one, /stoic\/couplets/);
+  assert.match(await page("/funding?open=stoic&genre=nothing"), /stoic\/couplets/);
 });
 
 test("the funding pages work out every cost from the database, down to a single book", async () => {

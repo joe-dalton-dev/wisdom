@@ -25,7 +25,7 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open"]; // what the pages read from an address
+const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
 /** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
 function plain(url, path, mode) {

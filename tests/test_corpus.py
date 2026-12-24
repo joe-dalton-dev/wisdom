@@ -55,6 +55,15 @@ class TestCorpus(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.read(rows, **more)
 
+    def test_every_text_gets_the_first_subgenre_that_fits(self):
+        rows = [text("greek/Plato/Apology", "Apology", "Greek", 1000), text("greek/Homer/Iliad", "Iliad", "Greek", 1000)]
+        self.assertEqual({k: r[15] for k, r in self.read(rows)[0].items()}, {"apology": "plato", "iliad": "homer"})  # without a list: the collection
+        got, _ = self.read(rows, subgenres={"greek": {"Early poets": ["Homer"], "Everyone else": ["*"]}})
+        self.assertEqual({k: r[15] for k, r in got.items()}, {"apology": "everyone-else", "iliad": "early-poets"})
+        for wrong in ({"greek": {"Poets": ["Homer"]}}, {"greek": {"All": ["*"], "Never": ["Plato"]}}, {"latin": {"All": ["*"]}}):
+            with self.assertRaises(ValueError):
+                self.read(rows, subgenres=wrong)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/pages.js` | The pages |
 | `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
+| `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
 ## Try it on your PC
@@ -50,7 +51,7 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 
 ## Load only what changed
 
-Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. New tables are created and dropped ones removed; if an existing table changed its columns, load `graph.sql`.
+Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. New tables are created and dropped ones removed; a table whose columns changed is dropped and written afresh, unless another table refers to it: then load `graph.sql`.
 
 ## Add a book
 
@@ -61,6 +62,8 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 `pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). `/wisdom/funding` opens from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
+
+Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres by number of texts, and `/wisdom/funding` draws every text as a square, filled once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
 
 `/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 

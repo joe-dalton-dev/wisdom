@@ -50,6 +50,13 @@ class TestChanges(unittest.TestCase):
         with self.assertRaises(SystemExit):
             changes.changes(live, new)
 
+    def test_a_changed_table_nothing_refers_to_is_written_afresh(self):
+        live = self.make("live", "INSERT INTO books VALUES ('a','A');INSERT INTO findings VALUES (1,'a','x');CREATE TABLE size (id TEXT PRIMARY KEY, n INTEGER);CREATE INDEX ix_n ON size(n);INSERT INTO size VALUES ('p',1);")
+        new = self.make("new", "INSERT INTO books VALUES ('a','A');INSERT INTO findings VALUES (1,'a','x');CREATE TABLE size (id TEXT PRIMARY KEY, n INTEGER, kind TEXT);CREATE INDEX ix_n ON size(n);INSERT INTO size VALUES ('p',1,'k'),('q',2,'k');")
+        sql, summary = changes.changes(live, new)
+        self.assertEqual({k: v for k, v in summary.items() if k != "row_writes_at_most"}, {"size": {"deleted": 0, "changed": 0, "added": 2}})
+        self.assertEqual(changes.changes(changes.same(live, sql, new), new)[0], "")
+
 
 if __name__ == "__main__":
     unittest.main()

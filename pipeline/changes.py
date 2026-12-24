@@ -11,6 +11,7 @@ import argparse
 import collections
 import json
 import pathlib
+import re
 import sqlite3
 
 from .site import MAX_STATEMENT, _sql
@@ -35,10 +36,12 @@ def changes(live_path, new_path) -> tuple[str, dict]:
     """The SQL that turns the live database into the new one, and what it does to each table."""
     live, new = _open(live_path), _open(new_path)
     was, now = _shape(live), _shape(new)
-    if any(was[n] != now[n] for n in was.keys() & now.keys()):
+    remade = {n for n in was.keys() & now.keys() if was[n] != now[n] and was[n][0] == "table"}  # their columns changed: dropped and written afresh
+    if any(was[n] != now[n] and was[n][1] not in remade for n in was.keys() & now.keys()) or any(re.search(rf"\bREFERENCES {n}\b", now[t][2]) for n in remade for t in now):
         raise SystemExit("The tables themselves changed, so this needs a full load of graph.sql.")
+    was = {n: x for n, x in was.items() if x[1] not in remade}  # indexes go with their table
     fresh = [n for n in now if n not in was]  # new tables, and new indexes
-    shape = [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [f"{now[n][2]};" for n in fresh]
+    shape = [f"DROP TABLE {n};" for n in sorted(remade)] + [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [f"{now[n][2]};" for n in fresh]
     deletes, writes, summary, cost = [], [], {}, 0
     for table, (kind, *_) in now.items():
         if kind != "table":

@@ -625,9 +625,9 @@ test("the pitch says that funders have no say in the findings", async () => {
   for (const path of ["", "/get-involved", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
 });
 
-test("the page on agents gives the address and says that it is not open yet", async () => {
+test("the page on agents gives the address, and is open", async () => {
   const t = await page("/agents");
-  assert.match(t, /not open to readers yet/);
+  assert.doesNotMatch(t, /not open to readers yet/);
   assert.match(t, /<code>https:\/\/agents\.firstscrolls\.com\/mcp<\/code>/);
   for (const name of ["Claude", "ChatGPT", "Gemini", "VS Code"]) assert.match(t, new RegExp(`<summary>${name}</summary>`));
   assert.match(await page("/credits"), /href="\/wisdom\/agents"/);

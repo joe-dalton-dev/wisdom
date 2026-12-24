@@ -4,11 +4,11 @@
   "main": "src/readers.js",
   "compatibility_date": "2026-12-22",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  // The address for readers, agents.firstscrolls.com, is added only when the owner opens it.
+  // Its address is agents.firstscrolls.com. Whether readers get answers there is decided by the site (site/src/connect.js).
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "set-when-created" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "ed70d400bca0475595bf96dad5ed4d1c" }],
   "services": [{ "binding": "READERS", "service": "wisdom", "entrypoint": "Readers" }],
   "ratelimits": [
     { "name": "TRIES", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }, // signing in, per place

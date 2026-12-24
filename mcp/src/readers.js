@@ -100,6 +100,7 @@ const tooMany = () => new Response("Too many requests. Please wait a minute.", {
 async function mcp(request, env, ctx) {
   if (!(await env.REQUESTS.limit({ key: ctx.props.connection })).success) return tooMany(); // also what is no use of a tool, such as asking which tools there are
   const reader = await env.READERS.reads(ctx.props.connection);
+  if (reader?.closed) return new Response("First Scrolls is closed for now. Please try again later.", { status: 503, headers: { "retry-after": "600" } });
   if (!reader) return new Response("This connection has ended. Please connect again.", { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${HERE}/.well-known/oauth-protected-resource/mcp"` } });
   const who = await hashed(`reader:${reader.who}`), everyone = await hashed("everyone");
   return answer(readerEnv(env, reader), async () => (await refused(env.SEARCH, who)) ?? refused(env.SEARCH, everyone, EVERYONE))(request, env, ctx);
@@ -112,7 +113,9 @@ const provider = new OAuthProvider({
   resourceMetadata: { resource: `${HERE}/mcp`, authorization_servers: [HERE], resource_name: "First Scrolls" },
   accessTokenTTL: 3600, refreshTokenTTL: DAYS * 86_400,
   async tokenExchangeCallback({ props, env }) { // also when an app asks for a new token: no account, no token
-    if (!(await env.READERS.reads(props.connection))) throw new OAuthError("invalid_grant", { description: "This connection has ended. Please connect again." });
+    const reader = await env.READERS.reads(props.connection);
+    if (reader?.closed) throw new OAuthError("temporarily_unavailable", { description: "First Scrolls is closed for now. Please try again later.", statusCode: 503, headers: { "Retry-After": "600" } }); // the app keeps its connection
+    if (!reader) throw new OAuthError("invalid_grant", { description: "This connection has ended. Please connect again." });
   },
 });
 

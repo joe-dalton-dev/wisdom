@@ -98,6 +98,16 @@ test("a reader connects an app, uses it, and it ends with the account or a disco
   assert.deepEqual((await token(a.client, { grant_type: "refresh_token", refresh_token: next.refresh_token })).error, "invalid_grant");
 });
 
+test("while the site is closed nothing is answered, and the connection is still there afterwards", async () => {
+  const a = await agent(), fresh = () => token(a.client, { grant_type: "refresh_token", refresh_token: a.refresh_token });
+  site.live.set("c1", { closed: true });
+  assert.equal((await raw(a.access_token)).status, 503);
+  assert.deepEqual([(await fresh()).status, (await fresh()).error], [503, "temporarily_unavailable"]);
+  site.live.set("c1", READER);
+  assert.equal((await raw(a.access_token)).status, 200);
+  assert.equal((await fresh()).status, 200);
+});
+
 test("our page names the app and where access goes, and an app can't write on it", async () => {
   const x = await toSite("<script>alert(1)</script>");
   assert.ok(!x.words.includes("<script>"));

@@ -122,8 +122,9 @@ class Texts(unittest.TestCase):
                 db.execute("INSERT INTO chapters VALUES (?,1,'1','',1)", (i,))
                 db.execute("INSERT INTO passages VALUES (?,'','1','it''s\nλόγος')", (i * texts.TEXT + texts.CHAPTER + 1,))
             db.execute("INSERT INTO links VALUES (1,2,0)")
+            db.execute("INSERT INTO within VALUES (1,2,1)")
             new = sqlite3.connect(":memory:")
-            read = lambda d: {t: collections.Counter(d.execute(f"SELECT * FROM {t}")) for t in ("texts", "chapters", "passages", "links", "places")}  # noqa: E731
+            read = lambda d: {t: collections.Counter(d.execute(f"SELECT * FROM {t}")) for t in ("texts", "chapters", "passages", "links", "within", "places")}  # noqa: E731
             for only in (None, {2}):
                 for f in texts.dump(db, out, 10_000, only):
                     new.executescript(f.read_text(encoding="utf-8"))

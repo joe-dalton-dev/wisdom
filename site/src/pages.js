@@ -58,7 +58,7 @@ export async function account(s, here) {
 
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
 export async function layout(s, title, here, body, credits) {
-  const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/get-involved", "Get involved"]];
+  const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/get-involved", "Get involved"], ["/wisdom/about", "About"]];
   if (s.people && s.open && !s.person) nav.push(["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | First Scrolls</title>${icons}<style>${css(style)}</style></head><body>

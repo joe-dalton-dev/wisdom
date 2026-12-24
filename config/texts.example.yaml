@@ -27,4 +27,5 @@ recordings:                         # text -> the list of its chapters read alou
     licence_url: https://creativecommons.org/publicdomain/mark/1.0/
     folder: https://archive.org/download/
 titles: [config/titles/egyptian.csv]   # English titles for texts whose source names them in another language: id,title
+within: config/within.csv             # translations that are one chapter of a larger book: original,book,key
 part_titles: [config/titles/parts-chinese.csv, config/titles/parts-by-hand.csv]   # names for single parts: id,key,title

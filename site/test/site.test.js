@@ -537,6 +537,64 @@ test("the first page opens with what the project is for", async () => {
   assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
 });
 
+test("the reader runs a labelled book on from chapter to chapter, in every version, filled from the database", async () => {
+  await DB.prepare("INSERT INTO breaks VALUES ('gen.001.001','prose'),('gen.001.003','verse')").run();
+  const r = await get("/read/gen");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-security-policy"), /default-src 'none';.*; script-src 'self'; connect-src 'self'$/);
+  const t = await r.text();
+  assert.match(t, /<link rel="canonical" href="\/wisdom\/read\/gen\/1">/);
+  assert.equal(t.match(/<section class="para /g).length, 2);
+  assert.match(t, /<section class="para verse"><div class="row" id="p1\.3"><a class="n" href="\/wisdom\/gen\/1\/3">3<\/a><div class="c k-or" lang="he" dir="rtl">/);
+  assert.match(t, /class="c k-ours" lang="en" dir="ltr">&lt;script&gt;alert/);
+  assert.match(t, /class="c k-pub" lang="en" dir="ltr">the Word &lt;was&gt;/);
+  assert.match(t, /<i lang="en" dir="ltr">Not here<\/i>/); // a verse this edition leaves out
+  assert.match(t, /id="v-ours" value="ours" checked/);
+  assert.match(t, /made with AI and not yet checked/);
+  assert.match(t, /<details class="hear">.*<audio controls preload="none"/s);
+  assert.match(t, /The end\./);
+  const one = await page("/read/ench/1");
+  assert.match(one, /rel="next" href="\/wisdom\/read\/ench\/2"/);
+  assert.match(one, /class="c k-pub" lang="en" dir="ltr">Within &lt;our&gt; power/); // an English that is not cut into passages
+  assert.match(await page("/read/ench/2"), /rel="prev" href="\/wisdom\/read\/ench\/1"/);
+  for (const p of ["/read/john", "/read/john/1", "/read/gen/9", "/read/nothing", "/texts/poem/1/read"]) assert.equal((await get(p)).status, 404, p);
+  assert.match(await page("/gen/1"), /href="\/wisdom\/read\/gen\/1">Read it through/);
+  await DB.prepare("DELETE FROM breaks").run();
+});
+
+test("the reader's script is our own file, and only the reader and the list of books have one", async () => {
+  const at = (await page("/read/gen/1")).match(/<script src="(\/wisdom(\/reader\.js\?v=[a-z0-9]+))"><\/script>/);
+  const script = await get(at[2]);
+  assert.match(script.headers.get("content-type"), /text\/javascript/);
+  assert.match(script.headers.get("cache-control"), /immutable/);
+  new Function(await script.text()); // it parses
+  assert.equal((await get("/reader.js", "private")).status, 403);
+  assert.ok((await page("/read")).includes(at[1]));
+  for (const p of ["", "/gen/1", "/gen/1/1", "/ideas"]) {
+    const r = await get(p);
+    assert.doesNotMatch(await r.text(), /<script/);
+    assert.doesNotMatch(r.headers.get("content-security-policy"), /script-src/);
+  }
+});
+
+test("the reader shows a text of the collection, with its translation where the numbers match", async () => {
+  const signedIn = (p) => page(p, "private", { access: { aud: "x" } });
+  const t = await signedIn("/texts/poem/1/read");
+  assert.match(t, /class="c k-or" lang="grc" dir="ltr"><span class="l">SECRET &lt;line&gt; one/);
+  assert.match(t, /class="c k-pub" lang="en" dir="ltr"><span class="l">prose of one and two/);
+  assert.match(t, /SECRET credit/);
+  assert.match(t, /rel="next" href="\/wisdom\/texts\/poem\/2\/read"/);
+  assert.match(await signedIn("/texts/poem"), /href="\/wisdom\/texts\/poem\/1\/read">Start reading/);
+  assert.equal((await get("/texts/closed/1/read", "private", { access: { aud: "x" } })).status, 404);
+  assert.equal((await get("/texts/poem/9/read", "private", { access: { aud: "x" } })).status, 404);
+});
+
+test("lone quotation marks join the line they belong to", async () => {
+  const { tidy } = await import("../src/read.js");
+  const p = (body) => ({ kind: "", ref: "", body });
+  assert.deepEqual(tidy([p("one"), p("“"), p("two"), p("three"), p("”")]).map((x) => x.body), ["one", "“two", "three”"]);
+});
+
 test("the pitch says that funders have no say in the findings", async () => {
   for (const path of ["", "/funding", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
 });

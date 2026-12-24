@@ -1,6 +1,6 @@
 # Website
 
-A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 database and serves plain HTML, with no JavaScript in the browser. The master copy of the data stays on the PC; the database can be rebuilt at any time.
+A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 database and serves plain HTML. Only the reader and the list of books use JavaScript in the browser, and both work without it. The master copy of the data stays on the PC; the database can be rebuilt at any time.
 
 | File | Does |
 | --- | --- |
@@ -10,6 +10,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
+| `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
 | `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
@@ -101,6 +102,12 @@ Every text of the collection can be read on the private site before anyone label
 3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
 
 When a book gets its labels and pages of its own, add it under `already:`.
+
+## The reader
+
+`/wisdom/read/<book>/<chapter>` and `/wisdom/texts/<text>/<part>/read` show a book to be read through. They fill themselves from the database and follow the same rules on who may read what as every other page. The settings (version, original and English together, text size, colours, scrolling or turning pages) are form fields the stylesheet reads, so they work without a script. The script adds the next chapter, turns pages, opens one passage in every version, and keeps the settings and the last place in the browser's own storage (`fs-reader`, `fs-places`); neither is sent to us. These pages and `/wisdom/read` allow scripts from this site only (`withScript` in `index.js`).
+
+Paragraphs come from the table `breaks`: for the New Testament from `config/paragraphs/web-new-testament.csv`, which is the World English Bible's own layout (public domain), and for books with a translation by chapter from that translation's paragraphs. Another book numbered in verses needs a file like it, with `book,chapter,verse,kind` (`prose` or `verse`). Without one a chapter is one paragraph. A paragraph that starts inside a verse is not shown.
 
 ## Add our own translation
 

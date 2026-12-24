@@ -134,3 +134,13 @@ The first page has three tabs, all texts, religious and philosophical, with the 
 Books with the same `part_of:` (such as New Testament) share one bar in the charts and one entry on the progress page, and each stays listed on its own below. `cited_as:` is the short name used in references (Matt, 1 Cor), so that a reference in a commentary opens the verse here once that book is loaded.
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.
+
+## Money raised for a book
+
+The table `raised` holds what has been given for a book that is not paid for yet, in cents. Only real amounts belong there. Enter them in the live database; the build leaves the table empty and `pipeline.changes` never touches its rows:
+
+```sql
+INSERT INTO raised VALUES ('<tradition>', '<id in corpus>', 4000) ON CONFLICT DO UPDATE SET cents = excluded.cents;
+```
+
+Books that cost $25 or more always show a bar (`LARGE` in `src/funding.js`), smaller ones once something is raised. The goal is the upper end of the estimate. A full load of `graph.sql` starts from an empty database, so copy this table first.

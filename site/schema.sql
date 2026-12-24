@@ -159,6 +159,8 @@ CREATE TABLE corpus (
   PRIMARY KEY (tradition, id), FOREIGN KEY (tradition, genre) REFERENCES subgenres(tradition, id)
 ) WITHOUT ROWID;
 CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
+-- Money received for a book that is not paid for yet, in cents. Real amounts only, entered in the live database: the build leaves this table empty, and pipeline.changes never touches its rows.
+CREATE TABLE raised (tradition TEXT NOT NULL, id TEXT NOT NULL, cents INTEGER NOT NULL CHECK (cents >= 0), PRIMARY KEY (tradition, id)) WITHOUT ROWID;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

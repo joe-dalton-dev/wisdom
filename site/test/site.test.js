@@ -408,6 +408,15 @@ test("the funding pages work out every cost from the database, down to a single 
   assert.match(book, /\$60 to \$80/);
   assert.match(book, /Donations are not open yet/);
   assert.match(book, /Reynolds 1965/);
+  // A larger book shows what is raised against the upper end of its estimate, and only real amounts from the database.
+  assert.match(book, /--share:0\.0%.*?\$0 raised of about \$80<.*?\$80 to go/s);
+  assert.match(closed, /Larger books, funded in parts.*?Donations are not open yet.*?funding\/stoic\/letters/s);
+  assert.doesNotMatch(await page("/funding/bible/genesis"), /class="raised"/);
+  await DB.prepare("INSERT INTO raised VALUES ('stoic', 'letters', 2050)").run();
+  assert.match(await page("/funding/stoic/letters"), /--share:25\.6%.*?\$20\.50 raised of about \$80<.*?\$60 to go/s);
+  await DB.prepare("UPDATE raised SET cents = 9000").run();
+  assert.match(await page("/funding"), /--share:100\.0%.*?Fully funded/s);
+  await DB.prepare("UPDATE raised SET cents = 0").run();
   assert.match(await page("/credits"), /We hold 1,203 texts.*?Library A<\/a><\/td><td>1,200<\/td><td><a href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/"/s);
   assert.equal((await get("/funding/stoic/nothing")).status, 404);
   // A labelled book links to its pages, but on the public site only if it is published.

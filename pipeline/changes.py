@@ -17,6 +17,7 @@ import sqlite3
 
 from .site import MAX_STATEMENT, _sql
 
+KEPT = {"raised"}  # filled in the live database only, so the build knows nothing of its rows
 LOOSE = {"findings": "id"}  # tables whose key is only a counter: rows are compared by what they say
 
 
@@ -49,7 +50,7 @@ def _changes(live: sqlite3.Connection, new: sqlite3.Connection) -> tuple[str, di
     shape = [f"DROP TABLE {n};" for n in sorted(remade)] + [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [f"{now[n][2]};" for n in fresh]
     deletes, writes, summary, cost = [], [], {}, 0
     for table, (kind, *_) in now.items():
-        if kind != "table":
+        if kind != "table" or table in KEPT:
             continue
         info = new.execute(f"PRAGMA table_info({table})").fetchall()
         cols = [c[1] for c in info]

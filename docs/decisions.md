@@ -122,3 +122,8 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - T1206 Human fellowship (codebook 0.6.0): all people belong together. Marcus returns to it often (Haines' index of 1916 lists over 20 places), and Fellowship (T1201) covers only believers. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - On Providence was read with 0.5.0 and is not run again; it is marked for a check like the older books.
+
+## 2026-12-24 · One request first, then small batches
+
+- On the Happy Life cost $9.86 against an estimate of $5.41: all 64 requests of the theme judge ran at the same moment, so each paid to store the same instructions. Batches only find stored instructions "on a best-effort basis" (Anthropic's documentation).
+- `panel` now sends one request first, then 10, then 50 at a time, and keeps the instructions for an hour (2x the input price to store instead of 1.25x; the ledger counts it). It stops when most requests of a batch paid to store them again. The answers so far are kept, and the same command goes on.

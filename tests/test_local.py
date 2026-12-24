@@ -17,7 +17,7 @@ import types
 import unittest
 from unittest import mock
 
-from pipeline import gold, greek, local, merge, panel, vault
+from pipeline import gold, greek, local, merge, panel, runner, vault
 from pipeline.ollama import OllamaClient, window_schema
 from pipeline.openrouter import OpenRouterClient
 from pipeline.runner import Runner
@@ -113,7 +113,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class FakeClaude:
     """Batches only: each request is answered at once."""
-    def __init__(self, skips=()):
+    def __init__(self, skips=(), cache=lambda bid, k: (0, 0)):
+        self.cache = cache  # (batch, place in it) -> tokens read from and written to the cache
         self._b, self.skips = {}, skips  # (model, card, verse) left out of any reply that covers more than one verse
         self.messages = types.SimpleNamespace(batches=types.SimpleNamespace(
             create=self.create, retrieve=lambda i: types.SimpleNamespace(id=i, processing_status="ended"), results=self.results))
@@ -123,14 +124,16 @@ class FakeClaude:
         return types.SimpleNamespace(id=f"b{len(self._b) - 1}")
 
     def results(self, bid):
-        for r in self._b[bid]:
+        for k, r in enumerate(self._b[bid]):
             p = r["params"]
+            read, wrote = self.cache(bid, k)
             text = reply(p["model"], p["system"][0]["text"], p["messages"][0]["content"])
             recs = json.loads(text)["records"]
             keep = [x for x in recs if len(recs) == 1 or not any(
                 p["model"] == m and card in p["system"][0]["text"] and x["unit_id"] == uid for m, card, uid in self.skips)]
             text = json.dumps({"records": keep}, ensure_ascii=False)
-            usage = types.SimpleNamespace(input_tokens=100, output_tokens=100, cache_read_input_tokens=0, cache_creation_input_tokens=0)
+            usage = types.SimpleNamespace(input_tokens=100, output_tokens=100, cache_read_input_tokens=read, cache_creation_input_tokens=wrote,
+                                          cache_creation=types.SimpleNamespace(ephemeral_1h_input_tokens=wrote))
             msg = types.SimpleNamespace(id="m", model=p["model"], stop_reason="end_turn", usage=usage,
                                         content=[types.SimpleNamespace(type="text", text=text)])
             yield types.SimpleNamespace(custom_id=r["custom_id"], result=types.SimpleNamespace(type="succeeded", message=msg))
@@ -389,6 +392,35 @@ class LocalTest(unittest.TestCase):
         text = panel.judge_windows(self.tmp, "R2", [w], {})[0]["candidates"][0]["text"]
         self.assertLess(text.index("T0302"), text.index("T0304"))  # Sonnet is annotator 1 here
         self.assertEqual(panel.name_readers("Kept Annotator 1's label.", "R2", uid), "Kept Sonnet's label.")
+
+    def test_panel_stops_when_the_instructions_are_stored_again_and_again(self):
+        def finish(cache, n):
+            out = self.tmp / f"finish{n}"
+            (out / "x").mkdir(parents=True)
+            r = Runner({"out_dir": str(out), "books": [{"id": "x"}]})
+            fake = r._client = FakeClaude(cache=cache)
+            wins = [{"id": f"x.{k}", "book_title": "X", "tradition": "bib", "chapter": 1, "context_before": [], "context_after": [],
+                     "targets": [{"id": f"x.{k}.1", "text": f"λόγος {k}"}]} for k in range(70)]
+            a = types.SimpleNamespace(mode="batch", wait=True, yes=True, max_usd=50, command="panel")
+            with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(Runner, "process", process):
+                try:
+                    panel._finish(r, [("R2", "x", w) for w in wins], a, lambda agent, book: {w["id"]: w for w in wins})
+                finally:
+                    sizes = [len(b) for b in fake._b.values()]
+            self.assertEqual(fake._b["b0"][0]["params"]["system"][0]["cache_control"], {"type": "ephemeral", "ttl": "1h"})
+            return sizes
+
+        def process(r, job, message, mode, batch_id=None):
+            use = runner.usage_of(message)
+            r.ledger.record(job["key"], "done", use, runner.cost_usd(use, r.ag(job).model, mode, r.prices), 1, 0, 0)
+            return "done"
+
+        self.assertEqual(finish(lambda bid, k: (0, 9000) if bid == "b0" else (9000, 0), 1), [1, 10, 50, 9])
+        with self.assertRaises(SystemExit) as e:
+            finish(lambda bid, k: (0, 9000), 2)
+        self.assertIn("most of these 10 requests", str(e.exception))
+        prices = {"m": {"batch": {"input": 4, "output": 20, "cache_read": 0.1, "cache_write": 5}}}
+        self.assertAlmostEqual(runner.cost_usd({"cache_write": 10 ** 6, "cache_write_1h": 10 ** 6}, "m", "batch", prices), 8)
 
     def test_panel_agreement(self):
         lab = lambda *x: {"themes": [{"id": i, "salience": s} for i, s in x], "topics": []}  # noqa: E731

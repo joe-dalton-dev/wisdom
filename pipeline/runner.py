@@ -34,14 +34,17 @@ def load_prices() -> dict:
 def cost_usd(usage: dict, model: str, mode: str, prices: dict) -> float:
     p = prices[model]["batch" if mode == "batch" else "standard"]
     return (usage.get("input", 0) * p["input"] + usage.get("output", 0) * p["output"]
-            + usage.get("cache_read", 0) * p["cache_read"] + usage.get("cache_write", 0) * p["cache_write"]) / 1e6
+            + usage.get("cache_read", 0) * p["cache_read"]
+            # An entry kept for an hour costs 2x the input price to write, one kept for five minutes 1.25x.
+            + (usage.get("cache_write", 0) + 0.6 * usage.get("cache_write_1h", 0)) * p["cache_write"]) / 1e6
 
 
 def usage_of(message) -> dict:
     u = getattr(message, "usage", None)
     g = (lambda k: getattr(u, k, 0) or 0) if u is not None else (lambda k: 0)
     return {"input": g("input_tokens"), "output": g("output_tokens"),
-            "cache_read": g("cache_read_input_tokens"), "cache_write": g("cache_creation_input_tokens")}
+            "cache_read": g("cache_read_input_tokens"), "cache_write": g("cache_creation_input_tokens"),
+            "cache_write_1h": getattr(getattr(u, "cache_creation", None), "ephemeral_1h_input_tokens", 0) or 0}  # part of cache_write
 
 
 def text_of(message) -> str:
@@ -50,6 +53,12 @@ def text_of(message) -> str:
 
 def custom_id(agent_short: str, job_key: str) -> str:
     return f"{agent_short}-{job_key[:48]}"
+
+
+def batch_params(params: dict) -> dict:
+    """A batch may wait longer than five minutes, so its cached instructions are kept for an hour."""
+    return {**params, "system": [{**b, "cache_control": {"type": "ephemeral", "ttl": "1h"}} if "cache_control" in b else b
+                                 for b in params["system"]]}
 
 
 class Runner:
@@ -269,7 +278,7 @@ class Runner:
                 raise SystemExit("Batch mode is for Claude on the plain windows only. Use sync mode.")
             for i in range(0, len(js), BATCH_CHUNK):
                 chunk = js[i:i + BATCH_CHUNK]
-                reqs = [{"custom_id": custom_id(a, j["key"]), "params": ag.request(j["window"])} for j in chunk]
+                reqs = [{"custom_id": custom_id(a, j["key"]), "params": batch_params(ag.request(j["window"]))} for j in chunk]
                 batch = self.client.messages.batches.create(requests=reqs)
                 self.ledger.add_batch(batch.id, f"{a}|{model}|{effort}", {j["book"] for j in chunk}, len(chunk))
                 for j in chunk:

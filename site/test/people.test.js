@@ -120,7 +120,7 @@ test("the link works once, only after the button, and only while it is fresh", a
 test("keys are stored only as hashes, and the cookie is out of reach of scripts and other sites", async () => {
   const b = browser();
   const r = await signUp(b, "a@example.com");
-  assert.match(r.headers.get("set-cookie"), /^__Secure-wisdom=[0-9a-f]{64}; Path=\/wisdom; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.match(r.headers.getSetCookie()[0], /^__Secure-wisdom=[0-9a-f]{64}; Path=\/wisdom; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
   const rows = JSON.stringify([(await PEOPLE.prepare("SELECT * FROM links").all()).results, (await PEOPLE.prepare("SELECT * FROM sessions").all()).results, (await PEOPLE.prepare("SELECT * FROM tries").all()).results]);
   assert.ok(!rows.includes(keyIn(mails[0])) && !rows.includes(b.jar.get("__Secure-wisdom")) && !rows.includes("192.0.2.1"));
   await PEOPLE.prepare("UPDATE sessions SET expires = 1").run();
@@ -140,23 +140,25 @@ test("forms from other sites, bad addresses and robots are turned away", async (
 
 test("nobody can flood an address, and one place cannot ask without end", async () => {
   const from = (i) => browser("public", {}, `198.51.100.${i}`);
-  const same = await Promise.all(Array.from({ length: 8 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
-  assert.equal(same.filter((r) => r.status === 303).length, 5);
-  assert.equal(mails.length, 5);
+  const same = await Promise.all(Array.from({ length: 13 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
+  assert.equal(same.filter((r) => r.status === 303).length, 10);
+  assert.match(same.find((r) => r.status === 429).text, /You can try again in 6[01] minutes/);
+  assert.equal(mails.length, 10);
   const b = from(99), other = [];
-  for (let i = 0; i < 12; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
-  assert.deepEqual(other, [...Array(10).fill(303), 429, 429]);
+  for (let i = 0; i < 22; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
+  assert.deepEqual(other, [...Array(20).fill(303), 429, 429]);
 });
 
 test("changing the end of an IPv6 address does not give more tries, and readers can sign in when new addresses have used up their share", async () => {
   const from = (ip) => browser("public", {}, ip);
   const tries = [];
-  for (let i = 0; i < 11; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
-  assert.deepEqual(tries, [...Array(10).fill(303), 429]);
+  for (let i = 0; i < 21; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
+  assert.deepEqual(tries, [...Array(20).fill(303), 429]);
   await signUp(from("203.0.113.1"), "old@example.com");
   const t = Math.floor(Date.now() / 1000);
   await PEOPLE.batch(Array.from({ length: 140 }, (_, i) => PEOPLE.prepare("INSERT INTO links VALUES (?, 'enter', ?, 0, ?, ?, NULL)").bind(`h${i}`, `n${i}@example.com`, t, t + 60)));
   assert.equal((await from("203.0.113.2").post("/join", { email: "new@example.com" })).status, 429);
+  assert.match((await from("203.0.113.2").post("/join", { email: "new@example.com" })).text, /try again tomorrow/);
   assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 303);
 });
 

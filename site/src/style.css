@@ -139,7 +139,7 @@ h2.after,h3.after{margin-top:44px}h3.after{font-size:23px}
 @media(max-width:800px){.behind td:first-child{width:128px}}
 /* Sign-up and people (src/people.js) */
 button.btn{font:inherit;font-weight:500;color:var(--ink);background:none;cursor:pointer}button.btn.main{color:#fff;background:var(--ink)}
-.stack{display:grid;gap:10px;justify-items:start;max-width:560px;margin:20px 0}.stack input[type=email]{font:inherit;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--ink);border-radius:2px;background:#fff;color:var(--ink)}
+.stack{display:grid;gap:10px;justify-items:start;max-width:560px;margin:20px 0}.stack input[type=email],.stack #code{font:inherit;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--ink);border-radius:2px;background:#fff;color:var(--ink)}
 .tick{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;margin:8px 0}.tick input{width:20px;height:20px;margin:4px 0 0}.trap{position:absolute;left:-9999px}
 .scroll{overflow-x:auto}.people td{vertical-align:top}.people td:first-child{overflow-wrap:anywhere}.people select{font:inherit;padding:6px 8px;border:1px solid var(--ink);border-radius:2px;background:#fff;color:var(--ink)}.people details{margin:0}
 @media(max-width:700px){.scroll .people{min-width:820px}}

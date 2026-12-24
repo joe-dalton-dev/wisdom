@@ -6,7 +6,7 @@ import { botCheck, isPerson } from "./robots.js";
 // Free sign-up by a link in an email, the mailing list, and the owner's page about both. The tables are in site/people.sql.
 const HOUR = 3600, DAY = 24 * HOUR;
 const ENTER = HOUR / 2, CONFIRM = 7 * DAY, SESSION = 90 * DAY; // how long a sign-in link, a mailing list link and a sign-in last
-const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 180, FOR_NEW = 140; // emails to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200), and how many of those may go to new addresses, so that readers can always sign in
+const PER_EMAIL = 10, PER_PLACE = 20, PER_DAY = 180, FOR_NEW = 140; // emails of one kind to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200), and how many of those may go to new addresses, so that readers can always sign in
 const PER_PAGE = 100;
 export const WORDING = "Yes, send me the newsletter: new books, who sponsored them, and new findings. I can leave the list at any time.";
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
@@ -81,7 +81,7 @@ const KINDS = {
 async function send(s, purpose, email, wantsList = false, code = "") {
   const k = KINDS[purpose], key = secret(), t = now(), hashed = await hash(key);
   const made = await run(s, `INSERT INTO links SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL
-    WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < CASE WHEN EXISTS (SELECT 1 FROM people WHERE email = ?3) THEN ${PER_DAY} ELSE ${FOR_NEW} END`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
+    WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND purpose = ?2 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < CASE WHEN EXISTS (SELECT 1 FROM people WHERE email = ?3) THEN ${PER_DAY} ELSE ${FOR_NEW} END`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
   if (!made) return false;
   const to = `${s.root}${k.path}?key=${key}`;
   const typed = code && `Or type this code into the page where you asked for it: ${code.slice(0, 4)} ${code.slice(4)}`;
@@ -113,7 +113,7 @@ export function placeOf(request, parts = 4) {
   return ip.includes(":") ? ip.split(":").slice(0, parts).join(":") : ip;
 }
 
-/** Counts a request from one place. The address itself is never kept: only a hash with a salt that is thrown away after a day. */
+/** Counts a request from one place. Gives back 0, or in how many minutes the next one is possible. The address itself is never kept: only a hash with a salt that is thrown away after a day. */
 async function tooMany(s, request) {
   const t = now(), place = placeOf(request, 3);
   const today = `salt:${Math.floor(t / DAY)}`;
@@ -125,8 +125,14 @@ async function tooMany(s, request) {
     s.people.prepare("INSERT INTO tries SELECT ?1 || ':' || ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM tries WHERE who LIKE ?1 || ':%')").bind(today, secret(), t),
   ]);
   const { who: salt } = await first(s, "SELECT who FROM tries WHERE who LIKE ? || ':%' ORDER BY who LIMIT 1", today);
-  return !(await run(s, `INSERT INTO tries SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM tries WHERE who = ?1 AND at > ?2 - ${HOUR}) < ${PER_PLACE}`, await hash(salt + place), t));
+  const who = await hash(salt + place);
+  if (await run(s, `INSERT INTO tries SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM tries WHERE who = ?1 AND at > ?2 - ${HOUR}) < ${PER_PLACE}`, who, t)) return 0;
+  return minutesTo((await first(s, "SELECT MIN(at) AS at FROM (SELECT at FROM tries WHERE who = ? ORDER BY at DESC LIMIT ?)", who, PER_PLACE)).at);
 }
+
+/** The minutes until something is more than an hour old. */
+const minutesTo = (at) => Math.max(1, Math.ceil((at + HOUR + 1 - now()) / 60));
+const later = (s, minutes, email) => [429, join(s, minutes ? `There were too many requests. You can try again in ${plural(minutes, "minute")}.` : "We can’t send any more emails today. Please try again tomorrow.", email)];
 
 // ---- Pages for visitors --------------------------------------------------------------------------------------------------
 
@@ -146,8 +152,13 @@ async function askJoin(s, request, form) {
   if (s.onlyTo && email !== (await s.onlyTo()) && !(await s.isOwner())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
   if (!(await isPerson(s.robots, form.get("cf-turnstile-response")))) return [403, join(s, "The check that keeps robots out did not finish. Please wait until it shows a tick, then press the button again.", email)];
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e8).padStart(8, "0"), browser = secret();
-  const link = !(await tooMany(s, request)) && (await send(s, "enter", email, form.get("list") === "yes", code));
-  if (!link) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
+  const wait = await tooMany(s, request);
+  if (wait) return later(s, wait, email);
+  const link = await send(s, "enter", email, form.get("list") === "yes", code);
+  if (!link) {
+    const { n, at } = await first(s, "SELECT COUNT(*) AS n, MIN(made) AS at FROM (SELECT made FROM links WHERE email = ? AND purpose = 'enter' AND made > ? ORDER BY made DESC LIMIT ?)", email, now() - HOUR, PER_EMAIL);
+    return later(s, n >= PER_EMAIL ? minutesTo(at) : 0, email);
+  }
   await run(s, "INSERT INTO codes (browser, link, code, app) VALUES (?, ?, ?, ?)", await hash(browser), link, await hash(`${browser} ${code}`), s.app ? 1 : 0);
   return go("/wisdom/join/code", [setCookie(ASKED_COOKIE, browser, ENTER)]); // a page that can be loaded again: phones do that after a look at the mail
 }

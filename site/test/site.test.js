@@ -389,6 +389,7 @@ test("the first page draws the subgenres, and the funding page which texts are f
 
 test("the funding pages work out every cost from the database, down to a single book", async () => {
   const closed = await page("/funding");
+  for (const x of [closed, await page("")]) assert.match(x, /<a href="https:\/\/github\.com\/joe-dalton-dev\/wisdom">our GitHub repository<\/a>/);
   assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
   assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
   assert.match(closed, /7 second copies/);

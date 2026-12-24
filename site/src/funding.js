@@ -18,6 +18,8 @@ const SUMS = `COUNT(*) texts, SUM(c.words) words, COALESCE(SUM(CASE WHEN c.statu
 
 /** The rule for everyone who pays for a book: on the funding page, the first page and the page of every book. */
 export const RULE = "Funders get credit, but no say in the findings. We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.";
+/** Where anyone can check the work: the public repository. */
+const WORK = html`<p class="read">You can check how we work. The programs, the instructions for the AI readers and the list of ideas they look for are public, in <a href="https://github.com/joe-dalton-dev/wisdom">our GitHub repository</a>.</p>`;
 
 const facts = async (s) => Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
 const bill = (cents) => `$${(cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -76,6 +78,7 @@ ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only 
 export async function costs(s, shelf) {
   const tree = await lists(s, { shelf, unfolded: true, href: (id) => `/wisdom?${shelf && `texts=${shelf}&`}open=${id}` });
   return tree && html`${tree}<p class="src">Estimates, from what the finished books cost. The core list is our suggestion of where to start.</p>
+${WORK}
 <p><a class="btn main" href="/wisdom/funding">How we work out the costs</a></p>`;
 }
 
@@ -91,7 +94,7 @@ export async function funding(s, layout) {
   if (!tree) return null;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
   return layout(s, "What each book costs", "Funding", html`<div class="wrap"><h1>What each book costs</h1><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
-<div class="panel rule"><h2>What funding can’t buy</h2><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p></div>
+<div class="panel rule"><h2>What funding can’t buy</h2><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p>${WORK}</div>
 ${tree}
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>
 ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}

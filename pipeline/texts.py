@@ -19,7 +19,7 @@ import re
 import sqlite3
 import sys
 
-from . import corpus
+from . import corpus, recordings
 from .corpus import slug
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -884,10 +884,21 @@ def dump(db: sqlite3.Connection, out: pathlib.Path, limit: int, only: set[int] |
     insert("texts", (r for r in db.execute("SELECT * FROM texts ORDER BY id") if only is None or r[0] in only))
     insert("links", (r for r in db.execute("SELECT * FROM links") if only is None or r[0] in only or r[1] in only))
     insert("places", (r for r in db.execute("SELECT * FROM places") if only is None or r[2] in only))
+    insert("recordings", (r for r in db.execute("SELECT * FROM recordings") if only is None or r[0] in only))
     insert("about", db.execute("SELECT * FROM about"))
     if f:
         f.close()
     return files
+
+
+def read_aloud(db: sqlite3.Connection, recorded: dict, ids: dict[str, int]) -> None:
+    """Give a text's chapters their recordings, by the chapter's key. Refused if a file has no chapter."""
+    for tid, r in recorded.items():
+        at = dict(db.execute("SELECT key, n FROM chapters WHERE text = ?", (ids.get(tid),)))
+        rows = recordings.read(r)
+        if at and (lost := [x["file"] for x in rows if x["key"] not in at]):
+            raise ValueError(f"{tid} has no chapter for {len(lost)} recordings, such as {lost[0]}")
+        db.executemany("INSERT INTO recordings VALUES (?,?,?,?,?,?,?,?)", ((ids[tid], at[x["key"]], *recordings.credit(r), x["url"], x["seconds"]) for x in rows if at))
 
 
 def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
@@ -952,6 +963,7 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
                 store(*got)
     have = {i for (i,) in db.execute("SELECT id FROM texts")}
     db.executemany("INSERT OR IGNORE INTO links VALUES (?,?,?)", ((ids[o], ids[t], partly) for o, t, partly in pairs if ids[o] in have and ids[t] in have))
+    read_aloud(db, cfg.get("recordings") or {}, ids)
     db.execute("INSERT INTO about VALUES ('left_out', ?)", (json.dumps(collections.Counter(why.values()).most_common(), ensure_ascii=False),))
     db.commit()
     total = {t: db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("texts", "chapters", "passages", "links", "places")}

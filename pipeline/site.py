@@ -14,11 +14,10 @@ import re
 import sqlite3
 import sys
 import unicodedata
-import urllib.parse
 
 import yaml
 
-from . import commentary, corpus, readings
+from . import commentary, corpus, readings, recordings
 from .assemble import ROOT, Codebook
 from .verify import _norm
 from .versions import Versions
@@ -109,12 +108,25 @@ def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
     return None, None
 
 
-def recordings(audio: dict, book: str, tid: str, chapters: set[int]) -> list[tuple]:
-    """One sound file for each chapter, in order. Refused unless there are exactly as many as chapters."""
-    files = audio["files"]
-    if len(files) != len(chapters):
-        sys.exit(f"{tid}: {len(files)} recordings for {len(chapters)} chapters.")
-    return [(book, c, tid, audio["reader"], audio["licence"], audio["folder"] + urllib.parse.quote(f), audio["page"]) for c, f in zip(sorted(chapters), files)]
+def read_aloud(tables: dict[str, list[tuple]], recorded: list[dict]) -> None:
+    """Fill `recordings` for every book here that a list covers. Refused if a book's chapters and its files don't match."""
+    chapters: dict[str, set[int]] = {}
+    for p in tables["passages"]:
+        chapters.setdefault(p[1], set()).add(p[3])
+    translators = {t[0] for t in tables["translators"]}
+    tables["recordings"] = []
+    for r in recorded:
+        by: dict[str, list[dict]] = {}
+        for x in recordings.read(r):
+            by.setdefault(x["book"], []).append(x)
+        for book in by.keys() & chapters.keys():
+            tid = f"{book}.{r['translation']}"
+            if tid not in translators:
+                sys.exit(f"{tid}: a recording of a translation that is not here.")
+            if sorted(x["chapter"] for x in by[book]) != sorted(chapters[book]):
+                sys.exit(f"{tid}: {len(by[book])} recordings for {len(chapters[book])} chapters.")
+            tables["recordings"] += [(book, x["chapter"], tid, *recordings.credit(r), x["url"], x["seconds"]) for x in by[book]]
+    tables["recordings"].sort()
 
 
 def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list[tuple]]:
@@ -125,7 +137,7 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     db.row_factory = sqlite3.Row
     have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
-    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "recordings", "labels", "findings", *readings.TABLES)}
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
                          book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse"), shelf(book)))
     text, labels = {}, {}
@@ -157,11 +169,6 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
                 out[table] += found
         else:
             out["translations"] += [(v["id"], tid, v[col], "") for v in verses if v[col]]
-
-    for col, audio in (book.get("audio") or {}).items():
-        if col not in book["translations"]:
-            sys.exit(f"{book['id']}: a recording of {col}, which is not one of its translations.")
-        out["recordings"] += recordings(audio, book["id"], f"{book['id']}.{col}", {v["chapter"] for v in verses})
 
     def add(v, kind, label, name, detail, weight, confidence, passing, words):
         if v in text:
@@ -272,6 +279,7 @@ def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
     for k, b in enumerate(cfg["books"]):
         for t, rows in read_book(b, k, defs).items():
             tables.setdefault(t, []).extend(rows)
+    read_aloud(tables, cfg.get("recordings") or [])
     for c in cfg.get("commentary") or []:
         notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
         for b in cfg["books"]:

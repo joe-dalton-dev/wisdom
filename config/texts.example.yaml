@@ -13,3 +13,11 @@ beside:                             # originals and translations the index doesn
 parts:                              # a file that holds several books of the graph: the first letters of its chapters' keys, and corpus.id
   bib/tan:
     bible: {amo: amos, ch1: 1-chronicles, ch2: 2-chronicles, dan: daniel, deu: deuteronomy, ecc: ecclesiastes, est: esther, exo: exodus, eze: ezekiel, ezr: ezra, gen: genesis, hab: habakkuk, hag: haggai, hos: hosea, isa: isaiah, jdg: judges, jer: jeremiah, job: job, joe: joel, jon: jonah, jos: joshua, kg1: 1-kings, kg2: 2-kings, lam: lamentations, lev: leviticus, mal: malachi, mic: micah, nah: nahum, neh: nehemiah, num: numbers, oba: obadiah, pro: proverbs, psa: psalms, rut: ruth, sa1: 1-samuel, sa2: 2-samuel, sol: song-of-songs, zac: zechariah, zep: zephaniah}
+recordings:                         # text -> the list of its chapters read aloud, matched by the chapters' keys
+  bib/web:
+    list: config/recordings/henson-web.csv
+    reader: Winfred W. Henson
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://librivox.org/world-english-bible-complete/
+    folder: https://ebible.org/eng-web/audio/

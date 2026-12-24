@@ -81,12 +81,12 @@ CREATE TABLE chapter_texts (                    -- a translation that its publis
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
   PRIMARY KEY (book, chapter, translator)
 ) WITHOUT ROWID;
-CREATE TABLE recordings (                       -- a chapter of a translation read aloud
+CREATE TABLE recordings (                       -- a chapter of a translation read aloud (pipeline/recordings.py)
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id),
-  reader TEXT NOT NULL, licence TEXT NOT NULL,
-  url TEXT NOT NULL,                            -- the sound file; its host must be in media-src in src/index.js
+  reader TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL,
   page TEXT NOT NULL,                           -- where the recording comes from
-  PRIMARY KEY (book, chapter, translator)
+  url TEXT NOT NULL,                            -- the sound file; its host must be in media-src in src/index.js
+  seconds INTEGER NOT NULL, PRIMARY KEY (book, chapter, translator)
 ) WITHOUT ROWID;
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic

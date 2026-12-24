@@ -22,13 +22,6 @@ books:
     translations:                     # column in results.sqlite -> who made it. status: published, ai or checked
       web: {name: World English Bible, licence: public domain, status: published}
       ours: {name: Our translation, licence: our own work, status: ai, file: ./data/readings/john.json}  # made from the original, with notes; see pipeline/readings.py
-    audio:                            # translation -> its recording, one file for each chapter in order; leave out if there is none
-      web:
-        reader: Winfred W. Henson
-        licence: free to download, copy and listen to
-        page: https://ebible.org/eng-web/audio/
-        folder: https://ebible.org/eng-web/audio/43_John/
-        files: ["0997 John-Chapter One.mp3", "0998 John-Chapter Two.mp3", "0999 John-Chapter Three.mp3", "1000 John-Chapter Four.mp3", "1001 John-Chapter Five.mp3", "1002 John-Chapter Six.mp3", "1003 John-Chapter Seven.mp3", "1004 John-Chapter Eight.mp3", "1005 John-Chapter Nine.mp3", "1006 John-Chapter Ten.mp3", "1007 John-Chapter Eleven.mp3", "1008 John-Chapter Twelve.mp3", "1009 John-Chapter Thirteen.mp3", "1010 John-Chapter Fourteen.mp3", "1011 John-Chapter Fifteen.mp3", "1012 John-Chapter Sixteen.mp3", "1013 John-Chapter Seventeen.mp3", "1014 John-Chapter Eighteen.mp3", "1015 John-Chapter Nineteen.mp3", "1016 John-Chapter Twenty.mp3", "1017 John-Chapter Twenty One.mp3"]
     credits:
       - {about: Greek text, text: "SBL Greek New Testament, edited by Michael W. Holmes, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
       - {about: Speakers, text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, available at https://github.com/Clear-Bible/speaker-quotations/", url: "https://github.com/Clear-Bible/speaker-quotations/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
@@ -55,5 +48,14 @@ books:
 commentary:                           # older commentary beside a book; leave out if you have none
   - {config: ./config/commentary.yaml, folder: ./data/commentary}
   - {config: ./config/commentary-enchiridion.yaml, folder: ./data/commentary}
+
+recordings:                           # chapters read aloud: a list of files, and the translation they read; leave out if you have none
+  - list: config/recordings/henson-web.csv
+    translation: web
+    reader: Winfred W. Henson
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://librivox.org/world-english-bible-complete/
+    folder: https://ebible.org/eng-web/audio/
 
 corpus: ./config/corpus.yaml           # the whole collection and its costs, for the funding pages; leave out if you have none

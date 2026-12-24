@@ -59,7 +59,7 @@ INSERT INTO tag_changes VALUES ('0.2.0','T0301','Ultimate reality','wider','Now 
 INSERT INTO tag_ideas VALUES (0,'HIDDEN idea','HIDDEN book');
 INSERT INTO book_versions VALUES ('gen','0.1.0','Two models','2026-12-22'),('john','0.1.0','HIDDEN method','2026-12-22'),('ench','0.2.0','Two models','2026-12-22');
 INSERT INTO book_checks VALUES ('gen','T0301','0.2.0',0),('gen','T0207','0.2.0',0),('john','T0207','0.2.0',1);
-INSERT INTO recordings VALUES ('gen',1,'gen.pub','Reader <R>','Free to hear','https://ebible.org/gen%201.mp3','https://example.com/audio'),('john',1,'john.web','HIDDEN reader','PD','https://ebible.org/HIDDEN.mp3','https://example.com/HIDDEN');
+INSERT INTO recordings VALUES ('gen',1,'gen.pub','Reader <R>','Free to hear','','https://example.com/audio','https://ebible.org/gen%201.mp3',290),('john',1,'john.web','HIDDEN reader','PD','','https://example.com/HIDDEN','https://ebible.org/HIDDEN.mp3',60);
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 const TEXTS_ROWS = `
@@ -72,6 +72,7 @@ INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,
 INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
 INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
 INSERT INTO links VALUES (7,8,0),(10,11,0);
+INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','https://ebible.org/poem.mp3',61);
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
 let proxy, DB, TEXTS;
@@ -102,7 +103,7 @@ test("a chapter with a recording has a player that names the translation being r
   assert.match(r.headers.get("content-security-policy"), /media-src 'self' https:\/\/ebible\.org;/);
   const text = await r.text();
   assert.match(text, /<audio controls preload="none" src="https:\/\/ebible\.org\/gen%201\.mp3"/);
-  assert.match(text, /You hear the Common, recorded by <a href="https:\/\/example\.com\/audio">Reader &lt;R&gt;<\/a>\. It is not our own translation/);
+  assert.match(text, /5 min\. You hear the Common, read by <a href="https:\/\/example\.com\/audio">Reader &lt;R&gt;<\/a>\. It is not our own translation/);
   assert.match(await page("/gen/1/1"), /href="\/wisdom\/gen\/1#listen">Listen to Gen 1 in English<\/a>/);
   assert.match(await page("/credits"), /Recordings<\/h2>.*Reader &lt;R&gt;/s);
   for (const p of ["/ench/1", "/ench/1/1"]) assert.doesNotMatch(await page(p), /<audio|#listen/);
@@ -467,6 +468,11 @@ test("an original stands beside its translation, matched by number", async () =>
   assert.match(await page("/texts/short/1", ...signedIn), /short original[\s\S]*short English/, "texts of one part need no name for it");
   assert.match(await page("/texts/poem/2", ...signedIn), /alone/);
   assert.equal((await get("/texts/poem/3", ...signedIn)).status, 404);
+});
+
+test("a text without labels plays its recording, and so does the original beside it", async () => {
+  for (const p of ["/texts/poem-english/1", "/texts/poem/1"]) assert.match(await page(p, "private", { access: {} }), /<audio[^>]*src="https:\/\/ebible\.org\/poem\.mp3"[^]*You hear the Poem, read by/, p);
+  assert.doesNotMatch(await page("/texts/poem/2", "private", { access: {} }), /<audio/);
 });
 
 test("a text whose rights are not cleared never shows its words", async () => {

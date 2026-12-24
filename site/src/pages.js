@@ -403,7 +403,7 @@ ${groups.map((b) => html`<section class="book"><h2>${b.title}</h2><p class="big"
 ${books.some((b) => b.final) && CONFIDENCE}<h2>History</h2><table><thead><tr><th>Day</th><th>Book</th><th>Labelled</th><th>To review</th></tr></thead><tbody>${days.map((h) => html`<tr><td>${h.day}</td><td>${h.name}${h.books > 1 && ` (${h.books} books)`}</td><td>${number(h.labelled)} of ${number(h.passages)}</td><td>${number(h.review)}</td></tr>`)}</tbody></table></section></div></div>`);
 }
 
-const WHY = { new: "theme added in version", wider: "rule widened in version", narrower: "rule narrowed in version" };
+const WHY = { new: "theme added in version", wider: "rule changed in version", narrower: "rule changed in version" };
 
 /** The versions of the theme list, and which books have not been read for the latest changes. */
 export async function tags(s) {

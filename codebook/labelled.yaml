@@ -6,6 +6,7 @@
 methods:
   panel-1: "Claude Opus 5.6 and Sonnet 5.6, judged by Fable 5.2, theme card 0.1.0"
   panel-2: "Claude Opus 5.6 and Sonnet 5.6, judged by Fable 5.2, theme card 0.2.0"
+  panel-3: "Claude Opus 5.6 and Sonnet 5.6, judged by Fable 5.2, theme card 0.3.0"   # from theme list 0.5.0 on
 books:
   john: {themes: 0.1.1, method: panel-1, date: 2026-12-22, partly: [T0307]}
   enchiridion: {themes: 0.2.0, method: panel-2, date: 2026-12-22}

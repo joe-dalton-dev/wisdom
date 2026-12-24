@@ -366,7 +366,7 @@ test("the funding pages work out every cost from the database, down to a single 
 test("a passage says which themes came after it was labelled, and the list says which books are behind", async () => {
   const t = await page("/gen/1/1");
   assert.match(t, /Needs another look for.*?Joy <span class="src">theme added in version 0\.2\.0/s);
-  assert.doesNotMatch(t, /rule widened/); // it already carries that theme
+  assert.doesNotMatch(t, /rule changed/); // it already carries that theme
   assert.doesNotMatch(await page("/ench/1/1"), /Needs another look/);
   assert.doesNotMatch(await page("/gen/1/2"), /Needs another look/); // not labelled at all
   const tags = await page("/progress/tags");

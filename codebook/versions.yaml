@@ -30,10 +30,13 @@ versions:
     date: 2026-12-23
     note: "Two themes from the New Testament."
     adds: [T0309, T0310]
+  - version: 0.5.0
+    date: 2026-12-24
+    note: "Four themes from the Tirukkural. With them the list is settled for the next books."
+    adds: [T0408, T0707, T1008, T1009]
+    changes:
+      - {id: T0907, how: narrower, what: "A second theme that also fits is kept beside it."}
 
 # Suggested, not decided. An idea leaves this list when it joins themes.yaml with a new version, or is turned down.
-ideas:
-  - {label: "Romantic love & longing", from: Tirukkural}
-  - {label: "Gratitude", from: Tirukkural}
-  - {label: "Learning", from: Tirukkural}
-  - {label: "Strategy & planning", from: Tirukkural}
+# The list was settled on 2026-12-24, so that each book is labelled once: new ideas wait here.
+ideas: []

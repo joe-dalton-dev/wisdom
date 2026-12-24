@@ -1,6 +1,6 @@
 # Agent card: R2 reader for themes and topics (two readers and a judge, see pipeline/panel.py). Change anything -> bump `version`.
 id: R2_themes
-version: 0.2.0
+version: 0.3.0
 level: 1
 base: _base.md@0.2.0
 unit: sentence
@@ -46,6 +46,9 @@ task: |
         request gets it, not only the one that opens it. If that would make a fourth theme, drop the least central.
       - Say the same of the same: when two sentences in view make nearly the same statement, give them the same
         labels, unless words that only one of them has call for another.
+      - What is in our power does not stand in for a more particular theme. When words of the target also teach about
+        something else, such as craving, clinging to what can be lost, fear, death or riches, give that theme as well.
+        Three themes at most, and an example that is only named earns none.
       - Sin & transgression needs wrongdoing named as such, not a bad deed that is only told.
       - Truthfulness is honesty as a value; a lie that is judged goes to the topic Lying & deceit.
   - span: the few words of the target that carry the label, copied exactly.

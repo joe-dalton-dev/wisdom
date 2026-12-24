@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.4.0
+version: 0.5.0
 status: draft
 
 domains:
@@ -87,7 +87,7 @@ themes:
     label: "Knowledge & ignorance"
     definition: "Seeing truly versus being deluded."
     include: "Ignorance as bondage, illusion, discernment, insight into how things are."
-    exclude: "Practical wisdom and good judgement (T1001); revealed truth (T1003); ordinary knowing or not knowing a fact (\"I do not know\"), which is no theme."
+    exclude: "Practical wisdom and good judgement (T1001); revealed truth (T1003); ordinary knowing or not knowing a fact (\"I do not know\"), which is no theme; study and book learning (T1008)."
     terms: [avidyā, gnōsis]
   - id: T0205
     domain: D02
@@ -136,7 +136,7 @@ themes:
     label: "Devotion & prayer"
     definition: "Loving or reverent address to the divine."
     include: "Praise, worship, hymns, petition, bhakti, remembrance of God."
-    exclude: "The form or rules of prayer (topic P36); offerings and rites (T1103); God's love for people (T0307)."
+    exclude: "The form or rules of prayer (topic P36); offerings and rites (T1103); God's love for people (T0307); thankfulness taught or commanded, rather than spoken to God (T0408)."
     terms: [bhakti, ṣalāt, dhikr]
   - id: T0305
     domain: D03
@@ -206,7 +206,7 @@ themes:
     label: "Reciprocity"
     definition: "Treating others as one would be treated."
     include: "The golden rule and its variants, mutual obligation, measure for measure between people."
-    exclude: "Divine payback (T0505); fairness in courts or trade (T0607)."
+    exclude: "Divine payback (T0505); fairness in courts or trade (T0607); remembering or owing thanks for a kindness (T0408)."
     terms: [shu, golden rule]
   - id: T0405
     domain: D04
@@ -229,6 +229,13 @@ themes:
     include: "Outward things called nothing to us; good and bad found only in one's own choices or character; no one is better for being richer, or harmed by losing what is outside them."
     exclude: "Craving for such things (T0202); giving them up as a way of life (T1101); the moral weight of riches in society (T0604); what one can or cannot control, when nothing is said about its worth (T0907)."
     terms: [adiaphora, indifferentia]
+  - id: T0408
+    domain: D04
+    label: "Gratitude"
+    definition: "Valuing a good received, and not forgetting it."
+    include: "Thankfulness taught, commanded or explained; remembering a kindness; what is owed for help that cannot be repaid; ingratitude condemned."
+    exclude: "Thanks or praise spoken to God as prayer (T0304); returning like for like, or treating others as oneself (T0404); a narrated or polite \"thank you\" with nothing said about it (no theme)."
+    terms: [eucharistia, shukr, kataññutā, naṉṟi]
   - id: T0501
     domain: D05
     label: "Divine command"
@@ -325,7 +332,7 @@ themes:
     label: "Marriage"
     definition: "Marriage: the bond, its purpose and its terms."
     include: "Husband and wife duties, the meaning of marriage, marriage as sacred or as contract."
-    exclude: "The wedding ceremony (topic P09); divorce (topic P10); gender roles outside marriage (T0703)."
+    exclude: "The wedding ceremony (topic P09); divorce (topic P10); gender roles outside marriage (T0703); the feeling of being in love (T0707)."
     terms: []
   - id: T0702
     domain: D07
@@ -345,8 +352,8 @@ themes:
     domain: D07
     label: "Sexuality"
     definition: "The place of sexual desire and conduct."
-    include: "Sex as good, dangerous, sacred or polluting; chastity; erotic love."
-    exclude: "Specific sexual rules (topics P12–P16); craving in general (T0202)."
+    include: "Sex as good, dangerous, sacred or polluting; chastity; physical desire and union."
+    exclude: "Specific sexual rules (topics P12–P16); craving in general (T0202); being in love, courtship and missing the beloved (T0707)."
     terms: [kāma]
   - id: T0705
     domain: D07
@@ -360,8 +367,15 @@ themes:
     label: "Children & upbringing"
     definition: "Raising and teaching the young."
     include: "Discipline of children, education, the child's nature."
-    exclude: "Birth and naming rites (topic P07); teacher and disciple (T1002)."
+    exclude: "Birth and naming rites (topic P07); teacher and disciple (T1002); learning at any age (T1008)."
     terms: []
+  - id: T0707
+    domain: D07
+    label: "Romantic love & longing"
+    definition: "Being in love: its joy, its ache and the wish to be together."
+    include: "Falling in love, courtship, the beloved's beauty as the lover sees it, separation, jealousy, lovers' quarrels and making up; love poems, also where the lover speaks to a friend or to their own heart."
+    exclude: "Sexual desire or conduct as such (T0704); the bond and duties of marriage (T0701); craving treated as a problem (T0202); love of neighbor (T0401); longing for God (T0304), unless the passage tells it as a human love story."
+    terms: [erōs, viraha, kāmam]
   - id: T0801
     domain: D08
     label: "Creation"
@@ -458,14 +472,14 @@ themes:
     label: "Wisdom"
     definition: "Practical and deep understanding of how to live."
     include: "Praise of wisdom, the wise and the foolish, sayings on prudence."
-    exclude: "Insight into ultimate truth versus illusion (T0204); revealed truth (T1003)."
+    exclude: "Insight into ultimate truth versus illusion (T0204); revealed truth (T1003); study and being taught (T1008); choosing the means, time or place for a particular aim (T1009)."
     terms: [prajñā, sophia, ḥokhmah]
   - id: T1002
     domain: D10
     label: "Teacher & disciple"
     definition: "Passing on a way from teacher to student."
-    include: "The guru, master or rabbi; discipleship; how to learn; respect for the teacher."
-    exclude: "Raising children (T0706); initiation rites (T1104)."
+    include: "The guru, master or rabbi; discipleship; what teacher and student owe each other; respect for the teacher."
+    exclude: "Raising children (T0706); initiation rites (T1104); the worth of learning and how to study (T1008)."
     terms: [guru, rabbi, shaykh]
   - id: T1003
     domain: D10
@@ -502,6 +516,20 @@ themes:
     include: "Deeds over words, doers and not only hearers, learning that must show in conduct, scholars who do not live what they teach."
     exclude: "Hypocrisy as dishonesty (T0103); gradual shaping of character (T1105); when to speak or keep silent (T1005)."
     terms: [askesis, praxis]
+  - id: T1008
+    domain: D10
+    label: "Learning"
+    definition: "Study and being taught, as something worth having."
+    include: "Praise of learning, reading or listening to the learned; how to study well; learning without end; the unlearned person's lack."
+    exclude: "The bond between teacher and disciple (T1002); insight versus delusion (T0204); wisdom as such, when nothing is said about gaining it by study (T1001); learning that must show in conduct (T1007); raising children (T0706)."
+    terms: [xue, paideia, kalvi]
+  - id: T1009
+    domain: D10
+    label: "Strategy & planning"
+    definition: "Choosing means, moment and place to reach an aim."
+    include: "Weighing one's own strength against the other side's; the right time or ground; thinking through or taking counsel before acting; finishing what is begun; plans, spies and stratagems in war or government."
+    exclude: "A plan or trick that is only narrated (no theme); whether war or force is right (T0603); a ruler's virtues and duties (T0601); prudence about life in general (T1001); God's plan (T0306)."
+    terms: [upāya, mou, stratēgia]
   - id: T1101
     domain: D11
     label: "Renunciation"

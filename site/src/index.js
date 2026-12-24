@@ -1,3 +1,4 @@
+import { agents } from "./agents.js";
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
@@ -27,6 +28,7 @@ const ROUTES = [
   [/^\/sources\/([a-z][a-z0-9-]*)$/, source],
   [/^\/notes\/([a-z][a-z0-9.-]*)$/, note],
   [/^\/writers$/, writer],
+  [/^\/agents$/, agents],
   [/^\/credits$/, credits],
   [/^\/impressum$/, impressum],
   [/^\/privacy$/, privacy],

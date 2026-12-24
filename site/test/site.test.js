@@ -624,3 +624,12 @@ test("lone quotation marks join the line they belong to", async () => {
 test("the pitch says that funders have no say in the findings", async () => {
   for (const path of ["", "/funding", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
 });
+
+test("the page on agents gives the address and says that it is not open yet", async () => {
+  const t = await page("/agents");
+  assert.match(t, /not open to readers yet/);
+  assert.match(t, /<code>https:\/\/agents\.firstscrolls\.com\/mcp<\/code>/);
+  for (const name of ["Claude", "ChatGPT", "Gemini", "VS Code"]) assert.match(t, new RegExp(`<summary>${name}</summary>`));
+  assert.match(await page("/credits"), /href="\/wisdom\/agents"/);
+  assert.equal((await get("/agents", "private")).status, 403);
+});

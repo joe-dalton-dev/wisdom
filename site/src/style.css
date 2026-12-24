@@ -143,3 +143,5 @@ button.btn{font:inherit;font-weight:500;color:var(--ink);background:none;cursor:
 .scroll{overflow-x:auto}.people td{vertical-align:top}.people td:first-child{overflow-wrap:anywhere}.people select{font:inherit;padding:6px 8px;border:1px solid var(--ink);border-radius:2px;background:#fff;color:var(--ink)}.people details{margin:0}
 @media(max-width:700px){.scroll .people{min-width:820px}}
 .note+.shelf,form+h2,.plain+h2{margin-top:36px}.scroll .people td:first-child{min-width:240px}
+.service{max-width:70ch;margin:0;border-top:1px solid var(--line)}.service summary{font-size:20px}.service li{margin-bottom:8px}code{font-size:.9em;background:#fff;border:1px solid var(--line);padding:1px 5px;overflow-wrap:anywhere}
+.note+h2,.service+h2{margin-top:36px}

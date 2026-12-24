@@ -562,6 +562,10 @@ test("visitors in Europe find every text, but read only the words that are clear
   assert.doesNotMatch((await member.get("/texts/nc/1")).text, /WORDS-/);
   const spain = browser("public", {}, "192.0.2.79", ES);
   assert.doesNotMatch((await spain.get("/john/1/1")).text, /WORDS-translation/);
+  // Somewhere unknown it could be Spain, so only what is cleared everywhere opens.
+  const nowhere = (await browser("public", {}, "192.0.2.81", null).get("/john/1/1")).text;
+  assert.match(nowhere, /WORDS-john/);
+  assert.doesNotMatch(nowhere, /WORDS-translation/);
   // Testers see everything wherever they are, and can look as someone in Europe would.
   const tester = browser("private", access("tester@example.com"), "192.0.2.80", DE);
   assert.match((await tester.get("/matthew/1")).text, /WORDS-matthew/);

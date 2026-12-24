@@ -14,7 +14,9 @@ export function placed(cf) {
 
 /** For the graph and for the texts without labels: each table with words, as someone in `country` may see it. */
 function tables(country) {
-  const open = (kind, id) => `EXISTS (SELECT 1 FROM europe e WHERE e.kind = '${kind}' AND e.id = ${id} AND instr(e.not_in, '${country}') = 0)`;
+  // "EU" is somewhere unknown: only what is cleared in every country.
+  const cleared = country === "EU" ? "e.not_in = ''" : `instr(e.not_in, '${country}') = 0`;
+  const open = (kind, id) => `EXISTS (SELECT 1 FROM europe e WHERE e.kind = '${kind}' AND e.id = ${id} AND ${cleared})`;
   const words = (column, ok) => `CASE WHEN x.${column} = '' OR ${ok} THEN x.${column} ELSE '${MARK}' END ${column}`;
   const bookOf = "(SELECT p.book FROM passages p WHERE p.id = x.passage)";
   return {

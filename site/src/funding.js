@@ -16,6 +16,9 @@ const SUMS = `COUNT(*) texts, SUM(c.words) words, COALESCE(SUM(CASE WHEN c.statu
   COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${LOW} END), 0) running_low, COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${HIGH} END), 0) running_high,
   COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${LOW} END), 0) open_low, COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${HIGH} END), 0) open_high`;
 
+/** The rule for everyone who pays for a book: on the funding page, the first page and the page of every book. */
+export const RULE = "Funders get credit, but no say in the findings. We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.";
+
 const facts = async (s) => Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
 const bill = (cents) => `$${(cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** Whole dollars up to $100, then two figures: the estimate is no finer than that. */
@@ -88,6 +91,7 @@ export async function funding(s, layout) {
   if (!tree) return null;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
   return layout(s, "What each book costs", "Funding", html`<div class="wrap"><h1>What each book costs</h1><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
+<div class="panel rule"><h2>What funding can’t buy</h2><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p></div>
 ${tree}
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>
 ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}
@@ -111,5 +115,5 @@ ${!readable && where && html`<p>${where.withheld ? html`<a href="/wisdom/texts/$
 ${wanted && (m.support_url ? html`<p><a class="btn main" href="${m.support_url}">Fund this book</a></p>` : html`<p class="note">Donations are not open yet.</p>`)}</div>
 <div><h2>About this text</h2><dl class="refs"><dt>Read in</dt><dd>${c.language}</dd><dt>Length</dt><dd>About ${length(c.words)} in English</dd><dt>Collection</dt><dd>${c.collection}</dd>
 ${c.edition && html`<dt>Edition</dt><dd>${c.edition}</dd>`}<dt>Copy from</dt><dd>${link ? html`<a href="${c.source}">${new URL(c.source).hostname}</a>` : c.source || "Not known"}</dd><dt>Rights</dt><dd>${c.rights || "Not known"}</dd></dl></div></div>
-<h2 class="after">What the money pays for</h2><p class="read">Two AI readers go through the text on their own, and a third settles where they differ. Every finding shows the words it rests on. Supporters don’t choose, change or preview the findings.</p></div>`);
+<h2 class="after">What the money pays for</h2><p class="read">Two AI readers go through the text on their own, and a third settles where they differ. Every finding shows the words it rests on.</p><p class="read">${RULE}</p></div>`);
 }

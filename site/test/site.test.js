@@ -536,3 +536,7 @@ test("the first page opens with what the project is for", async () => {
   assert.match(await page("/funding"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
   assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
 });
+
+test("the pitch says that funders have no say in the findings", async () => {
+  for (const path of ["", "/funding", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
+});

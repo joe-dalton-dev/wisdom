@@ -1,7 +1,7 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
-import { fund as fundPage, funding as fundingPage, costs } from "./funding.js";
+import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { player } from "./listen.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
@@ -195,7 +195,7 @@ ${RESPECT}
 ${(await costs(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
-<div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
+<div><h3>What it can’t buy</h3><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p></div>
 <div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
 }
 

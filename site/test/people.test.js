@@ -298,3 +298,22 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.match(await (await ask("/me", { headers: { cookie: r.headers.get("set-cookie").split(";")[0] } })).text(), /a@example\.com/);
   assert.equal((await ask("/me")).headers.get("location"), "/join");
 });
+
+test("everyone who is signed in can sign out from every page", async () => {
+  const b = browser();
+  assert.doesNotMatch((await b.get("/john/1/1")).text, /Sign out/);
+  await signUp(b, "a@example.com");
+  assert.match((await b.get("/john/1/1")).text, /action="\/wisdom\/me\/out"><button>Sign out/);
+  assert.equal((await b.post("/out")).status, 404); // only the private site has this one
+
+  const t = browser("private", access("a@example.com"));
+  assert.match((await t.get("/john/1/1")).text, /action="\/wisdom\/out"><button>Sign out/);
+  await signUp(t, "a@example.com");
+  const stolen = new Map(t.jar), r = await t.post("/out");
+  assert.equal(r.status, 200);
+  assert.match(r.text, /url=\/cdn-cgi\/access\/logout/);
+  assert.equal(t.jar.size, 0);
+  for (const [k, v] of stolen) t.jar.set(k, v); // an old copy of the cookie no longer works
+  assert.equal((await t.get("/me")).to, "/wisdom/join");
+  assert.equal((await t.post("/out", { x: "" }, { origin: "https://evil.example" })).status, 403);
+});

@@ -259,6 +259,17 @@ const POST = {
     await leave(s, "id = ?", s.person.id);
     return go("/wisdom/me?note=left");
   }),
+  // On the private site: ends our own sign-in, then the one from Cloudflare Access, which covers every tester. That happens at an address
+  // Cloudflare answers. The page goes there by itself, because our rules for forms don't let a form lead to another host, as Cloudflare does.
+  "/out": async (s, request) => {
+    if (!s.closed) return null;
+    const token = cookie(request, SESSION_COOKIE);
+    if (token) await run(s, "DELETE FROM sessions WHERE hash = ?", await hash(token));
+    const r = new Response(html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/cdn-cgi/access/logout"><title>Signing out | First Scrolls</title></head><body><p>Signing out. <a href="/cdn-cgi/access/logout">Go on if nothing happens</a>.</p></body></html>`.toString(),
+      { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; frame-ancestors 'none'", "x-content-type-options": "nosniff" } });
+    for (const c of [SESSION_COOKIE, VIEW_COOKIE]) r.headers.append("set-cookie", setCookie(c, "", 0));
+    return r;
+  },
   "/me/out": signedIn(async (s, request) => {
     await run(s, "DELETE FROM sessions WHERE hash = ?", await hash(cookie(request, SESSION_COOKIE)));
     return go("/wisdom", [setCookie(SESSION_COOKIE, "", 0)]);

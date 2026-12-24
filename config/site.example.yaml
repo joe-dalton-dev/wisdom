@@ -49,4 +49,20 @@ commentary:                           # older commentary beside a book; leave ou
   - {config: ./config/commentary.yaml, folder: ./data/commentary}
   - {config: ./config/commentary-enchiridion.yaml, folder: ./data/commentary}
 
+recordings:                           # chapters read aloud: a list of files, and the translation they read; leave out if you have none
+  - list: config/recordings/henson-web.csv
+    translation: web
+    reader: Winfred W. Henson
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://librivox.org/world-english-bible-complete/
+    folder: https://ebible.org/eng-web/audio/
+  - list: config/recordings/enchiridion-higginson.csv
+    translation: higginson
+    reader: Brian Mumford
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://archive.org/details/enchiridion_2408_librivox
+    folder: https://archive.org/download/
+
 corpus: ./config/corpus.yaml           # the whole collection and its costs, for the funding pages; leave out if you have none

@@ -81,6 +81,10 @@ When a book gets its labels and pages of its own, add it under `already:`.
 
 A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.py`, with its word-by-word line and its notes on doubtful wording. Every book uses the same page: the original, our translation and the published one side by side, then word by word, notes, findings, commentary and maps. What a passage lacks is left out. The file is refused if it was made from a different original or skips a word. List it after the published translation it is compared with. The status stays `ai` until a named person has checked it.
 
+## Add a recording
+
+A list such as `config/recordings/henson-web.csv` names the sound files for each chapter, with their length and checksum. A chapter with several files has a row for each, numbered in `place`, and `covers` says what a file holds if that is not exactly the chapter. A row can also name its own `text`, `reader` and `page`, so that one list serves many texts, as `config/recordings/librivox-originals.csv` does. `recordings:` in `config/site.yaml` ties it to a translation of the labelled books, and `recordings:` in `config/texts.yaml` to a text without labels. A book that is added later gets its recordings by itself if the list covers it. Every chapter page with a recording then has a player that names the translation being read, and each verse page links to it. The files are played from their publisher's site, and nothing is fetched until someone presses play. Another host has to be added to `media-src` in `src/index.js`.
+
 ## Add older commentary
 
 Every page comes from one template (`passage` and `chapter` in `src/pages.js`) and is filled from the database when it is opened. No page or book has code of its own there: a new book needs data and settings only.

@@ -146,6 +146,20 @@ class BuildTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             site.build(self.cfg)
 
+    def test_recording_for_each_chapter(self):
+        def listed(*rows):
+            f = self.tmp / "list.csv"
+            f.write_text("book,chapter,key,file,seconds\n" + "".join(f"{b},{c},x,{b}/{c} One.mp3,60\n" for b, c in rows), encoding="utf-8")
+            self.cfg["recordings"] = [{"list": str(f), "translation": "web", "reader": "R", "licence": "PD", "licence_url": "u", "page": "p", "folder": "https://x/"}]
+        listed(("john", 1), ("genesis", 1))
+        site.build(self.cfg, "2026-12-22")
+        db = sqlite3.connect(self.tmp / "site/graph.sqlite")
+        self.assertEqual(db.execute("SELECT * FROM recordings").fetchall(), [("john", 1, "john.web", "R", "PD", "u", "p", "https://x/john/1%20One.mp3", 60, 1, "")])
+        db.close()
+        listed(("john", 1), ("john", 2))
+        with self.assertRaises(SystemExit):
+            site.build(self.cfg)
+
     def test_checked_translation_needs_a_name(self):
         self.cfg["books"][0]["translations"]["web"]["status"] = "checked"
         with self.assertRaises(SystemExit):

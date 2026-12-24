@@ -20,6 +20,7 @@ DROP TABLE IF EXISTS ties;
 DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
+DROP TABLE IF EXISTS recordings;
 DROP TABLE IF EXISTS chapter_texts;
 DROP TABLE IF EXISTS translation_notes;
 DROP TABLE IF EXISTS translations;
@@ -79,6 +80,16 @@ CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), posit
 CREATE TABLE chapter_texts (                    -- a translation that its publisher divides into chapters
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
   PRIMARY KEY (book, chapter, translator)
+) WITHOUT ROWID;
+CREATE TABLE recordings (                       -- a chapter of a translation read aloud (pipeline/recordings.py)
+  book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id),
+  reader TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL,
+  page TEXT NOT NULL,                           -- where the recording comes from
+  url TEXT NOT NULL,                            -- the sound file; its host must be in media-src in src/index.js
+  seconds INTEGER NOT NULL,
+  place INTEGER NOT NULL,                       -- 1, 2 and so on where a chapter has several files
+  covers TEXT NOT NULL,                         -- what the file holds, if that is not exactly the chapter
+  PRIMARY KEY (book, chapter, translator, place)
 ) WITHOUT ROWID;
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic

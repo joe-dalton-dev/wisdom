@@ -17,7 +17,7 @@ import unicodedata
 
 import yaml
 
-from . import commentary, corpus, readings
+from . import commentary, corpus, readings, recordings
 from .assemble import ROOT, Codebook
 from .verify import _norm
 from .versions import Versions
@@ -106,6 +106,27 @@ def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
                 b -= 1  # closing punctuation is not part of the words
             return _u16(text[:a]), _u16(text[a:b])
     return None, None
+
+
+def read_aloud(tables: dict[str, list[tuple]], recorded: list[dict]) -> None:
+    """Fill `recordings` for every book here that a list covers. Refused if a book's chapters and its files don't match."""
+    chapters: dict[str, set[int]] = {}
+    for p in tables["passages"]:
+        chapters.setdefault(p[1], set()).add(p[3])
+    translators = {t[0] for t in tables["translators"]}
+    tables["recordings"] = []
+    for r in recorded:
+        by: dict[str, list[dict]] = {}
+        for x in recordings.read(r):
+            by.setdefault(x["book"], []).append(x)
+        for book in by.keys() & chapters.keys():
+            tid = f"{book}.{r['translation']}"
+            if tid not in translators:
+                sys.exit(f"{tid}: a recording of a translation that is not here.")
+            if {x["chapter"] for x in by[book]} != chapters[book] or len({(x["chapter"], x["place"]) for x in by[book]}) != len(by[book]):
+                sys.exit(f"{tid}: {len(by[book])} recordings for {len(chapters[book])} chapters.")
+            tables["recordings"] += [(book, x["chapter"], tid, *recordings.sound(r, x)) for x in by[book]]
+    tables["recordings"].sort()
 
 
 def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list[tuple]]:
@@ -258,6 +279,7 @@ def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
     for k, b in enumerate(cfg["books"]):
         for t, rows in read_book(b, k, defs).items():
             tables.setdefault(t, []).extend(rows)
+    read_aloud(tables, cfg.get("recordings") or [])
     for c in cfg.get("commentary") or []:
         notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
         for b in cfg["books"]:

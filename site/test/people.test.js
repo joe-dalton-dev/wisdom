@@ -317,3 +317,14 @@ test("everyone who is signed in can sign out from every page", async () => {
   assert.equal((await t.get("/me")).to, "/wisdom/join");
   assert.equal((await t.post("/out", { x: "" }, { origin: "https://evil.example" })).status, 403);
 });
+
+test("the account menu holds what each reader needs, and only the owner sees People", async () => {
+  const anyone = (await browser().get("/john/1/1")).text;
+  assert.doesNotMatch(anyone, /class="account"|Private preview/);
+  const owner = (await browser("private", access(OWNER)).get("/read")).text;
+  assert.match(owner, /<details class="account"><summary>Account<\/summary>.*href="\/wisdom\/people".*See it as a visitor.*Sign out/s);
+  const t = browser("private", access("tester@example.com"));
+  assert.doesNotMatch((await t.get("/read")).text, /href="\/wisdom\/people"/);
+  await t.post("/view", { as: "visitor" });
+  assert.match((await t.get("/john/1")).text, /<summary>Visitor view<\/summary>.*Back to the full site/s);
+});

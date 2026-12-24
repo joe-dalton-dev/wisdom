@@ -36,15 +36,30 @@ const pct = (n, of) => (of ? Math.round((100 * n) / of) : 0);
 const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
+/** The last entry of the main menu, for anyone who is signed in. It opens without a script. On the private site it also switches between
+ *  the full site and what a visitor sees, and leads the owner to the People page. */
+async function account(s, here) {
+  const act = (to, name, value) => html`<form method="post" action="${to}"><button${value && css(` name="as" value="${value}"`)}>${name}</button></form>`;
+  const preview = !s.open || s.closed;
+  const entries = [
+    s.people && s.open && s.person && html`<a href="/wisdom/me">Your account</a>`,
+    s.people && !s.open && (await s.isOwner()) && html`<a href="/wisdom/people">People</a>`,
+    s.people && preview && (s.open ? act("/wisdom/view", "Back to the full site", "tester") : act("/wisdom/view", "See it as a visitor", "visitor")),
+    s.people && s.open && s.person && act("/wisdom/me/out", "Sign out"),
+    s.people && !s.open && act("/wisdom/out", "Sign out"),
+  ].filter(Boolean);
+  if (!entries.length) return null;
+  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
+}
+
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
 export async function layout(s, title, here, body, credits) {
   const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
-  if (s.people && s.open) nav.push(s.person ? ["/wisdom/me", "Your account"] : ["/wisdom/join", "Sign up free"]);
+  if (s.people && s.open && !s.person) nav.push(["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | First Scrolls</title><style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-${(!s.open || s.closed) && html`<div class="private"><p>${s.open ? "Private preview. You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>${s.people && html`<form method="post" action="/wisdom/view"><button name="as" value="${s.open ? "tester" : "visitor"}">${s.open ? "Back to the full site" : "See it as a visitor"}</button></form>`}${s.people && !s.open && html`<a href="/wisdom/people">People</a><form method="post" action="/wisdom/out"><button>Sign out</button></form>`}</div>`}
-<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${s.people && s.open && s.person && html`<form method="post" action="/wisdom/me/out"><button>Sign out</button></form>`}</nav>`}</header>
+<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}

@@ -162,7 +162,7 @@ test("the mailing list is off unless ticked, and counts only after a second emai
   await browser().post("/list", { key }); // on another device
   const p = await person("yes@example.com");
   assert.equal(p.list, "yes");
-  assert.ok(p.list_asked && p.list_confirmed && p.list_wording.startsWith("Yes, email me"));
+  assert.ok(p.list_asked && p.list_confirmed && p.list_wording.startsWith("Yes, send me the newsletter"));
   // Leaving by the link in an email, as a mail program does it: no cookie and no origin.
   await browser().get(`/list/leave?key=${p.leave_key}`);
   assert.equal((await person("yes@example.com")).list, "yes");
@@ -327,4 +327,23 @@ test("the account menu holds what each reader needs, and only the owner sees Peo
   assert.doesNotMatch((await t.get("/read")).text, /href="\/wisdom\/people"/);
   await t.post("/view", { as: "visitor" });
   assert.match((await t.get("/john/1")).text, /<summary>Visitor view<\/summary>.*Back to the full site/s);
+});
+
+test("a reader can turn off the record of what they read, and it is deleted", async () => {
+  const b = browser();
+  await signUp(b, "quiet@example.com");
+  await b.get("/matthew/1");
+  const { id } = await person("quiet@example.com"), noted = async () => (await PEOPLE.prepare("SELECT COUNT(*) n FROM visits WHERE person = ?").bind(id).first()).n;
+  assert.equal(await noted(), 1);
+  assert.equal((await b.post("/me/track", { track: "off" }, { origin: "https://evil.example" })).status, 403);
+  await b.post("/me/track", { track: "off" });
+  assert.equal(await noted(), 0);
+  const { seen } = await person("quiet@example.com");
+  assert.equal((await b.get("/matthew/1")).status, 200); // still reads everything
+  assert.equal(await noted(), 0);
+  assert.equal((await person("quiet@example.com")).seen, seen);
+  assert.match((await b.get("/me")).text, /We don’t note what you read/);
+  await b.post("/me/track", { track: "on" });
+  await b.get("/matthew/1");
+  assert.equal(await noted(), 1);
 });

@@ -6,7 +6,7 @@ const HOUR = 3600, DAY = 24 * HOUR;
 const ENTER = HOUR / 2, CONFIRM = 7 * DAY, SESSION = 90 * DAY; // how long a sign-in link, a mailing list link and a sign-in last
 const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 180; // emails to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200)
 const PER_PAGE = 100;
-export const WORDING = "Yes, email me when there are new books or findings. I can leave the list at any time.";
+export const WORDING = "Yes, send me the newsletter: new books, who sponsored them, and new findings. I can leave the list at any time.";
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
 const TEXTS = { free: "Texts free to publish", noncommercial: "Texts free for non-commercial use" }; // the only texts that can be opened. Unchecked and closed ones stay with the testers.
 const SESSION_COOKIE = "__Secure-wisdom", VIEW_COOKIE = "__Secure-wisdom-view";
@@ -48,10 +48,10 @@ export async function reader(request, db, closed) {
   return { person, books: reads("book:"), rights: known(reads("texts:")), locked: person ? [] : at("member", "book:"), lockedTexts: !person && known(at("member", "texts:")).length > 0 };
 }
 
-/** Notes which book a signed-up reader opened. */
-export const remember = (db, person, book) => db.batch([
-  db.prepare("UPDATE people SET seen = ? WHERE id = ?").bind(now(), person.id),
-  ...(book ? [db.prepare("INSERT INTO visits SELECT id, ?2, ?3, ?3, 1 FROM people WHERE id = ?1 ON CONFLICT (person, book) DO UPDATE SET last = excluded.last, pages = pages + 1").bind(person.id, book, now())] : []),
+/** Notes which book a signed-up reader opened, unless they turned that off. The database is asked again, in case they did so a moment ago. */
+export const remember = (db, person, book) => person.track && db.batch([
+  db.prepare("UPDATE people SET seen = ? WHERE id = ? AND track = 1").bind(now(), person.id),
+  ...(book ? [db.prepare("INSERT INTO visits SELECT id, ?2, ?3, ?3, 1 FROM people WHERE id = ?1 AND track = 1 ON CONFLICT (person, book) DO UPDATE SET last = excluded.last, pages = pages + 1").bind(person.id, book, now())] : []),
 ]);
 
 /** What someone sees at the address of a book that opens with the free sign-up. */
@@ -61,7 +61,7 @@ export const gate = (s, title) => says(s, "Free to read after you sign up", html
 
 const KINDS = {
   enter: { life: ENTER, path: "/enter", subject: "Your link to sign in", line: "Use this link to sign in. It works once, for 30 minutes.", button: "Sign in", none: "If you didn't ask for it, ignore this email and nothing happens." },
-  list: { life: CONFIRM, path: "/list", subject: "Please confirm that you want our emails", line: "You asked to join our mailing list. Please confirm it with this link, within 7 days.", button: "Confirm", none: "If you don't confirm, you will not be on the list." },
+  list: { life: CONFIRM, path: "/list", subject: "Please confirm that you want our emails", line: "You asked for our newsletter about new books, who sponsored them, and new findings. Please confirm it with this link, within 7 days.", button: "Confirm", none: "If you don't confirm, you will not be on the list." },
 };
 
 /** Sends one link. False if there have been too many. */
@@ -115,7 +115,7 @@ ${problem && html`<p class="note" role="alert">${problem}</p>`}
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
 <button class="btn main">Send me the link</button></form>
-<h2>What we keep</h2><p class="read">Your email address, when you signed up and last visited, and which books you opened. We use it to see what people read. Only we can see it, and you can delete it yourself at any time on your account page. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
+<h2>What we keep</h2><p class="read">Your email address, when you signed up and last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
 
 async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
@@ -157,6 +157,8 @@ const NOTES = {
   asked: "We sent you an email. Please confirm in it that you want to join the mailing list.",
   later: "We could not send the email for the mailing list just now. Please ask for it again below, later today.",
   left: "You have left the mailing list.",
+  off: "We deleted the list of books you opened, and we no longer note what you read.",
+  on: "We note the books you open again.",
 };
 async function me(s) {
   if (!s.person) return go("/wisdom/join");
@@ -166,7 +168,8 @@ async function me(s) {
 <p><a class="btn main" href="/wisdom/read">Read</a></p>
 <h2>Mailing list</h2>${p.list === "yes" ? html`<p>You are on the list since ${day(p.list_confirmed)}.</p><form method="post" action="/wisdom/me/leave"><button class="btn">Leave the list</button></form>` : html`<p>${p.list === "asked" ? "You asked to join, but have not confirmed it yet. Look for our email, or ask for a new one." : "You are not on the list."}</p>
 <form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
-<h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>None yet.</p>`}
+<h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>${p.track ? "None yet." : "We don’t note what you read."}</p>`}
+${p.track ? html`<p class="read">We note these to see what people read. You can turn that off. It also deletes the list, and you can still read everything.</p><form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="off">Don’t note what I read</button></form>` : html`<form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="on">Note the books I open</button></form>`}
 <h2>Leave</h2><form method="post" action="/wisdom/me/out"><button class="btn">Sign out</button></form>
 <details><summary>Delete my account</summary><p>This deletes your address, the list of books you opened and your place on the mailing list, at once and for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn">Delete everything</button></form></details>`);
 }
@@ -209,6 +212,7 @@ async function people(s) {
   const level = new Map(levels.map((x) => [x.what, x.level]));
   const pick = (what, name, note = "") => html`<tr><td><label for="${what}">${name}</label>${note && html` <span class="src">${note}</span>`}</td><td><select id="${what}" name="${what}">${Object.entries(LEVELS).map(([k, label]) => (k === (level.get(what) ?? "tester") ? html`<option value="${k}" selected>${label}</option>` : html`<option value="${k}">${label}</option>`))}</select></td></tr>`;
   const books_of = (p) => {
+    if (!p.track) return "Not noted, by their choice";
     const of = visits.get(p.id) ?? [], line = (v) => html`<li>${v.name} <span class="src">${plural(v.pages, "page")}, ${day(v.last)}</span></li>`;
     return of.length ? html`<details><summary>${plural(of.length, "book")}</summary><ul class="plain">${of.map(line)}</ul></details>` : "None";
   };
@@ -258,6 +262,14 @@ const POST = {
   "/me/leave": signedIn(async (s) => {
     await leave(s, "id = ?", s.person.id);
     return go("/wisdom/me?note=left");
+  }),
+  "/me/track": signedIn(async (s, request, form) => {
+    const off = form.get("track") === "off";
+    await s.people.batch([
+      s.people.prepare("UPDATE people SET track = ? WHERE id = ?").bind(off ? 0 : 1, s.person.id),
+      ...(off ? [s.people.prepare("DELETE FROM visits WHERE person = ?").bind(s.person.id)] : []),
+    ]);
+    return go(`/wisdom/me?note=${off ? "off" : "on"}`);
   }),
   // On the private site: ends our own sign-in, then the one from Cloudflare Access, which covers every tester. That happens at an address
   // Cloudflare answers. The page goes there by itself, because our rules for forms don't let a form lead to another host, as Cloudflare does.

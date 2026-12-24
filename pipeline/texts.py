@@ -935,6 +935,8 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
     first = {t: o for o, t, _ in reversed(pairs) if meta[o]["file"].endswith(".xml") and meta[t]["file"].endswith(".xml")}
     longest = lambda ids_: sorted(ids_, key=lambda i: -float(meta[i]["words"] or 0))  # noqa: E731  # keeps every core busy to the end
 
+    hold = set(cfg.get("hold") or [])  # free in the US, but not (or not surely) in Germany: only for people let in to the private site
+
     def store(tid, chapters, passages, left, error, lv):
         r = meta[tid]
         level[tid] = lv
@@ -949,7 +951,7 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
         name, code, way = language(r)
         i = ids[tid]
         db.execute("INSERT INTO texts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (i, *names[tid], r["author_translator"], name, code, way, int(r["kind"] in corpus.TRANSLATED), n, len(chapters),
-                   sum(not p[2] for p in passages), r["credit_line"], r["source"], r["state"] if r["state"] != "No problem found" else "", cfg["withhold"].get(r["can_publish"], ""), RIGHTS.get(r["can_publish"], "check")))
+                   sum(not p[2] for p in passages), r["credit_line"], r["source"], r["state"] if r["state"] != "No problem found" else "", cfg["withhold"].get(r["can_publish"], ""), "check" if tid in hold else RIGHTS.get(r["can_publish"], "check")))
         db.executemany("INSERT INTO chapters VALUES (?,?,?,?,?)", ((i, *c) for c in chapters))
         db.executemany("INSERT INTO passages VALUES (?,?,?,?)", ((i * TEXT + c * CHAPTER + n, kind, ref, t) for c, n, kind, ref, t in passages))
         if tid in keys:

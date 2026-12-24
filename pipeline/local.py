@@ -147,7 +147,7 @@ def main(argv=None):
     ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish", "estimate", "twins"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
-    ap.add_argument("--chapter", type=int, help="run: only this chapter")
+    ap.add_argument("--chapter", type=int, help="run, panel: only this chapter")
     ap.add_argument("--agent", action="append", choices=list(AGENTS))
     ap.add_argument("--model", action="append", help="doctor, compare: only these models")
     ap.add_argument("--text", choices=list(LANES), help="compare: only Greek alone ('') or only Greek + English (en)")

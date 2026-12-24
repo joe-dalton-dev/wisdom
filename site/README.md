@@ -7,7 +7,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `schema.sql` | The graph: books, passages, translations, labels, findings, and older commentary |
 | `src/index.js` | Who may see the site, and which page answers which address |
 | `src/pages.js` | The pages |
-| `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
+| `src/funding.js` | "Get involved": the ways to help, what is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
@@ -93,13 +93,13 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 ## The whole collection and its costs
 
-`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/funding` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
+`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/get-involved` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 
-Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/funding` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
+Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/get-involved` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
 
-`/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
+`/wisdom/get-involved` (until 24 December 2026 `/wisdom/funding`, which still leads there) starts with the ways to help (`ways` in `src/funding.js`). It reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 
 ## The texts without labels
 

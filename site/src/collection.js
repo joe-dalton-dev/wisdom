@@ -6,7 +6,7 @@ const cut = (n) => Math.round(n * 10) / 10;
 const sum = (xs, f) => xs.reduce((a, x) => a + f(x), 0);
 const number = (n) => Number(n).toLocaleString("en");
 const texts = (n) => `${number(n)} text${n === 1 ? "" : "s"}`;
-export const section = (tradition, genre) => `/wisdom/funding?open=${tradition}${genre ? `&genre=${genre}` : ""}#${tradition}`;
+export const section = (tradition, genre) => `/wisdom/get-involved?open=${tradition}${genre ? `&genre=${genre}` : ""}#${tradition}`;
 
 const SHELF = { religious: "Religious", philosophical: "Philosophical" };
 

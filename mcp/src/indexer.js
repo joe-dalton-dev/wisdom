@@ -88,7 +88,7 @@ export async function refresh(env, seconds = 13 * 60) {
   const mine = await env.SEARCH.prepare("UPDATE run SET until = ? WHERE id = 1 AND until < ? RETURNING id").bind(start + LEASE, start).first();
   if (!mine) return null; // another run is at work
   let note;
-  await env.SEARCH.prepare("DELETE FROM calls WHERE day < ?").bind(Math.floor(start / 86_400) - 1).run(); // counts of people who stopped (limit.js)
+  await env.SEARCH.prepare("DELETE FROM calls WHERE day < ?").bind(Math.floor(start / 86_400)).run(); // yesterday's counts have no use (limit.js)
   try {
     note = { graph: await graph(env), ...(await texts(env, start + seconds)) };
   } catch (e) {

@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
 DROP TABLE IF EXISTS recordings;
+DROP TABLE IF EXISTS breaks;
 DROP TABLE IF EXISTS chapter_texts;
 DROP TABLE IF EXISTS translation_notes;
 DROP TABLE IF EXISTS translations;
@@ -80,6 +81,9 @@ CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), posit
 CREATE TABLE chapter_texts (                    -- a translation that its publisher divides into chapters
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
   PRIMARY KEY (book, chapter, translator)
+) WITHOUT ROWID;
+CREATE TABLE breaks (                           -- passages that start a paragraph when a chapter is read through (pipeline/site.py, paragraphs)
+  passage TEXT PRIMARY KEY REFERENCES passages(id), kind TEXT NOT NULL CHECK (kind IN ('prose', 'verse'))
 ) WITHOUT ROWID;
 CREATE TABLE recordings (                       -- a chapter of a translation read aloud (pipeline/recordings.py)
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id),

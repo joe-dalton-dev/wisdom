@@ -117,6 +117,11 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(db.execute("SELECT unit FROM books").fetchone()[0], "passage")
         db.close()
 
+    def test_paragraphs_for_reading_through(self):
+        tables = {"passages": [(f"{b}.{v}", b, v, 1, v) for b in ("john", "s") for v in (1, 2, 3)], "chapter_texts": [("s", 1, "s.t", "One two.  Three.\n\nFour.")],
+                  "translations": [("s.1", "s.t", "One two."), ("s.2", "s.t", "Three."), ("s.3", "s.t", "Four.")]}
+        self.assertEqual(site.paragraphs(tables), [("john.1", "prose"), ("s.1", "prose"), ("s.3", "prose")])
+
     def test_english_matched_to_passages(self):
         chapter = {1: "One two. Three four. Editor."}
         greek = {"a": (1, "α"), "b": (1, "β")}

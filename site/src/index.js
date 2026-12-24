@@ -1,5 +1,7 @@
 import { FONTS } from "./fonts.js";
 import { answer, gate, reader, remember, takes } from "./people.js";
+import { readBook, readText } from "./read.js";
+import { SCRIPT } from "./reader-client.js";
 import { home, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
@@ -12,6 +14,7 @@ const ROUTES = [
   [/^\/$/, home],
   [/^\/soon$/, soon],
   [/^\/read$/, read],
+  [/^\/read\/([a-z0-9][a-z0-9_]*)(?:\/(\d{1,3}))?$/, readBook],
   [/^\/ideas$/, ideas],
   [/^\/ideas\/([TP]\d+)$/, idea],
   [/^\/progress$/, progress],
@@ -27,9 +30,13 @@ const ROUTES = [
   [/^\/texts$/, library],
   [/^\/texts\/([a-z0-9][a-z0-9-]*)$/, libraryText],
   [/^\/texts\/([a-z0-9][a-z0-9-]*)\/(\d{1,5})$/, libraryPart],
+  [/^\/texts\/([a-z0-9][a-z0-9-]*)\/(\d{1,5})\/read$/, readText],
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})$/, chapter],
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
+
+// The reader and the list of books are the only pages with a script. It is our own, and it may fetch from this site alone: the next chapter.
+const withScript = (page, headers) => ([read, readBook, readText].includes(page) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
 const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
@@ -54,7 +61,7 @@ function moved(response, base) {
 }
 
 /** The book a page belongs to, as visits are noted: its id, or text:<slug>. */
-const opened = (page, m) => (page === chapter || page === passage ? m[1] : page === libraryText || page === libraryPart ? `text:${m[1]}` : null);
+const opened = (page, m) => (page === chapter || page === passage || page === readBook ? m[1] : page === libraryText || page === libraryPart || page === readText ? `text:${m[1]}` : null);
 
 export default {
   async fetch(request, env, ctx) {
@@ -75,6 +82,7 @@ export default {
     if (closed && path !== "/" && !(path === "/impressum" && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
+    if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
     let cache = open ? globalThis.caches?.default : undefined;
     try {
       if (signup) {
@@ -99,15 +107,15 @@ export default {
       }
       // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
       const key = cache && plain(url, path, env.SITE_MODE);
-      const keep = (response) => {
+      const keep = (response, page) => {
         if (cache) {
           const copy = response.clone();
-          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...headers, "cache-control": "public, s-maxage=3600" } }) : copy));
+          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers), "cache-control": "public, s-maxage=3600" } }) : copy));
         }
         return response;
       };
       const kept = await cache?.match(key);
-      if (kept) return signup ? new Response(kept.body, { headers }) : kept;
+      if (kept) return signup ? new Response(kept.body, { headers: { ...headers, "content-security-policy": kept.headers.get("content-security-policy") } }) : kept;
       if (closed && path === "/") return keep(new Response(local(await soon(site), base), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
@@ -116,7 +124,7 @@ export default {
         const book = signup && opened(page, m);
         if (body) {
           if (book && site.person && request.method === "GET") ctx.waitUntil(remember(env.PEOPLE, site.person, book));
-          return keep(new Response(local(body, base), { headers }));
+          return keep(new Response(local(body, base), { headers: withScript(page, headers) }), page);
         }
         if (book && site.locked.includes(book)) {
           const { title } = (await env.DB.prepare("SELECT title FROM books WHERE id = ?").bind(book).first()) ?? {};

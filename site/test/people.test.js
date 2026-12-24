@@ -318,6 +318,41 @@ test("everyone who is signed in can sign out from every page", async () => {
   assert.equal((await t.post("/out", { x: "" }, { origin: "https://evil.example" })).status, 403);
 });
 
+test("the reader follows who may read what: a visitor, someone signed up, a tester", async () => {
+  const visitor = browser();
+  const john = await visitor.get("/read/john");
+  assert.equal(john.status, 200);
+  assert.match(john.text, /WORDS-john/);
+  assert.match((await browser("private", access(OWNER)).get("/read/john/1")).text, /People.*Sign out/s); // the way out is on this page too
+  const gated = await visitor.get("/read/matthew/1");
+  assert.equal(gated.status, 403);
+  assert.match(gated.text, /opens to you once you sign up/);
+  for (const p of ["/read/matthew/1", "/read/newbook/1", "/texts/free/1/read", "/texts/nc/1/read", "/texts/unchecked/1/read", "/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await visitor.get(p);
+    assert.notEqual(r.status, 200, p);
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+  await signUp(visitor, "reader@example.com");
+  assert.match((await visitor.get("/read/matthew/1")).text, /WORDS-matthew/);
+  assert.match((await visitor.get("/texts/free/1/read")).text, /WORDS-free/);
+  assert.doesNotMatch((await visitor.get("/texts/free/1/read")).text, /WORDS-unchecked/); // not as its original either
+  for (const p of ["/read/newbook/1", "/texts/unchecked/1/read", "/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await visitor.get(p);
+    assert.equal(r.status, 404, p);
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+  const { results } = await PEOPLE.prepare("SELECT book FROM visits ORDER BY book").all();
+  assert.deepEqual(results.map((x) => x.book), ["matthew", "text:free"]); // counted like the other pages of a book
+  const tester = browser("private", access("reader@example.com"));
+  assert.match((await tester.get("/read/newbook/1")).text, /WORDS-newbook/);
+  assert.match((await tester.get("/texts/unchecked/1/read")).text, /WORDS-unchecked/);
+  for (const p of ["/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await tester.get(p);
+    assert.equal(r.status, 404, p); // withheld words are shown to nobody
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+});
+
 test("the account menu holds what each reader needs, and only the owner sees People", async () => {
   const anyone = (await browser().get("/john/1/1")).text;
   assert.doesNotMatch(anyone, /class="account"|Private preview/);

@@ -59,6 +59,7 @@ INSERT INTO tag_changes VALUES ('0.2.0','T0301','Ultimate reality','wider','Now 
 INSERT INTO tag_ideas VALUES (0,'HIDDEN idea','HIDDEN book');
 INSERT INTO book_versions VALUES ('gen','0.1.0','Two models','2026-12-22'),('john','0.1.0','HIDDEN method','2026-12-22'),('ench','0.2.0','Two models','2026-12-22');
 INSERT INTO book_checks VALUES ('gen','T0301','0.2.0',0),('gen','T0207','0.2.0',0),('john','T0207','0.2.0',1);
+INSERT INTO recordings VALUES ('gen',1,'gen.pub','Reader <R>','Free to hear','https://ebible.org/gen%201.mp3','https://example.com/audio'),('john',1,'john.web','HIDDEN reader','PD','https://ebible.org/HIDDEN.mp3','https://example.com/HIDDEN');
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
 const TEXTS_ROWS = `
@@ -94,6 +95,17 @@ test("without a sign-in, or with an unknown mode, nothing is shown", async () =>
     assert.equal(r.status, 403);
     assert.equal(await r.text(), "Sign in needed.");
   }
+});
+
+test("a chapter with a recording has a player that names the translation being read", async () => {
+  const r = await get("/gen/1");
+  assert.match(r.headers.get("content-security-policy"), /media-src 'self' https:\/\/ebible\.org;/);
+  const text = await r.text();
+  assert.match(text, /<audio controls preload="none" src="https:\/\/ebible\.org\/gen%201\.mp3"/);
+  assert.match(text, /You hear the Common, recorded by <a href="https:\/\/example\.com\/audio">Reader &lt;R&gt;<\/a>\. It is not our own translation/);
+  assert.match(await page("/gen/1/1"), /href="\/wisdom\/gen\/1#listen">Listen to Gen 1 in English<\/a>/);
+  assert.match(await page("/credits"), /Recordings<\/h2>.*Reader &lt;R&gt;/s);
+  for (const p of ["/ench/1", "/ench/1/1"]) assert.doesNotMatch(await page(p), /<audio|#listen/);
 });
 
 test("signed in, the private site shows every book and is never cached or indexed", async () => {

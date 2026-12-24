@@ -14,6 +14,7 @@ import re
 import sqlite3
 import sys
 import unicodedata
+import urllib.parse
 
 import yaml
 
@@ -108,6 +109,14 @@ def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
     return None, None
 
 
+def recordings(audio: dict, book: str, tid: str, chapters: set[int]) -> list[tuple]:
+    """One sound file for each chapter, in order. Refused unless there are exactly as many as chapters."""
+    files = audio["files"]
+    if len(files) != len(chapters):
+        sys.exit(f"{tid}: {len(files)} recordings for {len(chapters)} chapters.")
+    return [(book, c, tid, audio["reader"], audio["licence"], audio["folder"] + urllib.parse.quote(f), audio["page"]) for c, f in zip(sorted(chapters), files)]
+
+
 def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list[tuple]]:
     path = pathlib.Path(book["results"])
     if not path.exists():
@@ -116,7 +125,7 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
     db.row_factory = sqlite3.Row
     have = {r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     rows = lambda t: [dict(r) for r in db.execute(f"SELECT * FROM {t}")] if t in have else []  # noqa: E731
-    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "labels", "findings", *readings.TABLES)}
+    out: dict[str, list[tuple]] = {k: [] for k in ("books", "passages", "translators", "translations", "translation_notes", "chapter_texts", "recordings", "labels", "findings", *readings.TABLES)}
     out["books"].append((book["id"], position, book["title"], book["short"], book["language"], book["direction"], book["edition"],
                          book["licence"], book.get("missing_note", ""), int(book["published"] is True), book.get("unit", "verse"), shelf(book)))
     text, labels = {}, {}
@@ -148,6 +157,11 @@ def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list
                 out[table] += found
         else:
             out["translations"] += [(v["id"], tid, v[col], "") for v in verses if v[col]]
+
+    for col, audio in (book.get("audio") or {}).items():
+        if col not in book["translations"]:
+            sys.exit(f"{book['id']}: a recording of {col}, which is not one of its translations.")
+        out["recordings"] += recordings(audio, book["id"], f"{book['id']}.{col}", {v["chapter"] for v in verses})
 
     def add(v, kind, label, name, detail, weight, confidence, passing, words):
         if v in text:

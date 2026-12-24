@@ -146,6 +146,18 @@ class BuildTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             site.build(self.cfg)
 
+    def test_recording_for_each_chapter(self):
+        audio = {"reader": "R", "licence": "Free", "page": "https://x/", "folder": "https://x/j/", "files": ["01 John One.mp3"]}
+        self.cfg["books"][0]["audio"] = {"web": audio}
+        site.build(self.cfg, "2026-12-22")
+        db = sqlite3.connect(self.tmp / "site/graph.sqlite")
+        self.assertEqual(db.execute("SELECT * FROM recordings").fetchall(), [("john", 1, "john.web", "R", "Free", "https://x/j/01%20John%20One.mp3", "https://x/")])
+        db.close()
+        for wrong in ({"web": {**audio, "files": ["1.mp3", "2.mp3"]}}, {"kjv": audio}):
+            self.cfg["books"][0]["audio"] = wrong
+            with self.assertRaises(SystemExit):
+                site.build(self.cfg)
+
     def test_checked_translation_needs_a_name(self):
         self.cfg["books"][0]["translations"]["web"]["status"] = "checked"
         with self.assertRaises(SystemExit):

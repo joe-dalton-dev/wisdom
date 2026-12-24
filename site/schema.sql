@@ -20,6 +20,7 @@ DROP TABLE IF EXISTS ties;
 DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
+DROP TABLE IF EXISTS recordings;
 DROP TABLE IF EXISTS chapter_texts;
 DROP TABLE IF EXISTS translation_notes;
 DROP TABLE IF EXISTS translations;
@@ -78,6 +79,13 @@ CREATE TABLE reading_words (passage TEXT NOT NULL REFERENCES passages(id), posit
 CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), position INTEGER NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (passage, position)) WITHOUT ROWID;
 CREATE TABLE chapter_texts (                    -- a translation that its publisher divides into chapters
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
+  PRIMARY KEY (book, chapter, translator)
+) WITHOUT ROWID;
+CREATE TABLE recordings (                       -- a chapter of a translation read aloud
+  book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id),
+  reader TEXT NOT NULL, licence TEXT NOT NULL,
+  url TEXT NOT NULL,                            -- the sound file; its host must be in media-src in src/index.js
+  page TEXT NOT NULL,                           -- where the recording comes from
   PRIMARY KEY (book, chapter, translator)
 ) WITHOUT ROWID;
 CREATE TABLE labels (

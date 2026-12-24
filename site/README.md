@@ -81,6 +81,10 @@ When a book gets its labels and pages of its own, add it under `already:`.
 
 A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.py`, with its word-by-word line and its notes on doubtful wording. Every book uses the same page: the original, our translation and the published one side by side, then word by word, notes, findings, commentary and maps. What a passage lacks is left out. The file is refused if it was made from a different original or skips a word. List it after the published translation it is compared with. The status stays `ai` until a named person has checked it.
 
+## Add a recording
+
+A book in `config/site.yaml` can have `audio:`, which gives a translation `reader`, `licence`, `page` (where it comes from), `folder` and `files`, one file for each chapter in order (`config/site.example.yaml` shows John). Every chapter page with a recording then gets a player that names the translation being read, and each verse page a link to it. The file is played from its publisher's site, and nothing is fetched until someone presses play. Another host has to be added to `media-src` in `src/index.js`.
+
 ## Add older commentary
 
 Every page comes from one template (`passage` and `chapter` in `src/pages.js`) and is filled from the database when it is opened. No page or book has code of its own there: a new book needs data and settings only.

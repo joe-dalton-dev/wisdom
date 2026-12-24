@@ -232,7 +232,7 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
     if unused:
         raise ValueError(f"No text fits these subgenres: {', '.join(unused)}")
     order = {(t, slug(g)): i for t, gs in genres.items() for i, g in enumerate(gs)}
-    tables = {"subgenres": sorted((t, g, order.get((t, g), 0), name) for (t, g), name in seen.items()), "traditions": [(t["id"], i, t["name"], t["shelf"]) for i, t in enumerate(cfg["traditions"])], "holdings": _holdings(index, cfg.get("holdings") or []), "goals": [(k, g["name"], g["shelf"]) for k, g in enumerate(cfg["core"], start=1)],
+    tables = {"traditions": [(t["id"], i, t["name"], t["shelf"]) for i, t in enumerate(cfg["traditions"])], "subgenres": sorted((t, g, order.get((t, g), 0), name) for (t, g), name in seen.items()), "holdings": _holdings(index, cfg.get("holdings") or []), "goals": [(k, g["name"], g["shelf"]) for k, g in enumerate(cfg["core"], start=1)],
               "corpus": sorted(rows, key=lambda r: r[:2])}
     meta = {"cost_low": cfg["cents_per_1000_words"]["low"], "cost_high": cfg["cents_per_1000_words"]["high"], "cost_note": cfg["cost_note"], "funded_note": cfg.get("funded_note") or ""}
     return tables, meta | {f"left_out:{k}": v for k, v in sorted(left.items())}

@@ -1,4 +1,4 @@
-import { html } from "./html.js";
+import { html, licence } from "./html.js";
 import { player } from "./listen.js";
 
 // The words of the texts nobody has labelled yet. They live in a database of their own (site/texts.sql, binding TEXTS), about
@@ -19,7 +19,7 @@ const NOT_LABELLED = "This is the text itself. It has not been labelled, so ther
 
 const find = async (s, slug) => (await all(s, `SELECT * FROM texts WHERE slug = ? AND ${cleared(s)}`, slug))[0];
 const about = (t) => html`${t.author && html`<p class="lead">${t.author}</p>`}<p class="src">${t.language}. ${plural(t.words, "word")}, ${plural(t.passages, "passage")}.${t.problem && ` Known problem with this copy: ${t.problem.toLowerCase()}.`}</p>`;
-const credit = (t) => html`<p class="src">${t.credit}${/^https?:\/\//.test(t.url) && html` <a href="${t.url}">Source</a>`}</p>`;
+const credit = (t) => html`<p class="src">${licence(t.credit)}${/^https?:\/\//.test(t.url) && html` <a href="${t.url}">Source</a>`}</p>`;
 const steps = (label, at, last, to) => last > 1 && html`<nav class="step" aria-label="${label}">${at > 1 && html`<a class="btn" href="${to(at - 1)}">Page ${at - 1}</a>`}<span class="src">Page ${at} of ${last}</span>${at < last && html`<a class="btn" href="${to(at + 1)}">Page ${at + 1}</a>`}</nav>`;
 
 /** Where a text of the collection can be read: {slug, first, last}, or null. */

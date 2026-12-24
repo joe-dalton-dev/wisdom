@@ -41,7 +41,7 @@ books:
     published: false
     translations:                     # chapters: = an English divided into chapters; passages: = the same English matched to the passages
       higginson: {name: "T. W. Higginson, 1890", licence: CC BY-SA 4.0, status: published, chapters: ./data/stoics/sentences.jsonl, passages: ./data/stoics/higginson.json}
-      ours: {name: Our translation, licence: "our own work, made from a CC BY-SA 4.0 Greek text", status: ai, file: ./data/readings/enchiridion.json}
+      ours: {name: Our translation, licence: CC BY-SA 4.0, status: ai, file: ./data/readings/enchiridion.json}
     credits:
       - {about: Greek and English of the Enchiridion, text: "Epictetus, written down by Arrian. Greek edited by Heinrich Schenkl, 1916. English by T. W. Higginson, 1890. Digital text by the Perseus Digital Library", url: "https://github.com/PerseusDL/canonical-greekLit", licence: CC BY-SA 4.0, licence_url: "https://creativecommons.org/licenses/by-sa/4.0/"}
 

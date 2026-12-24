@@ -1,5 +1,5 @@
 import style from "./style.css";
-import { css, greekIn, html, marked, markedAll } from "./html.js";
+import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, goals } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
@@ -451,7 +451,7 @@ ${ideas.length > 0 && html`<h2>Themes waiting for a decision</h2><ul class="plai
 }
 
 const KINDS = { commentary: "Commentary", glosses: "Word lists", textual: "Footnotes on the Greek", crossrefs: "Linked passages", index: "Topic indexes" };
-const about = (x) => html`<p class="src">${x.edition}. ${x.licence}.${x.credit && html` Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}.`}</p>`;
+const about = (x) => html`<p class="src">${x.edition}. ${licence(x.licence)}.${x.credit && html` Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}.`}</p>`;
 
 export async function sources(s) {
   const [rows, voices, cites, heracleon, covered] = await Promise.all([
@@ -475,15 +475,6 @@ ${heracleon.length > 0 && html`<h2>The lost book of Heracleon</h2><p>Heracleon w
 <p class="src">These writers speak for themselves and their own time. Some attack Jews, or Christians they disagreed with. We show their words unchanged.</p>`}</div>`);
 }
 
-/** Names of licences become links to their terms. The rest of the wording stays as it is. */
-function licence(words) {
-  return words.split(/(CC BY(?:-NC)?(?:-SA|-ND)? \d\.\d|CC0 1\.0)/).map((x) => {
-    const [, kind, version] = x.match(/^CC (BY[A-Z-]*) (\d\.\d)$/) ?? [];
-    const to = kind ? `licenses/${kind.toLowerCase()}/${version}` : x === "CC0 1.0" && "publicdomain/zero/1.0";
-    return to ? html`<a href="https://creativecommons.org/${to}/">${x}</a>` : x;
-  });
-}
-
 /** Who made every text and data set on the site. One used for several books is listed once. */
 export async function credits(s) {
   const [texts, versions, works, holdings, sound] = await Promise.all([
@@ -503,7 +494,8 @@ ${sound.length > 0 && html`<h2>Recordings</h2>${once(sound, (r) => `${r.reader}|
 ${works.length > 0 && html`<h2>Older writers and reference works</h2>${once(works, (x) => `${x.author}|${x.work}`, (x) => html`<h3><a href="/wisdom/sources">${x.author}, ${x.work}</a></h3><p>${x.edition}</p>${x.credit && html`<p>Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}</p>`}`)}`}
 ${holdings.length > 0 && html`<h2>The rest of the collection</h2><p class="read">We hold ${number(holdings.reduce((n, h) => n + h.texts, 0))} texts, counting translations and second copies. Most are not on this site, and we check the terms of each one before it is shown. The author, edition and rights of each text we would read are on its page under <a href="/wisdom/funding">Funding</a>.</p>
 <table class="holdings"><thead><tr><th>Source</th><th>Texts</th><th>Terms</th></tr></thead><tbody>${holdings.map((h) => html`<tr><td>${h.url ? html`<a href="${h.url}">${h.name}</a>` : h.name}</td><td>${number(h.texts)}</td><td>${licence(h.terms)}</td></tr>`)}</tbody></table>`}
-<h2>What we changed and added</h2><p class="read">We cut the texts into verses or passages and left the words of the originals as they are. The themes and other findings are ours, made with AI, and so are the translations marked as ours. None of the people or publishers named here endorses this site.</p></div>`);
+<h2>What we changed and added</h2><p class="read">We cut the texts into verses, chapters or passages. In Seneca and Marcus Aurelius we also corrected some misprints of the digital copies. Otherwise we left the words of the originals as they are. The themes and other findings are ours, made with AI, and so are the translations marked as ours.</p>
+<h2 id="share-alike">Using our work</h2><p class="read">Some sources are shared under Creative Commons licences that say "share alike", such as ${licence("CC BY-SA 4.0")}. Where we translated from one of them, our translation is under the same licence. You may copy and change it if you name First Scrolls and the source, link to the licence, say what you changed and share the result on the same terms. The changes to those texts that are described above are under the same licence too.</p><p class="read">None of the people or publishers named here endorses this site.</p></div>`);
 }
 
 export async function source(s, id) {

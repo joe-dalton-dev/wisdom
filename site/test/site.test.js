@@ -503,3 +503,10 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
   assert.equal((await get("/impressum", "private")).status, 403);
 });
+
+test("licences lead to their terms, and share-alike sources pass theirs on", async () => {
+  const { licence } = await import("../src/html.js");
+  assert.match(licence("Digital text: CC BY-SA 4.0 (Perseus).").join(""), /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/">CC BY-SA 4\.0<\/a> \(Perseus\)/);
+  assert.match(licence("CC BY-SA 3.0 US: credit").join(""), /by-sa\/3\.0\/us\/">/);
+  assert.match(await (await get("/credits")).text(), /id="share-alike".*share alike.*by-sa\/4\.0/s);
+});

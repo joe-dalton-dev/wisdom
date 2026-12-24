@@ -29,3 +29,12 @@ export function marked(text, start, length) {
   if (start == null) return html`${text}`;
   return html`${text.slice(0, start)}<mark>${text.slice(start, start + length)}</mark>${text.slice(start + length)}`;
 }
+
+/** Names of Creative Commons licences become links to their terms. The rest of the wording stays as it is. */
+export function licence(words) {
+  return words.split(/(CC BY(?:-NC)?(?:-SA|-ND)? \d\.\d(?: US)?|CC0 1\.0)/).map((x) => {
+    const [, kind, version, us] = x.match(/^CC (BY[A-Z-]*) (\d\.\d)( US)?$/) ?? [];
+    const to = kind ? `licenses/${kind.toLowerCase()}/${version}${us ? "/us" : ""}` : x === "CC0 1.0" && "publicdomain/zero/1.0";
+    return to ? html`<a href="https://creativecommons.org/${to}/">${x}</a>` : x;
+  });
+}

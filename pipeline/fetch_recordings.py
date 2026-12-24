@@ -1,7 +1,7 @@
 """Copy the sound files of recording lists to a folder, and check each one: python -m pipeline.fetch_recordings FOLDER LIST [LIST ...]
 
 For lists whose `file` is a path under https://archive.org/download/ and whose rows have `bytes` and `md5`. A file that is
-already there and right is left alone, so a run that stopped can be started again. SOURCES.csv in the folder says where each
+already there and right is left alone, so a run that stopped can be started again. RECORDINGS.csv in the folder says where each
 file came from and who reads.
 """
 from __future__ import annotations
@@ -60,7 +60,7 @@ def main(argv=None):
             for x in csv.DictReader(f):
                 rows.setdefault(x["file"], x)
     a.folder.mkdir(parents=True, exist_ok=True)
-    with (a.folder / "SOURCES.csv").open("w", encoding="utf-8", newline="") as f:
+    with (a.folder / "RECORDINGS.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["file", "reader", "page", "licence", "bytes", "md5"])
         w.writerows([x["file"], x.get("reader") or a.reader, x["page"], "Public domain (LibriVox)", x["bytes"], x["md5"]] for x in rows.values())

@@ -460,6 +460,9 @@ test("once open, the old address leads to the site's own", async () => {
   assert.deepEqual(await to("https://scrolls.example/john/1", "public"), [200, null]);
   assert.deepEqual(await to("https://example.com/wisdom/john/1", "private"), [200, null]);
   assert.deepEqual(await to("https://example.com/wisdom/john/1", "public", { MOVED: undefined }), [200, null]);
+  const robots = async (mode) => (await worker.fetch(asked("https://scrolls.example/robots.txt"), { ...env, SITE_MODE: mode }, { waitUntil() {}, ...access("tester@example.com") })).text();
+  assert.match(await robots("public"), /^User-agent: \*\nDisallow: \/\*\?\n/);
+  assert.equal(await robots("private"), "User-agent: *\nDisallow: /\n");
 });
 
 test("everyone who is signed in can sign out from every page", async () => {

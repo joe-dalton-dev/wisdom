@@ -6,7 +6,7 @@ import { AuthorizationError, authorizationErrorRedirect, CimdFetchError, OAuthEr
 import { inEurope } from "../../site/src/europe.js";
 import { html } from "../../site/src/html.js";
 import { ICON } from "./icon.js";
-import { EVERYONE, hashed, refused } from "./limit.js";
+import { EVERYONE, hashed, placeOf, refused } from "./limit.js";
 import { answer } from "./server.js";
 
 const HERE = "https://agents.firstscrolls.com";
@@ -44,11 +44,11 @@ async function allow(request, env, oauth) {
   const form = await request.formData(), handle = String(form.get("handle") ?? "");
   if (form.get("decision") !== "allow") { const no = await oauth.denyConsent(request, handle); return go(no.redirectTo, no.headers); }
   const yes = await oauth.approveConsent(request, handle);
-  const { clientName } = await oauth.describeConsent(yes.request);
+  const { clientName, redirectHost } = await oauth.describeConsent(yes.request), app = clientName.slice(0, 80);
   const key = crypto.randomUUID() + crypto.randomUUID(), id = await hashed(key);
-  await env.OAUTH_KV.put(`waiting:${id}`, JSON.stringify({ wanted: yes.request, app: clientName.slice(0, 80) }), { expirationTtl: WAIT });
+  await env.OAUTH_KV.put(`waiting:${id}`, JSON.stringify({ wanted: yes.request, app }), { expirationTtl: WAIT });
   yes.headers.append("set-cookie", `${cookieFor(id)}=${key}; Path=/; Max-Age=${WAIT}; HttpOnly; Secure; SameSite=Lax`);
-  return go(`${SITE}/connect?request=${id}`, yes.headers);
+  return go(`${SITE}/connect?${new URLSearchParams({ request: id, app, to: redirectHost })}`, yes.headers); // the name and host are only for the reader to see
 }
 
 /** The last step back to the app is a page, not a redirect: browsers apply the site's rule on where its form may lead (form-action) to every redirect that follows. */
@@ -95,7 +95,10 @@ function readerEnv(env, { books, rights, country }) {
   return { DB: db, TEXTS: texts, SEARCH: env.SEARCH, AUDIENCE: "reader", BOOKS: books, RIGHTS: rights, COUNTRY: place };
 }
 
+const tooMany = () => new Response("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } });
+
 async function mcp(request, env, ctx) {
+  if (!(await env.REQUESTS.limit({ key: ctx.props.connection })).success) return tooMany(); // also what is no use of a tool, such as asking which tools there are
   const reader = await env.READERS.reads(ctx.props.connection);
   if (!reader) return new Response("This connection has ended. Please connect again.", { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${HERE}/.well-known/oauth-protected-resource/mcp"` } });
   const who = await hashed(`reader:${reader.who}`), everyone = await hashed("everyone");
@@ -117,8 +120,8 @@ export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (["/authorize", "/register", "/callback"].includes(pathname)) { // each of these writes something, so nobody may do it without end
-      const { success } = await env.TRIES.limit({ key: request.headers.get("cf-connecting-ip") ?? "none" });
-      if (!success) return new Response("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } });
+      const limit = pathname === "/register" ? env.REGISTER : env.TRIES; // an AI service registers for all its users from a few addresses
+      if (!(await limit.limit({ key: placeOf(request) })).success) return tooMany();
     }
     return provider.fetch(request, env, ctx);
   },

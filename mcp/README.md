@@ -32,6 +32,8 @@ A sign-in lasts two weeks.
 3. The site sends them back to `/callback` with a code that works once. This Worker exchanges it with the site for a connection: a random id, no email address.
 4. At every request this Worker asks the site what that connection may read (`reads` in the site's class `Readers`, a service binding). The answer is nothing once the reader disconnected, deleted the account, or 30 days have passed.
 
+The link in step 2 also carries the app's name and where its access goes, only for the reader to see. Limits by the minute are in `wrangler.readers.jsonc`: `TRIES` for signing in and `REGISTER` for apps introducing themselves, both per place, and `REQUESTS` for everything on `/mcp`, per connection.
+
 Both cookies on the way stay in the reader's browser, so a sign-in that somebody else started can't be finished there. `OAUTH_KV` holds the tokens as hashes.
 
 ## Who sees what

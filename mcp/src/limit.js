@@ -2,9 +2,18 @@
 // The person is stored as a hash, one row each, which is written over from day to day.
 export const A_MINUTE = 30;
 export const A_DAY = 500;
-export const EVERYONE = { minute: 600, day: 50_000, who: "all readers together" }; // no spending limit covers the databases, so this one does
+export const EVERYONE = { minute: 3000, day: 50_000, who: "all readers together" }; // no spending limit covers the databases, so this one does
 
 export const hashed = async (x) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Where a request comes from: the address, or for IPv6 its first half, because one connection has all addresses of the second. */
+export function placeOf(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "none";
+  if (!ip.includes(":")) return ip;
+  const [front, back] = ip.split("::"), a = front.split(":"), b = back ? back.split(":") : []; // "::" stands for as many zeros as are missing
+  const parts = back === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return parts.slice(0, 4).map((x) => x || "0").join(":");
+}
 
 /** Who is asking on the private address. Callers whom Access does not name share one count. */
 export async function person(access) {

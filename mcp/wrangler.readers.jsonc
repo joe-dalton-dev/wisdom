@@ -10,7 +10,11 @@
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "set-when-created" }],
   "services": [{ "binding": "READERS", "service": "wisdom", "entrypoint": "Readers" }],
-  "ratelimits": [{ "name": "TRIES", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
+  "ratelimits": [
+    { "name": "TRIES", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }, // signing in, per place
+    { "name": "REGISTER", "namespace_id": "1003", "simple": { "limit": 300, "period": 60 } }, // apps introducing themselves, per place
+    { "name": "REQUESTS", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } } // everything on /mcp, per connection
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" },
     { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" },

@@ -547,6 +547,8 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
   for (const mode of ["public", "soon"]) assert.match(await (await ask(mode, {}, "/privacy")).text(), /A &amp; B[\s\S]*hello@example\.org[\s\S]*Deleting your account/);
   assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/privacy"/);
+  const told = await (await worker.fetch(asked("https://example.com/wisdom/privacy"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", MAIL_FROM: "mail@example.org" }, {})).text();
+  assert.match(told, /Writing to us<\/h2><p>Mail to <a href="mailto:mail@example\.org">[\s\S]*Gmail[\s\S]*Anthropic/);
   assert.equal((await get("/privacy")).status, 404);
   assert.equal((await get("/impressum", "private")).status, 403);
 });

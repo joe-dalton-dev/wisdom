@@ -637,6 +637,13 @@ test("the menu leads to who is behind the site", async () => {
   assert.match(await page("/about"), /<a href="\/wisdom\/about" aria-current="page">About<\/a>/);
 });
 
+test("the photo on the about page is a plain picture without hidden data", async () => {
+  assert.match(await page("/about"), /<img src="\/wisdom\/joe-dalton-1\.jpg" alt="Joe Dalton"/);
+  const r = await get("/joe-dalton-1.jpg"), bytes = Buffer.from(await r.arrayBuffer());
+  assert.equal(r.headers.get("content-type"), "image/jpeg");
+  for (const hidden of ["Exif", "http://ns.adobe.com", "GPS"]) assert.equal(bytes.includes(hidden), false, hidden);
+});
+
 test("the page on agents gives the address, and is open", async () => {
   const t = await page("/agents");
   assert.doesNotMatch(t, /not open to readers yet/);

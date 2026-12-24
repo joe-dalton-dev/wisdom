@@ -5,6 +5,7 @@ import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
 import { IMAGES } from "./logo.js";
+import { PHOTOS } from "./photos.js";
 import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
@@ -75,6 +76,8 @@ function moved(response, base) {
 /** The book a page belongs to, as visits are noted: its id, or text:<slug>. */
 const opened = (page, m) => (page === chapter || page === passage || page === readBook ? m[1] : page === libraryText || page === libraryPart || page === readText ? `text:${m[1]}` : null);
 
+const FILES = { ...IMAGES, ...PHOTOS }; // a new picture gets a new name, because browsers keep these for a week
+
 export default {
   async fetch(request, env, ctx) {
     const closed = env.SITE_MODE === "soon"; // anyone may see the page that says what is coming, and nothing else
@@ -94,7 +97,7 @@ export default {
     // Search engines read the plain pages. The addresses with a "?" are other views of the same ones, thousands of them, and each costs a look into the database.
     if (reads && !base && path === "/robots.txt") return new Response(open ? "User-agent: *\nDisallow: /*?\nDisallow: /me\nDisallow: /join\nDisallow: /connect\n" : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
     const image = path.slice(1);
-    if (reads && Object.hasOwn(IMAGES, image)) return new Response(Uint8Array.from(atob(IMAGES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": IMAGES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
+    if (reads && Object.hasOwn(FILES, image)) return new Response(Uint8Array.from(atob(FILES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": FILES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
     const headers = { ...HEADERS, ...(env.AUDIO && { "content-security-policy": HEADERS["content-security-policy"].replace(/media-src [^;]*/, "media-src 'self'") }), "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!base) headers["strict-transport-security"] = "max-age=31536000"; // on our own domain only, the other one also holds another site
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";

@@ -117,6 +117,8 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 @media(prefers-reduced-motion:reduce){.ray{transition:none}}
 /* Funding (src/funding.js) */
 .read+h2{margin-top:40px}
+.story{display:grid;grid-template-columns:minmax(0,70ch) 240px;gap:0 48px;align-items:start;margin-top:32px}.story img{grid-column:2;width:100%;height:auto;border-radius:2px}.story .read{grid-column:1;grid-row:1}.story h2{margin-top:0}
+@media(max-width:800px){.story{display:block;margin-top:20px}.story img{width:200px;margin-bottom:24px}}
 .s-done{background:var(--ink);color:#fff}.s-running{background:#B4C6D6}
 .rule{max-width:900px;margin:26px 0 0}.rule h3{font-size:24px;font-weight:300;margin:0 0 8px}.rule p{margin:0;font-size:18px}.rule p+p{margin-top:12px}
 .lists{margin:30px 0 24px;border-bottom:1px solid var(--line)}.list{margin:0;border-top:1px solid var(--line)}

@@ -45,12 +45,14 @@ export async function account(s, here) {
   const entries = [
     s.people && s.open && s.person && html`<a href="/wisdom/me">Your account</a>`,
     s.people && !s.open && (await s.isOwner()) && html`<a href="/wisdom/people">People</a>`,
-    s.people && preview && (s.open ? act("/wisdom/view", "Back to the full site", "tester") : act("/wisdom/view", "See it as a visitor", "visitor")),
+    s.people && preview && s.open && act("/wisdom/view", "Back to the full site", "tester"),
+    s.people && preview && s.preview !== "visitor" && act("/wisdom/view", "See it as a visitor", "visitor"),
+    s.people && preview && s.preview !== "europe" && act("/wisdom/view", "See it as a visitor in Europe", "europe"),
     s.people && s.open && s.person && act("/wisdom/me/out", "Sign out"),
     s.people && !s.open && act("/wisdom/out", "Sign out"),
   ].filter(Boolean);
   if (!entries.length) return null;
-  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
+  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.europe ? "You are seeing the site as a visitor in Europe would." : s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
 }
 
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */

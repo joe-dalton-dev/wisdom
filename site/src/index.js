@@ -1,4 +1,5 @@
 import { FONTS } from "./fonts.js";
+import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, reader, remember, takes } from "./people.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
@@ -41,16 +42,17 @@ const withScript = (page, headers) => ([read, readBook, readText].includes(page)
 const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
 /** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
-function plain(url, path, mode) {
+function plain(url, path, mode, country) {
   const u = new URL(`/wisdom${path === "/" ? "" : path}`, url);
   for (const k of PARAMS) if (url.searchParams.has(k)) u.searchParams.set(k, url.searchParams.get(k));
   u.searchParams.set("mode", mode); // so that the page before the opening is not kept after it
+  if (country) u.searchParams.set("country", country); // in Europe some words are blocked
   return new Request(u);
 }
 
 /** The pages write every address as /wisdom/... On a domain of its own (ROOT_HOST) the site starts at /, so that part is taken off.
     Text on a page can't be hit: html`...` never leaves a bare quotation mark in it. */
-const local = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)=")\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
+const rooted = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)=")\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
 function moved(response, base) {
   if (base) return response;
   const headers = new Headers(response.headers), cookies = response.headers.getSetCookie();
@@ -81,8 +83,17 @@ export default {
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
     if (closed && path !== "/" && !(path === "/impressum" && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
-    const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
+    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
     if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
+    // Testers on the private site see everything. The visitor's view there shows Europe only when asked to.
+    let country = null;
+    const confine = () => {
+      const here = placed(request.cf);
+      country = !site.open ? null : open ? here : site.preview === "europe" ? here ?? "DE" : null;
+      if (country) site = inEurope(site, country);
+    };
+    if (!signup) confine();
+    const local = (markup, base) => (country ? explained(rooted(markup, base)) : rooted(markup, base));
     let cache = open ? globalThis.caches?.default : undefined;
     try {
       if (signup) {
@@ -92,8 +103,10 @@ export default {
           people: env.PEOPLE, library: env.TEXTS, texts: env.TEXTS, closed: !open, open: who.books !== null,
           origin: url.origin, root: `${url.origin}${base}`, mail: env.EMAIL, from: env.MAIL_FROM,
           onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks; the owner may try any address
+          cf: request.cf,
           isOwner: async () => !open && Boolean(env.OWNER) && (await identity()) === env.OWNER.toLowerCase(),
         });
+        confine();
         // The reader's own browser must ask again after signing in. Only what everyone sees goes into the shared cache.
         headers["cache-control"] = open && !who.person ? "private, no-cache" : "private, no-store";
         if (who.person || takes(path)) cache = undefined;
@@ -106,7 +119,7 @@ export default {
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
       }
       // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
-      const key = cache && plain(url, path, env.SITE_MODE);
+      const key = cache && plain(url, path, env.SITE_MODE, country);
       const keep = (response, page) => {
         if (cache) {
           const copy = response.clone();

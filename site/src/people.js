@@ -10,6 +10,7 @@ export const WORDING = "Yes, send me the newsletter: new books, who sponsored th
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
 const TEXTS = { free: "Texts free to publish", noncommercial: "Texts free for non-commercial use" }; // the only texts that can be opened. Unchecked and closed ones stay with the testers.
 const SESSION_COOKIE = "__Secure-wisdom", VIEW_COOKIE = "__Secure-wisdom-view";
+const VIEWS = ["visitor", "europe"]; // what a tester can look as: a visitor elsewhere, or one in Europe (europe.js)
 
 const now = () => Math.floor(Date.now() / 1000);
 const all = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).all()).results;
@@ -32,6 +33,10 @@ const address = (x) => {
   const email = String(x ?? "").trim().toLowerCase();
   return email.length <= 254 && /^[^\s@<>()",;:\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email) ? email : null;
 };
+/** Where someone signs up: the country, and in the United States the state. Nothing closer is kept. */
+const from = (cf) => (/^[A-Z]{2}$/.test(cf?.country ?? "") ? [cf.country, cf.country === "US" && /^[A-Z]{2}$/.test(cf.regionCode ?? "") ? cf.regionCode : ""] : ["", ""]);
+const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
+const country = (p) => (p.country ? `${COUNTRIES.of(p.country)}${p.region && `, ${p.region}`}` : "Not known");
 const says = (s, title, body) => layout(s, title, null, html`<div class="wrap"><h1>${title}</h1>${body}</div>`);
 
 /** Who is asking, and which books and texts they may read. `closed` is true on the private site. */
@@ -41,11 +46,12 @@ export async function reader(request, db, closed) {
     db.prepare("SELECT what, level FROM levels").all(),
     /^[0-9a-f]{64}$/.test(token ?? "") ? db.prepare("SELECT p.* FROM sessions x JOIN people p ON p.id = x.person WHERE x.hash = ? AND x.expires > ?").bind(await hash(token), now()).first() : null,
   ]);
-  if (closed && cookie(request, VIEW_COOKIE) !== "visitor") return { person, books: null, rights: null, locked: [] };
+  const preview = closed ? cookie(request, VIEW_COOKIE) : "";
+  if (closed && !VIEWS.includes(preview)) return { person, books: null, rights: null, locked: [] };
   const at = (level, kind) => levels.filter((x) => x.level === level && x.what.startsWith(kind)).map((x) => x.what.slice(kind.length));
   const reads = (kind) => [...at("visitor", kind), ...(person ? at("member", kind) : [])];
   const known = (xs) => xs.filter((x) => Object.hasOwn(TEXTS, x));
-  return { person, books: reads("book:"), rights: known(reads("texts:")), locked: person ? [] : at("member", "book:"), lockedTexts: !person && known(at("member", "texts:")).length > 0 };
+  return { person, preview, books: reads("book:"), rights: known(reads("texts:")), locked: person ? [] : at("member", "book:"), lockedTexts: !person && known(at("member", "texts:")).length > 0 };
 }
 
 /** Notes which book a signed-up reader opened, unless they turned that off. The database is asked again, in case they did so a moment ago. */
@@ -114,7 +120,7 @@ const join = (s, problem = "", email = "") => says(s, problem ? "We did not send
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
 <button class="btn main">Send me the link</button></form>
-<h2>What we keep</h2><p class="read">Your email address, when you signed up and last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
+<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days. <a href="https://joedalton.us/privacy">Privacy</a></p>`);
 
 async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
@@ -135,7 +141,7 @@ async function enter(s, request, form) {
   const link = await used(s, "enter", form.get("key"));
   if (!link) return stale(s);
   const t = now(), token = secret();
-  await run(s, "INSERT INTO people (email, joined, seen, leave_key) VALUES (?1, ?2, ?2, ?3) ON CONFLICT (email) DO UPDATE SET seen = excluded.seen", link.email, t, secret());
+  await run(s, "INSERT INTO people (email, joined, seen, leave_key, country, region) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT (email) DO UPDATE SET seen = excluded.seen", link.email, t, secret(), ...from(s.cf));
   const person = await first(s, "SELECT * FROM people WHERE email = ?", link.email);
   await run(s, "INSERT INTO sessions VALUES (?, ?, ?)", await hash(token), person.id, t + SESSION);
   let note = "in";
@@ -163,7 +169,7 @@ async function me(s) {
   if (!s.person) return go("/wisdom/join");
   const p = s.person, note = NOTES[s.query.get("note")];
   const seen = await named(s, await all(s, "SELECT * FROM visits WHERE person = ? ORDER BY last DESC LIMIT 200", p.id));
-  return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}.</p>
+  return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}${p.country && ` from ${country(p)}`}.</p>
 <p><a class="btn main" href="/wisdom/read">Read</a></p>
 <h2>Mailing list</h2>${p.list === "yes" ? html`<p>You are on the list since ${day(p.list_confirmed)}.</p><form method="post" action="/wisdom/me/leave"><button class="btn">Leave the list</button></form>` : html`<p>${p.list === "asked" ? "You asked to join, but have not confirmed it yet. Look for our email, or ask for a new one." : "You are not on the list."}</p>
 <form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
@@ -200,10 +206,11 @@ const LIST = { "": "No", asked: "Asked, not confirmed", yes: "Yes", left: "Left"
 
 async function people(s) {
   const t = now();
-  const [sum, levels, { results: books }] = await Promise.all([
+  const [sum, levels, { results: books }, places] = await Promise.all([
     first(s, "SELECT COUNT(*) n, COALESCE(SUM(seen > ?1), 0) week, COALESCE(SUM(list = 'yes'), 0) list, COALESCE(SUM(list = 'asked'), 0) asked FROM people", t - 7 * DAY),
     all(s, "SELECT what, level FROM levels"),
     s.db.prepare("SELECT id, title FROM books ORDER BY position").all(),
+    all(s, "SELECT country, '' region, COUNT(*) n FROM people GROUP BY country ORDER BY n DESC, country"),
   ]);
   const last = Math.max(1, Math.ceil(sum.n / PER_PAGE)), at = Math.min(last, Math.max(1, Number.parseInt(s.query.get("page") ?? "1", 10) || 1));
   const rows = await all(s, `SELECT * FROM people ORDER BY seen DESC, id LIMIT ${PER_PAGE} OFFSET ${(at - 1) * PER_PAGE}`);
@@ -215,8 +222,8 @@ async function people(s) {
     const of = visits.get(p.id) ?? [], line = (v) => html`<li>${v.name} <span class="src">${plural(v.pages, "page")}, ${day(v.last)}</span></li>`;
     return of.length ? html`<details><summary>${plural(of.length, "book")}</summary><ul class="plain">${of.map(line)}</ul></details>` : "None";
   };
-  return says(s, "People", html`${s.query.get("note") === "saved" && html`<p class="note" role="status">Saved.</p>`}<p class="lead">${plural(sum.n, "person").replace("persons", "people")} signed up. ${sum.week} visited in the last 7 days. ${sum.list} on the mailing list${sum.asked > 0 && `, ${sum.asked} asked but not confirmed`}.</p>
-${rows.length > 0 && html`<div class="scroll"><table class="people"><thead><tr><th>Email</th><th>Signed up</th><th>Last visit</th><th>Books opened</th><th>Mailing list</th><th><span class="src">Remove</span></th></tr></thead><tbody>${rows.map((p) => html`<tr><td>${p.email}</td><td>${day(p.joined)}</td><td>${minute(p.seen)}</td><td>${books_of(p)}</td><td>${LIST[p.list]}${p.list === "yes" && html` <span class="src">since ${day(p.list_confirmed)}</span>`}</td>
+  return says(s, "People", html`${s.query.get("note") === "saved" && html`<p class="note" role="status">Saved.</p>`}<p class="lead">${plural(sum.n, "person").replace("persons", "people")} signed up. ${sum.week} visited in the last 7 days. ${sum.list} on the mailing list${sum.asked > 0 && `, ${sum.asked} asked but not confirmed`}.</p>${places.length > 0 && html`<p>${places.map((x) => `${country(x)}: ${x.n}`).join(". ")}.</p>`}
+${rows.length > 0 && html`<div class="scroll"><table class="people"><thead><tr><th>Email</th><th>Signed up</th><th>From</th><th>Last visit</th><th>Books opened</th><th>Mailing list</th><th><span class="src">Remove</span></th></tr></thead><tbody>${rows.map((p) => html`<tr><td>${p.email}</td><td>${day(p.joined)}</td><td>${country(p)}</td><td>${minute(p.seen)}</td><td>${books_of(p)}</td><td>${LIST[p.list]}${p.list === "yes" && html` <span class="src">since ${day(p.list_confirmed)}</span>`}</td>
 <td><details><summary>Remove</summary><form method="post" action="/wisdom/people/remove"><input type="hidden" name="person" value="${p.id}"><button class="btn">Delete ${p.email} for good</button></form></details></td></tr>`)}</tbody></table></div>`}
 ${last > 1 && html`<nav class="step" aria-label="Pages">${at > 1 && html`<a class="btn" href="?page=${at - 1}">Page ${at - 1}</a>`}<span class="src">Page ${at} of ${last}</span>${at < last && html`<a class="btn" href="?page=${at + 1}">Page ${at + 1}</a>`}</nav>`}
 <h2>Who may read what</h2><p class="read">Everyone: open without signing up. Signed up: opens with the free sign-up. Testers only: seen only by people you let sign in to the private site. A new book starts with testers only.</p>
@@ -296,7 +303,7 @@ const POST = {
   }),
   "/people/levels": owner(saveLevels),
   // Lets a tester see the private site as a visitor would, sign-up included.
-  "/view": (s, request, form) => (s.closed ? go("/wisdom", [setCookie(VIEW_COOKIE, form.get("as") === "visitor" ? "visitor" : "", form.get("as") === "visitor" ? DAY : 0)]) : null),
+  "/view": (s, request, form) => (s.closed ? go("/wisdom", [VIEWS.includes(form.get("as")) ? setCookie(VIEW_COOKIE, form.get("as"), DAY) : setCookie(VIEW_COOKIE, "", 0)]) : null),
 };
 const erase = (s, person) => s.people.batch([
   s.people.prepare("DELETE FROM links WHERE email = ?").bind(person.email),

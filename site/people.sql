@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS people (
   list TEXT NOT NULL DEFAULT '' CHECK (list IN ('', 'asked', 'yes', 'left')),  -- the mailing list; write only to 'yes'
   list_wording TEXT NOT NULL DEFAULT '',                   -- the words they agreed to
   list_asked INTEGER, list_confirmed INTEGER, list_left INTEGER,
+  country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',  -- where they signed up: a country code, and the state in the US. Older databases need ALTER TABLE for both
   leave_key TEXT NOT NULL UNIQUE,                          -- for the link to leave the list, /wisdom/list/leave?key=
   track INTEGER NOT NULL DEFAULT 1                         -- 0: they asked us not to note their visits and the books they open.
                                                            -- An older database needs ALTER TABLE people ADD COLUMN track INTEGER NOT NULL DEFAULT 1

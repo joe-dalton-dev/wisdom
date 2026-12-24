@@ -144,3 +144,9 @@ INSERT INTO raised VALUES ('<tradition>', '<id in corpus>', 4000) ON CONFLICT DO
 ```
 
 Books that cost $25 or more always show a bar (`LARGE` in `src/funding.js`), smaller ones once something is raised. The goal is the upper end of the estimate. A full load of `graph.sql` starts from an empty database, so copy this table first.
+
+## Visitors in Europe
+
+Visitors in Europe read only what is known to be cleared there (`src/europe.js`). Every other text, translation, commentary or recording stays listed, with a note in place of its words. What is cleared stands in the table `europe` of each database. What is missing from it is blocked. `python -m pipeline.europe TEXTS.csv BOOKS.csv` writes the rows from the rights check; load `data/site/europe-graph.sql` and `europe-texts.sql` into the two databases. The build leaves the table empty and `pipeline.changes` never touches it, so load it again after a full load.
+
+The place comes from Cloudflare (`request.cf`), at each visit. An unknown place counts as Europe. Testers on the private site see everything, and can choose "See it as a visitor in Europe". A new table that holds words of others must be added to `tables()` in `src/europe.js`.

@@ -1,3 +1,4 @@
+import { MARK } from "./europe.js";
 import style from "./style.css";
 import { css, html } from "./html.js";
 import { player } from "./listen.js";
@@ -8,7 +9,7 @@ import { chapterOf, credit, name } from "./texts.js";
 // The reader: a book read through, one chapter after the other, on one page. It works for every labelled book and every text
 // without labels, and fills itself from the database. The settings are plain form fields that the stylesheet reads, so they work
 // without the script. The script (reader-client.js) adds the next chapter, turns pages and remembers the reader's place.
-const FONTS = css(style.match(/@font-face\{[^}]*\}/g).join(""));
+const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$/gm).join(""));
 const LISTED = 400; // more chapters than this are listed on the text's own page only
 const SHORT = 75; // letters: passages shorter than this on average are lines of verse
 const OURS = { ai: "Our own translation, made with AI and not yet checked", checked: "Our own translation, checked" };
@@ -85,10 +86,12 @@ export async function readBook(s, book, chapter) {
   const kinds = [["or", LANGUAGE[b.language] ?? "Original", html`${b.edition}`], ...versions.map((t) => [keys.get(t.id), t.name, html`${own(t) ? OURS[t.status] : t.name}. ${cut.has(t.id) && whole.some((w) => w.id === t.id) && MATCHED}`])];
   const by = Map.groupBy(words, (t) => t.passage), starts = new Map(breaks.map((x) => [x.passage, x.kind]));
   const blocks = [];
+  const once = new Set(); // a version that is blocked in Europe says so once a chapter, not at every verse
   for (const v of verses) {
     if (!blocks.length || starts.has(v.id)) blocks.push({ kind: starts.get(v.id) ?? "prose", rows: [] });
     const r = { id: `p${v.chapter}.${v.verse}`, ref: b.unit === "verse" ? v.verse : v.ref, to: `/wisdom/${book}/${v.chapter}/${v.verse}`, or: v.text || html`<i lang="en" dir="ltr">${b.missing_note}</i>` };
     for (const t of by.get(v.id) ?? []) r[keys.get(t.id)] = t.text;
+    for (const k of ["or", ...keys.values()]) if (r[k] === MARK) once.has(k) ? delete r[k] : once.add(k);
     blocks.at(-1).rows.push(r);
   }
   // A translation its publisher did not divide further follows as one piece.

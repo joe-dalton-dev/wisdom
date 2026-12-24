@@ -28,11 +28,13 @@ let proxy, DB, TEXTS, PEOPLE, mails, fail;
 const EMAIL = { send: async (m) => { if (fail) throw new Error("E_TEST"); mails.push(m); } };
 const access = (email) => ({ access: { getIdentity: async () => ({ email }) } });
 /** One browser: it keeps its cookies and follows no redirects. */
-function browser(mode = "public", ctx = {}, ip = "192.0.2.1") {
+const US = { country: "US", continent: "NA", regionCode: "OH" };
+const asked = (url, init, cf = US) => Object.defineProperty(new Request(url, init), "cf", { value: cf });
+function browser(mode = "public", ctx = {}, ip = "192.0.2.1", cf = US) {
   const jar = new Map();
   const ask = async (method, path, body, headers = {}) => {
     const waits = [];
-    const r = await worker.fetch(new Request(`${ORIGIN}/wisdom${path}`, { method, body: body && new URLSearchParams(body), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), "cf-connecting-ip": ip, ...(method === "POST" && { origin: ORIGIN }), ...headers } }),
+    const r = await worker.fetch(asked(`${ORIGIN}/wisdom${path}`, { method, body: body && new URLSearchParams(body), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), "cf-connecting-ip": ip, ...(method === "POST" && { origin: ORIGIN }), ...headers } }, cf),
       { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: mode, MAIL_FROM: "hello@example.org", OWNER }, { waitUntil: (p) => waits.push(p), ...ctx });
     await Promise.all(waits);
     for (const c of r.headers.getSetCookie()) {
@@ -284,7 +286,7 @@ test("a signed-up reader's pages never reach the shared cache or another reader"
 
 test("on its own domain the site starts at the root, with sign-up, fonts and links to match", async () => {
   const waits = [], env = { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: "public", MAIL_FROM: "hello@example.org", OWNER, ROOT_HOST: "scrolls.example" };
-  const ask = (path, init) => worker.fetch(new Request(`https://scrolls.example${path}`, init), env, { waitUntil: (p) => waits.push(p) });
+  const ask = (path, init) => worker.fetch(asked(`https://scrolls.example${path}`, init), env, { waitUntil: (p) => waits.push(p) });
   for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/funding", "/join", "/matthew/1", "/nothing"]) {
     const text = await (await ask(p)).text();
     assert.doesNotMatch(text, /\/wisdom/, p);
@@ -387,4 +389,84 @@ test("a reader can turn off the record of what they read, and it is deleted", as
   await b.post("/me/track", { track: "on" });
   await b.get("/matthew/1");
   assert.equal(await noted(), 1);
+});
+
+const DE = { country: "DE", continent: "EU", isEUCountry: "1" }, ES = { country: "ES", continent: "EU", isEUCountry: "1" };
+test("visitors in Europe find every text, but read only the words that are cleared there", async () => {
+  const run = async (db, ...sql) => { for (const x of sql) await db.prepare(x).run(); };
+  await run(DB, "INSERT INTO translators VALUES ('john.x', 90, 'Someone, 1950', 'PD', 'published', '', '')", "INSERT INTO translations VALUES ('john.001.001', 'john.x', 'WORDS-translation', '')",
+    "INSERT INTO chapter_texts VALUES ('john', 1, 'john.x', 'WORDS-whole')", "INSERT INTO recordings VALUES ('john', 1, 'john.x', 'R', 'PD', '', 'https://example.com/r', 'https://ebible.org/SOUND.mp3', 9, 1, '')",
+    "INSERT INTO findings VALUES (900, 'john.001.001', 'theme', 'T0301', 'Reality', 'Spirit', 3, 'high', 0, 'WORDS-john', 0, 10)",
+    "INSERT INTO sources VALUES ('gl-john', 91, 'john', 'glosses', 'Lists', 'x', 'Work', '', 'Ed', 'PD', '', '', 'About', 'by hand', 1)", `INSERT INTO apparatus VALUES ('gl-john', 'john.001.001', 1, '[["WORDS-gloss","WORDS-english"]]')`,
+    "UPDATE notes SET original = 'COMMENT-original' WHERE id = 'src-john.1'");
+  /** Every page that can be reached, up to a limit, by following the links of the site. */
+  const crawl = async (b) => {
+    const seen = new Map(), queue = ["", "/read/john", "/texts/free/1/read", "/ideas/T0301", "/writers?name=Writer%20john", "/notes/src-john.1"];
+    for (const p of queue) {
+      if (seen.has(p) || seen.size > 150) continue;
+      const r = await b.get(p);
+      assert.ok(r.status < 500, p);
+      seen.set(p, r.text);
+      for (const [, to] of r.text.matchAll(/href="\/wisdom([^"#]*)/g)) queue.push(to.replaceAll("&amp;", "&"));
+    }
+    return seen;
+  };
+  const NOTE = /<span class="blocked"[^>]*>Blocked in Europe<span role="tooltip">Blocked in Europe until we get clarity on this text\.<\/span><\/span>/;
+  const us = await browser("public").get("/john/1/1");
+  for (const x of ["WORDS-john", "WORDS-translation", "COMMENT-john", "WORDS-gloss"]) assert.match(us.text, new RegExp(x));
+  assert.doesNotMatch(us.text, /class="blocked"/);
+  // Nothing is cleared yet, or the place is not known: no words anywhere, in no form.
+  for (const cf of [DE, null, { country: "T1" }, { country: "XX" }, { country: "RE", continent: "AF", isEUCountry: "1" }]) {
+    const b = browser("public", {}, "192.0.2.77", cf);
+    const pages = cf === DE ? await crawl(b) : new Map([["/john/1", (await b.get("/john/1")).text]]);
+    for (const [p, t] of pages) assert.doesNotMatch(t, /WORDS-|COMMENT-|SOUND|\uE000/, p);
+    assert.match(pages.get("/john/1"), NOTE);
+  }
+  // Signed up, in Europe: the texts are listed, and say why their words are missing.
+  const member = browser("public", {}, "192.0.2.78", DE);
+  await signUp(member, "berlin@example.com");
+  for (const [p, t] of await crawl(member)) assert.doesNotMatch(t, /WORDS-|COMMENT-|SOUND|\uE000/, p);
+  assert.match((await member.get("/texts")).text, new RegExp(`Text free</a>.*?${NOTE.source}`, "s"));
+  assert.match((await member.get("/texts/free/1")).text, /Blocked in Europe until we get clarity/);
+  assert.match((await member.get("/me")).text, /from Germany/);
+  // Each part opens on its own, and a country can stay blocked.
+  await run(DB, "INSERT INTO europe VALUES ('book', 'john', ''), ('translation', 'john.x', 'ES PT')");
+  await run(TEXTS, "INSERT INTO europe VALUES ('text', 'c/free', 'ES')");
+  const verse = (await member.get("/john/1/1")).text;
+  assert.match(verse, /WORDS-john/);
+  assert.match(verse, /WORDS-translation/);
+  assert.doesNotMatch(verse, /COMMENT-|WORDS-gloss/);
+  assert.match((await member.get("/texts/free/1")).text, /WORDS-free/);
+  assert.doesNotMatch((await member.get("/texts/nc/1")).text, /WORDS-/);
+  const spain = browser("public", {}, "192.0.2.79", ES);
+  assert.doesNotMatch((await spain.get("/john/1/1")).text, /WORDS-translation/);
+  // Testers see everything wherever they are, and can look as someone in Europe would.
+  const tester = browser("private", access("tester@example.com"), "192.0.2.80", DE);
+  assert.match((await tester.get("/matthew/1")).text, /WORDS-matthew/);
+  await tester.post("/view", { as: "visitor" });
+  assert.match((await tester.get("/john/1/1")).text, /COMMENT-john/);
+  await tester.post("/view", { as: "europe" });
+  const seen = (await tester.get("/john/1/1")).text;
+  assert.doesNotMatch(seen, /COMMENT-/);
+  assert.match(seen, /as a visitor in Europe would/);
+  await run(DB, "DELETE FROM europe", "DELETE FROM apparatus WHERE source = 'gl-john'", "DELETE FROM sources WHERE id = 'gl-john'", "DELETE FROM findings WHERE id = 900", "DELETE FROM recordings WHERE translator = 'john.x'",
+    "DELETE FROM chapter_texts WHERE translator = 'john.x'", "DELETE FROM translations WHERE translator = 'john.x'", "DELETE FROM translators WHERE id = 'john.x'", "UPDATE notes SET original = '' WHERE id = 'src-john.1'");
+  await run(TEXTS, "DELETE FROM europe");
+});
+
+test("every query names the tables with words where the filter for Europe finds them", () => {
+  for (const f of ["pages", "read", "texts", "map", "funding", "collection", "people"]) {
+    const code = readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8");
+    for (const [sql] of code.matchAll(/(["`])(?:SELECT|WITH) .*?\1/gs)) assert.doesNotMatch(sql, /,\s*(passages|findings|translations|chapter_texts|notes|apparatus|reading_words|recordings|texts) [a-z]\b|\b(FROM|JOIN)\s{2,}|\b(from|join) (passages|notes|texts)/, `${f}: ${sql}`);
+  }
+});
+
+test("a sign-up keeps the country it came from, and the state in the US", async () => {
+  await signUp(browser("public", {}, "192.0.2.91"), "ohio@example.com");
+  assert.deepEqual([(await person("ohio@example.com")).country, (await person("ohio@example.com")).region], ["US", "OH"]);
+  await signUp(browser("public", {}, "192.0.2.92", { ...DE, regionCode: "BE" }), "de@example.com");
+  assert.deepEqual([(await person("de@example.com")).country, (await person("de@example.com")).region], ["DE", ""]);
+  const list = (await browser("private", access(OWNER)).get("/people")).text;
+  assert.match(list, /United States, OH/);
+  assert.match(list, /Germany: \d/);
 });

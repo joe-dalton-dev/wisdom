@@ -28,6 +28,7 @@ DROP TABLE IF EXISTS translations;
 DROP TABLE IF EXISTS translators;
 DROP TABLE IF EXISTS passages;
 DROP TABLE IF EXISTS books;
+DROP TABLE IF EXISTS europe;
 DROP TABLE IF EXISTS credits;
 DROP TABLE IF EXISTS plan;
 DROP TABLE IF EXISTS history;
@@ -160,6 +161,12 @@ CREATE TABLE corpus (
 ) WITHOUT ROWID;
 CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
 -- Money received for a book that is not paid for yet, in cents. Real amounts only, entered in the live database: the build leaves this table empty, and pipeline.changes never touches its rows.
+CREATE TABLE europe (                           -- what visitors in Europe may read (pipeline/europe.py). What is missing here is blocked for them (src/europe.js)
+  kind TEXT NOT NULL,                           -- book (its original), translation, source, or recording (id: recordings.page)
+  id TEXT NOT NULL,
+  not_in TEXT NOT NULL,                         -- codes of the countries in Europe where it is still blocked
+  PRIMARY KEY (kind, id)
+) WITHOUT ROWID;
 CREATE TABLE raised (tradition TEXT NOT NULL, id TEXT NOT NULL, cents INTEGER NOT NULL CHECK (cents >= 0), PRIMARY KEY (tradition, id)) WITHOUT ROWID;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));

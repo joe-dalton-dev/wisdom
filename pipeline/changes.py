@@ -17,7 +17,7 @@ import sqlite3
 
 from .site import MAX_STATEMENT, _sql
 
-KEPT = {"raised"}  # filled in the live database only, so the build knows nothing of its rows
+KEPT = {"raised", "europe"}  # filled in the live database only, so the build knows nothing of their rows
 LOOSE = {"findings": "id"}  # tables whose key is only a counter: rows are compared by what they say
 
 

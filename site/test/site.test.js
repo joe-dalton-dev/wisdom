@@ -76,7 +76,9 @@ INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','htt
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
 let proxy, DB, TEXTS;
-const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE }, ctx);
+const US = { country: "US", continent: "NA", regionCode: "OH" };
+const asked = (url, init, cf = US) => Object.defineProperty(new Request(url, init), "cf", { value: cf });
+const get = (path, SITE_MODE = "public", ctx = {}, cf = US) => worker.fetch(asked(`https://example.com/wisdom${path}`, {}, cf), { DB, TEXTS, SITE_MODE }, ctx);
 const page = async (...a) => (await get(...a)).text();
 
 before(async () => {
@@ -505,7 +507,7 @@ test("a text whose rights are not cleared never shows its words", async () => {
 });
 
 test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {
-  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
+  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(asked(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
   for (const mode of ["public", "soon"]) {
     const r = await ask(mode), t = await r.text();
     assert.equal(r.status, 200);

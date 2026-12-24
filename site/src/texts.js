@@ -1,5 +1,6 @@
 import { html, licence } from "./html.js";
-import { player } from "./listen.js";
+import { BLOCKED, MARK } from "./europe.js";
+import { from, player } from "./listen.js";
 
 // The words of the texts nobody has labelled yet. They live in a database of their own (site/texts.sql, binding TEXTS), about
 // a hundred times the size of the graph. The private site shows them all. Readers who signed
@@ -12,7 +13,7 @@ const number = (n) => Number(n).toLocaleString("en");
 const plural = (n, word) => `${number(n)} ${word}${n === 1 ? "" : "s"}`;
 const shown = (s) => Boolean(s.texts) && (!s.open || s.rights?.length > 0);
 // Readers who signed up see only texts whose rights are cleared (`s.rights`, people.js). An unknown word in the column never matches.
-const cleared = (s, t = "") => (s.open ? `(${t}withheld = '' AND ${t}rights IN (${(s.rights ?? []).filter((x) => /^[a-z]+$/.test(x)).map((x) => `'${x}'`)}))` : "1 = 1");
+export const cleared = (s, t = "") => (s.open ? `(${t}withheld IN ('', '${BLOCKED}') AND ${t}rights IN (${(s.rights ?? []).filter((x) => /^[a-z]+$/.test(x)).map((x) => `'${x}'`)}))` : "1 = 1");
 const page = (s, last) => Math.min(Math.max(1, Number.parseInt(s.query.get("page") ?? "1", 10) || 1), Math.max(1, last));
 export const name = (c) => c.title || (c.key ? `Part ${c.key.replace(/~/g, ", ")}` : `Part ${c.n}`);
 const NOT_LABELLED = "This is the text itself. It has not been labelled, so there are no findings on this page.";
@@ -40,7 +41,7 @@ export async function texts(s, layout) {
   return layout(s, "All texts", "Read", html`<div class="wrap"><h1>All texts</h1><p class="lead">${number(whole.n)} texts in ${number(whole.passages ?? 0)} passages, waiting to be labelled.</p>
 <form action="/wisdom/texts" class="find"><label for="name">Title or author</label> <input id="name" name="name" type="search" value="${asked}"> <button class="btn main">Search</button></form>
 <p class="src">${plural(sum.n, "text")}${asked && html` with “${asked}” in the title or author. <a href="/wisdom/texts">Show all</a>`}</p>
-<ul class="plain">${rows.map((t) => html`<li><a href="/wisdom/texts/${t.slug}">${t.title}</a> <span class="src">${[t.author, t.language, t.translation === 1 && "translation", plural(t.words, "word"), t.withheld && "not shown"].filter(Boolean).join(", ")}</span></li>`)}</ul>${steps("Pages", at, last, to)}</div>`);
+<ul class="plain">${rows.map((t) => html`<li><a href="/wisdom/texts/${t.slug}">${t.title}</a> <span class="src">${[t.author, t.language, t.translation === 1 && "translation", plural(t.words, "word"), t.withheld && t.withheld !== BLOCKED && "not shown"].filter(Boolean).join(", ")}${t.withheld === BLOCKED && ` ${MARK}`}</span></li>`)}</ul>${steps("Pages", at, last, to)}</div>`);
 }
 
 /** One text: where it comes from, its chapters, and the originals or translations that belong to it. */
@@ -102,7 +103,7 @@ export async function chapterOf(s, slug, n, tidy = (ps) => ps) {
   ]);
   // This text read aloud, or else a translation of the same chapter.
   const near = [{ ...t, chapter: c.n }, ...others];
-  const sounds = await all(s, `SELECT * FROM recordings WHERE ${near.map(() => "(text = ? AND n = ?)").join(" OR ")} ORDER BY place`, ...near.flatMap((x) => [x.id, x.chapter]));
+  const sounds = from(s, await all(s, `SELECT * FROM recordings WHERE ${near.map(() => "(text = ? AND n = ?)").join(" OR ")} ORDER BY place`, ...near.flatMap((x) => [x.id, x.chapter])));
   const read = near.find((x) => sounds.some((r) => r.text === x.id));
   const last = Math.ceil(size.n / ROWS), at = page(s, last);
   const ours = tidy(await all(s, `SELECT id, kind, ref, body FROM passages WHERE id BETWEEN ? AND ? ORDER BY id LIMIT ${ROWS} OFFSET ${(at - 1) * ROWS}`, start(t.id, c.n), start(t.id, c.n + 1) - 1));

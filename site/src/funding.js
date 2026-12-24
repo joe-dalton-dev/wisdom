@@ -22,7 +22,8 @@ const SUMS = `COUNT(*) texts, SUM(c.words) words, COALESCE(SUM(CASE WHEN c.statu
 /** The rule for everyone who pays for a book: on the funding page, the first page and the page of every book. */
 export const RULE = "Funders get credit, but no say in the findings. We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.";
 /** Where anyone can check the work: the public repository. */
-const WORK = html`<p class="read">You can check how we work. The programs, the instructions for the AI readers and the list of ideas they look for are public, in <a href="https://github.com/joe-dalton-dev/wisdom">our GitHub repository</a>.</p>`;
+const REPO = "https://github.com/joe-dalton-dev/wisdom";
+const WORK = html`<p class="read">You can check how we work. The programs, the instructions for the AI readers and the list of ideas they look for are public, in <a href="${REPO}">our GitHub repository</a>.</p>`;
 
 const facts = async (s) => Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
 const bill = (cents) => `$${(cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -85,19 +86,35 @@ ${list("Whole collection", whole, unfolded || open !== "", html`<p class="src">O
 ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only ${only.name}, ${plural(only.texts, "text")}. <a href="${href(t.id)}#${t.id}">Show all of ${t.name}</a></p>`}${[...Map.groupBy(listed, (c) => c.collection).values()].map((rows) => part(rows[0].collection, rows))}</div>`}</section>`)}`)}</div>`;
 }
 
+/** What people can do today. Only ways that work: everything sent in goes to a person, by email or on GitHub. */
+function ways(s, support) {
+  const { email } = s.imprint ?? {};
+  const write = (subject, name) => (email ? html`<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(subject)}">${name}</a>` : html`<a class="btn" href="${REPO}/discussions">Write to us on GitHub</a>`);
+  const way = (name, what, button) => html`<div><h2>${name}</h2><p>${what}</p><p>${button}</p></div>`;
+  return html`<section class="white"><div class="wrap"><h1>Get involved</h1><p class="lead">You don’t have to be a scholar to help. Pick what suits you, and we check everything people send in before it appears here.</p><p class="read">First Scrolls is the work of one person, so every bit of help counts. <a href="/wisdom/about">Who’s behind First Scrolls</a></p><div class="ways">
+${way("Check a translation", html`Do you read Greek, Latin or another language of these texts? AI made our own translations, and they need people to check them. <a href="${REPO}/blob/main/docs/guide-reviewer.md">What a reviewer does</a>`, write("I can check translations", "Offer to check"))}
+${way("Report a mistake", "Is a word wrong, a credit missing, or an idea marked where it doesn’t belong? Tell us the book and the passage, and your source if you have one.", write("A mistake on First Scrolls", "Report a mistake"))}
+${way("Find a translator’s dates", "We can’t show hundreds of texts in Europe until we know who translated them and when that person died. If you like looking things up, we can send you names.", write("I can look up translators", "Offer to look"))}
+${way("Correct a scan", "Some originals come from scans that a program read, with many wrong letters. If you know the script, you can compare the words with the printed page.", write("I can correct scans", "Offer to correct"))}
+${way("Work on the code", "The programs and the instructions for the AI readers are public. If you write code, you can suggest a change.", html`<a class="btn" href="${REPO}/blob/main/docs/guide-developer.md">Read the developer guide</a>`)}
+${way("Fund a book", support ? "Every book has its own page with what it costs to read." : "Donations are not open yet. You can already see what each book would cost.", html`<a class="btn" href="#funding">See what each book costs</a>`)}</div>
+${email && html`<p>If a button doesn’t open your email, write to <a href="mailto:${email}">${email}</a>.</p>`}
+<p class="read">People of every faith, and of none, are welcome to help. We talk about the texts here, and we don’t debate whose belief is right.</p></div></section>`;
+}
+
 /** What is done and what still needs funding, for the first page: the lists of the funding page, unfolded to their first level. */
 export async function costs(s, shelf) {
   const tree = await lists(s, { shelf, unfolded: true, href: (id) => `/wisdom?${shelf && `texts=${shelf}&`}open=${id}` });
   return tree && html`${tree}<p class="src">Estimates, from what the finished books cost. The core list is our suggestion of where to start.</p>
 ${WORK}
-<p><a class="btn main" href="/wisdom/funding">How we work out the costs</a></p>`;
+<p><a class="btn main" href="/wisdom/get-involved#funding">How we work out the costs</a></p>`;
 }
 
-/** The funding page. ?open= names a tradition to open in the collection ("all" for none of them), ?genre= one of its subgenres. */
+/** "Get involved": the ways to help, then what each book costs. ?open= names a tradition to open in the collection ("all" for none of them), ?genre= one of its subgenres. */
 export async function funding(s, layout) {
   const [m, tree, traditions, groups, funded, large] = await Promise.all([
     facts(s),
-    lists(s, { href: (id) => `/wisdom/funding?open=${id}` }),
+    lists(s, { href: (id) => `/wisdom/get-involved?open=${id}` }),
     all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id GROUP BY t.id ORDER BY t.position`),
     all(s, `SELECT c.tradition, c.genre, g.name, ${SUMS} FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre GROUP BY c.tradition, c.genre ORDER BY g.position`),
     all(s, "SELECT c.tradition, c.id, c.title FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre WHERE c.status IN ('done', 'running') ORDER BY g.position, c.title"),
@@ -105,15 +122,15 @@ export async function funding(s, layout) {
   ]);
   if (!tree) return null;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
-  return layout(s, "What each book costs", "Funding", html`<div class="wrap"><h1>What each book costs</h1><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
-<div class="panel rule"><h2>What funding can’t buy</h2><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p>${WORK}</div>
+  return layout(s, "Get involved", "Get involved", html`${ways(s, m.support_url)}<div class="wrap" id="funding"><h2>What each book costs</h2><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
+<div class="panel rule"><h3>What funding can’t buy</h3><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p>${WORK}</div>
 ${tree}
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>
-${large.length > 0 && html`<h2>Larger books, funded in parts</h2><p class="read">A long book doesn’t need one funder. Each bar shows what has been raised for it, and a book can be labelled once it is paid for.${!m.support_url && " Donations are not open yet, so nothing can be given today."}</p>
+${large.length > 0 && html`<h3 class="after">Larger books, funded in parts</h3><p class="read">A long book doesn’t need one funder. Each bar shows what has been raised for it, and a book can be labelled once it is paid for.${!m.support_url && " Donations are not open yet, so nothing can be given today."}</p>
 <div class="trackers">${large.map((c) => html`<a href="/wisdom/funding/${c.tradition}/${c.id}"><b>${c.title}</b>${tracker(c)}</a>`)}</div>
 <p class="src">These are from the core list. Every other book that costs $${LARGE / 100} or more has a bar too, in the lists above.</p>`}
 ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}
-<h2>Where the figures come from</h2><p class="read">${m.cost_note} We use ${bill(m.cost_low)} to ${bill(m.cost_high)}, and count every text by its length in English, because a word of Chinese and a word of Greek are not the same amount of reading. Lengths come from a program, not a person, so a single book can be off by a third or more. Only Greek has been tried so far.</p>
+<h3 class="after">Where the figures come from</h3><p class="read">${m.cost_note} We use ${bill(m.cost_low)} to ${bill(m.cost_high)}, and count every text by its length in English, because a word of Chinese and a word of Greek are not the same amount of reading. Lengths come from a program, not a person, so a single book can be off by a third or more. Only Greek has been tried so far.</p>
 <p class="read">We left out ${number(left("translation"))} translations whose original we hold, since we read the original, ${number(left("copy"))} second copies, ${number(left("broken"))} files that are damaged, cut short or hold the wrong book, and ${number(left("reference"))} reference works. Where we hold only a translation, that is what would be read, until we find the original.</p></div>`);
 }
 
@@ -125,7 +142,7 @@ export async function fund(s, layout, tradition, id) {
   const readable = c.chapter != null && (s.books ? s.books.includes(c.book) : !s.open || c.published === 1);
   const wanted = !["done", "running"].includes(c.status);
   const link = /^https:\/\//.test(c.source);
-  return layout(s, c.title, "Funding", html`<div class="wrap"><p><a href="/wisdom/funding?open=${c.tradition}#${c.tradition}">${c.place}</a></p><h1 class="long">${c.title}</h1>
+  return layout(s, c.title, "Get involved", html`<div class="wrap"><p><a href="/wisdom/get-involved?open=${c.tradition}#${c.tradition}">${c.place}</a></p><h1 class="long">${c.title}</h1>
 <p class="lead">${c.author || c.collection}</p><div class="two"><div class="panel"><p>${tag(c.status)}</p><p class="big">${price(c)}</p>
 <p>${c.status === "done" ? "What it cost to label." : "What it would cost to label. This is an estimate."}</p>${tracker(c)}${c.note && html`<p class="src">${c.note}</p>`}
 ${readable && html`<p><a class="btn main" href="/wisdom/${c.book}/${c.chapter}">Read it here</a></p>`}

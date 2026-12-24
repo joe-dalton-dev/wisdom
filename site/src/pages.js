@@ -3,7 +3,8 @@ import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
-import { player } from "./listen.js";
+import { from, player } from "./listen.js";
+import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
@@ -43,30 +44,33 @@ export async function account(s, here) {
   const act = (to, name, value) => html`<form method="post" action="${to}"><button${value && css(` name="as" value="${value}"`)}>${name}</button></form>`;
   const preview = !s.open || s.closed;
   const entries = [
-    s.people && s.open && s.person && html`<a href="/wisdom/me">Your account</a>`,
+    s.people && s.person && html`<a href="/wisdom/me">Your account</a>`,
     s.people && !s.open && (await s.isOwner()) && html`<a href="/wisdom/people">People</a>`,
-    s.people && preview && (s.open ? act("/wisdom/view", "Back to the full site", "tester") : act("/wisdom/view", "See it as a visitor", "visitor")),
+    s.people && preview && s.open && act("/wisdom/view", "Back to the full site", "tester"),
+    s.people && preview && s.preview !== "visitor" && act("/wisdom/view", "See it as a visitor", "visitor"),
+    s.people && preview && s.preview !== "europe" && act("/wisdom/view", "See it as a visitor in Europe", "europe"),
     s.people && s.open && s.person && act("/wisdom/me/out", "Sign out"),
     s.people && !s.open && act("/wisdom/out", "Sign out"),
   ].filter(Boolean);
   if (!entries.length) return null;
-  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
+  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.europe ? "You are seeing the site as a visitor in Europe would." : s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
 }
 
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
 export async function layout(s, title, here, body, credits) {
-  const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
+  const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/get-involved", "Get involved"]];
   if (s.people && s.open && !s.person) nav.push(["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | First Scrolls</title><style>${css(style)}</style></head><body>
+<title>${title} | First Scrolls</title>${icons}<style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
+<header class="top">${credits ? html`<span class="brand">${logo}</span>` : html`<a class="brand" href="/wisdom">${logo}</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
+${!credits && html`<p><a href="/wisdom/agents">Working with agents</a>: use First Scrolls from Claude, ChatGPT and other AI services.</p>`}
 <p>We study texts, not people. No judgment of anyone’s faith.</p>
-<p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
-<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
+<p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.${!credits && html` <a href="/wisdom/about">Who’s behind it</a>`}</p>
+<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Privacy</a></p></div></footer></body></html>`;
 }
 
 /** Who is responsible for the site. The details are set on the deployed Worker (IMPRINT_*), so that they stay out of this repository. */
@@ -145,7 +149,7 @@ ${r?.notes.length > 0 && html`<div class="notes">${r.notes.map((n) => html`<div>
 
 /** "World English Bible", but "translation by T. W. Higginson, 1890". */
 export const spoken = (name) => (/, \d{4}$/.test(name) ? `translation by ${name}` : name);
-export const recordings = (s, book, n) => all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n);
+export const recordings = async (s, book, n) => from(s, await all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n));
 const chapterText = (s, book, n) => first(s, "SELECT c.text whole, r.* FROM chapter_texts c JOIN translators r ON r.id = c.translator WHERE c.book = ? AND c.chapter = ? ORDER BY r.position", book, n);
 
 export const MATCHED = "We cut this English into passages. AI matched each piece to the original by meaning, and no person has checked the matches.";
@@ -524,7 +528,7 @@ ${texts.length > 0 && html`<h2>Texts and data</h2>${once(texts, (c) => `${c.abou
 ${versions.length > 0 && html`<h2>English translations</h2>${once(versions, (r) => `${r.name}|${r.licence}`, (r) => html`<h3>${r.name} ${badge(r)}</h3>`)}`}
 ${sound.length > 0 && html`<h2>Recordings</h2>${once(sound, (r) => `${r.reader}|${r.name}`, (r) => html`<h3><a href="${r.page}">${r.reader}</a>, ${r.name}</h3>`)}`}
 ${works.length > 0 && html`<h2>Older writers and reference works</h2>${once(works, (x) => `${x.author}|${x.work}`, (x) => html`<h3><a href="/wisdom/sources">${x.author}, ${x.work}</a></h3><p>${x.edition}</p>${x.credit && html`<p>Credit: ${x.url ? html`<a href="${x.url}">${x.credit}</a>` : x.credit}</p>`}`)}`}
-${holdings.length > 0 && html`<h2>The rest of the collection</h2><p class="read">We hold ${number(holdings.reduce((n, h) => n + h.texts, 0))} texts, counting translations and second copies. Most are not on this site, and we check the terms of each one before it is shown. The author, edition and rights of each text we would read are on its page under <a href="/wisdom/funding">Funding</a>.</p>
+${holdings.length > 0 && html`<h2>The rest of the collection</h2><p class="read">We hold ${number(holdings.reduce((n, h) => n + h.texts, 0))} texts, counting translations and second copies. Most are not on this site, and we check the terms of each one before it is shown. The author, edition and rights of each text we would read are on its page under <a href="/wisdom/get-involved#funding">Get involved</a>.</p>
 <table class="holdings"><thead><tr><th>Source</th><th>Texts</th><th>Terms</th></tr></thead><tbody>${holdings.map((h) => html`<tr><td>${h.url ? html`<a href="${h.url}">${h.name}</a>` : h.name}</td><td>${number(h.texts)}</td><td>${licence(h.terms)}</td></tr>`)}</tbody></table>`}
 <h2>What we changed and added</h2><p class="read">We cut the texts into verses, chapters or passages. In Seneca and Marcus Aurelius we also corrected some misprints of the digital copies. Otherwise we left the words of the originals as they are. The themes and other findings are ours, made with AI, and so are the translations marked as ours.</p>
 <h2 id="share-alike">Using our work</h2><p class="read">Some sources are shared under Creative Commons licences that say "share alike", such as ${licence("CC BY-SA 4.0")}. Where we translated from one of them, our translation is under the same licence. You may copy and change it if you name First Scrolls and the source, link to the licence, say what you changed and share the result on the same terms. The changes to those texts that are described above are under the same licence too.</p><p class="read">None of the people or publishers named here endorses this site.</p></div>`);

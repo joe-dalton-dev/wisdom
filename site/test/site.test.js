@@ -76,7 +76,9 @@ INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','htt
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
 let proxy, DB, TEXTS;
-const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE }, ctx);
+const US = { country: "US", continent: "NA", regionCode: "OH" };
+const asked = (url, init, cf = US) => Object.defineProperty(new Request(url, init), "cf", { value: cf });
+const get = (path, SITE_MODE = "public", ctx = {}, cf = US) => worker.fetch(asked(`https://example.com/wisdom${path}`, {}, cf), { DB, TEXTS, SITE_MODE }, ctx);
 const page = async (...a) => (await get(...a)).text();
 
 before(async () => {
@@ -282,9 +284,9 @@ test("before the opening there is one page, and it leads nowhere closed", async 
   assert.equal(r.status, 200);
   const t = await r.text();
   assert.match(t, /Coming soon.*The Genesis opens first.*What you will find here/s);
-  assert.doesNotMatch(t, /HIDDEN|href="\/wisdom/);
+  assert.doesNotMatch(t, /HIDDEN|<a [^>]*href="\/wisdom/);
   assert.match(t, /Edition \(PD\)/); // the credits stand on the page itself
-  for (const path of ["/read", "/gen/1", "/funding", "/soon"]) {
+  for (const path of ["/read", "/gen/1", "/get-involved", "/soon"]) {
     const x = await get(path, "soon");
     assert.equal(x.status, 302);
     assert.equal(x.headers.get("location"), "https://example.com/wisdom");
@@ -366,13 +368,13 @@ test("every book gets the same page, without the parts it lacks", async () => {
 test("the first page draws the subgenres, and the funding page which texts are funded", async () => {
   const front = await page("");
   assert.match(front, /4 texts in 4 subgenres/);
-  assert.match(front, /href="\/wisdom\/funding\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
+  assert.match(front, /href="\/wisdom\/get-involved\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
   assert.doesNotMatch(await page("/?texts=religious"), /Seneca/);
   assert.match(front, /aria-label="Old Testament, [^"]*\. 1 text, all funded"/); // what is funded has its own colour on the wheel and in the list
   assert.equal(front.match(/<path class="paid"/g).length, 2);
   assert.match(front, /class="bar paid" style="--share:100%;--paid:100%"><span>Old Testament<\/span><b>1 of 1</);
   assert.match(front, /Already funded/);
-  const map = await page("/funding");
+  const map = await page("/get-involved");
   assert.match(map, /2 of 4 texts are funded/); // one done, one being labelled
   assert.equal(map.match(/class="lit"/g).length, 2);
   assert.equal(map.match(/h0/g).length, 2); // and a dim dot for each of the others
@@ -380,30 +382,30 @@ test("the first page draws the subgenres, and the funding page which texts are f
   assert.match(map, /Paid by &lt;us&gt;/);
   assert.match(map, /<a href="\/wisdom\/funding\/bible\/genesis" aria-label="Genesis, funded">/);
   assert.match(map, /Old Testament<\/a><i><span style="width:100%"><\/span><\/i><span>1 of 1, \$1\.23 so far/);
-  const one = await page("/funding?open=stoic&genre=seneca");
+  const one = await page("/get-involved?open=stoic&genre=seneca");
   assert.match(one, /Only Seneca &lt;x&gt;, 1 text/);
   assert.match(one, /stoic\/letters/);
   assert.doesNotMatch(one, /stoic\/couplets/);
-  assert.match(await page("/funding?open=stoic&genre=nothing"), /stoic\/couplets/);
+  assert.match(await page("/get-involved?open=stoic&genre=nothing"), /stoic\/couplets/);
 });
 
 test("the funding pages work out every cost from the database, down to a single book", async () => {
-  const closed = await page("/funding");
+  const closed = await page("/get-involved");
   for (const x of [closed, await page("")]) assert.match(x, /<a href="https:\/\/github\.com\/joe-dalton-dev\/wisdom">our GitHub repository<\/a>/);
   assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
   assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
   assert.match(closed, /7 second copies/);
   // Both lists open: the core list to its books at once, the collection to its traditions, whose books come when one is asked for.
   assert.match(closed, /<details class="list"><summary><span class="name">Core list.*?Stoics part.*?Letters.*?<details class="list"><summary><span class="name">Whole collection/s);
-  assert.match(closed, /href="\/wisdom\/funding\?open=stoic#stoic" aria-expanded="false"/);
+  assert.match(closed, /href="\/wisdom\/get-involved\?open=stoic#stoic" aria-expanded="false"/);
   assert.doesNotMatch(closed, /Couplets/);
-  const open = await page("/funding?open=stoic");
+  const open = await page("/get-involved?open=stoic");
   assert.match(open, /<details class="list" open><summary><span class="name">Whole collection.*?Couplets/s);
-  assert.match(open, /href="\/wisdom\/funding\?open=all#stoic" aria-expanded="true"/);
+  assert.match(open, /href="\/wisdom\/get-involved\?open=all#stoic" aria-expanded="true"/);
   assert.match(open, /Letters &lt;i&gt;/);
   assert.match(open, /about \$26/);
   assert.match(open, /href="\/wisdom\/funding\/stoic\/letters"/);
-  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Couplets/);
+  assert.doesNotMatch(await page("/get-involved?open=%27%20OR%201"), /Couplets/);
   const book = await page("/funding/stoic/letters");
   assert.match(book, /\$60 to \$80/);
   assert.match(book, /Donations are not open yet/);
@@ -415,7 +417,7 @@ test("the funding pages work out every cost from the database, down to a single 
   await DB.prepare("INSERT INTO raised VALUES ('stoic', 'letters', 2050)").run();
   assert.match(await page("/funding/stoic/letters"), /--share:25\.6%.*?\$20\.50 raised of about \$80<.*?\$60 to go/s);
   await DB.prepare("UPDATE raised SET cents = 9000").run();
-  assert.match(await page("/funding"), /--share:100\.0%.*?Fully funded/s);
+  assert.match(await page("/get-involved"), /--share:100\.0%.*?Fully funded/s);
   await DB.prepare("UPDATE raised SET cents = 0").run();
   assert.match(await page("/credits"), /We hold 1,203 texts.*?Library A<\/a><\/td><td>1,200<\/td><td><a href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/"/s);
   assert.equal((await get("/funding/stoic/nothing")).status, 404);
@@ -452,7 +454,7 @@ test("texts without labels are on the private site only, and nothing public lead
     assert.equal((await get(p, "public")).status, 404);
     assert.equal((await get(p, "soon")).status, 302);
   }
-  for (const p of ["", "/read", "/funding", "/funding/stoic/letters"]) assert.doesNotMatch(await page(p), /SECRET|\/wisdom\/texts/, p);
+  for (const p of ["", "/read", "/get-involved", "/funding/stoic/letters"]) assert.doesNotMatch(await page(p), /SECRET|\/wisdom\/texts/, p);
   assert.match(await page("/read", ...signedIn), /href="\/wisdom\/texts"/);
 });
 
@@ -504,8 +506,19 @@ test("a text whose rights are not cleared never shows its words", async () => {
   assert.match(await page("/funding/stoic/couplets", ...signedIn), /About the copy we hold/);
 });
 
+test("the logo and the icons are served, also before the opening", async () => {
+  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo-3.svg", "image/svg+xml"], ["icon.svg", "image/svg+xml"], ["icon-32.png", "image/png"], ["icon-180.png", "image/png"]]) {
+    const r = await get(`/${name}`, mode);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), type);
+    assert.ok((await r.arrayBuffer()).byteLength > 1000);
+  }
+  assert.equal((await get("/logo-3.svg", "private")).status, 403);
+  for (const p of ["/credits", "/read/john/1"]) assert.match(await (await get(p)).text(), /rel="icon" href="\/wisdom\/icon\.svg"/, p);
+});
+
 test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {
-  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
+  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(asked(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
   for (const mode of ["public", "soon"]) {
     const r = await ask(mode), t = await r.text();
     assert.equal(r.status, 200);
@@ -515,6 +528,9 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/impressum"/);
   assert.equal((await get("/impressum")).status, 404); // nothing set: the footer leads to the main website
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
+  for (const mode of ["public", "soon"]) assert.match(await (await ask(mode, {}, "/privacy")).text(), /A &amp; B[\s\S]*hello@example\.org[\s\S]*Deleting your account/);
+  assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/privacy"/);
+  assert.equal((await get("/privacy")).status, 404);
   assert.equal((await get("/impressum", "private")).status, 403);
 });
 
@@ -543,7 +559,7 @@ test("the first page opens with what the project is for", async () => {
   const front = await page("");
   assert.match(front, /<h1>Read what was actually written<\/h1><div class="mission">/);
   assert.match(front, /We don’t judge anyone’s beliefs or criticize anyone’s faith/);
-  assert.match(await page("/funding"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
+  assert.match(await page("/get-involved"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
   assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
 });
 
@@ -606,5 +622,34 @@ test("lone quotation marks join the line they belong to", async () => {
 });
 
 test("the pitch says that funders have no say in the findings", async () => {
-  for (const path of ["", "/funding", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
+  for (const path of ["", "/get-involved", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
+});
+
+test("the page on agents gives the address and says that it is not open yet", async () => {
+  const t = await page("/agents");
+  assert.match(t, /not open to readers yet/);
+  assert.match(t, /<code>https:\/\/agents\.firstscrolls\.com\/mcp<\/code>/);
+  for (const name of ["Claude", "ChatGPT", "Gemini", "VS Code"]) assert.match(t, new RegExp(`<summary>${name}</summary>`));
+  assert.match(await page("/credits"), /href="\/wisdom\/agents"/);
+  assert.equal((await get("/agents", "private")).status, 403);
+});
+
+test("Get involved shows the ways to help that work today, and the old address leads to it", async () => {
+  const bare = await page("/get-involved");
+  assert.match(bare, /aria-current="page">Get involved</);
+  assert.match(bare, /<h2>Fund a book<\/h2><p>Donations are not open yet/);
+  assert.match(bare, /wisdom\/discussions">Write to us on GitHub/);
+  assert.doesNotMatch(bare, /mailto:/); // no address is set on this copy of the site
+  const mail = await (await worker.fetch(asked("https://example.com/wisdom/get-involved"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", IMPRINT_EMAIL: "hello@example.org" }, {})).text();
+  assert.match(mail, /href="mailto:hello@example\.org\?subject=I%20can%20check%20translations"/);
+  const old = await get("/funding?open=stoic");
+  assert.equal(old.status, 301);
+  assert.equal(old.headers.get("location"), "https://example.com/wisdom/get-involved?open=stoic");
+  assert.equal((await get("/funding", "private")).status, 403);
+});
+
+test("the page on who is behind the site names one person and is linked from every page", async () => {
+  assert.match(await page("/about"), /work of one person, Joe Dalton/);
+  for (const p of ["/credits", "/get-involved"]) assert.match(await page(p), /href="\/wisdom\/about"/);
+  assert.doesNotMatch(await page("/soon", "soon"), /wisdom\/about/); // the page before the opening leads nowhere else
 });

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS people (
   list TEXT NOT NULL DEFAULT '' CHECK (list IN ('', 'asked', 'yes', 'left')),  -- the mailing list; write only to 'yes'
   list_wording TEXT NOT NULL DEFAULT '',                   -- the words they agreed to
   list_asked INTEGER, list_confirmed INTEGER, list_left INTEGER,
+  country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',  -- where they signed up: a country code, and the state in the US. Older databases need ALTER TABLE for both
   leave_key TEXT NOT NULL UNIQUE,                          -- for the link to leave the list, /wisdom/list/leave?key=
   track INTEGER NOT NULL DEFAULT 1                         -- 0: they asked us not to note their visits and the books they open.
                                                            -- An older database needs ALTER TABLE people ADD COLUMN track INTEGER NOT NULL DEFAULT 1
@@ -23,8 +24,17 @@ CREATE TABLE IF NOT EXISTS visits (                        -- one row for each b
   book TEXT NOT NULL,                                      -- books.id, or text:<slug> for a text without labels
   first INTEGER NOT NULL, last INTEGER NOT NULL, pages INTEGER NOT NULL, PRIMARY KEY (person, book)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS connections (                   -- AI apps that readers connected (src/connect.js)
+  id TEXT PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  code TEXT UNIQUE, request TEXT NOT NULL,                 -- until the agent server has fetched the connection: the hash of the code, and what it asked for
+  app TEXT NOT NULL,                                       -- the name the app gives itself
+  country TEXT NOT NULL,                                   -- where the reader was when connecting, if in Europe: the app's servers may stand elsewhere
+  made INTEGER NOT NULL, expires INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_connections ON connections(person);
 CREATE TABLE IF NOT EXISTS tries (who TEXT NOT NULL, at INTEGER NOT NULL);  -- requests for a link, by a hash of the address on the internet that changes daily; kept one day
 CREATE INDEX IF NOT EXISTS ix_tries ON tries(who, at);
+CREATE TABLE IF NOT EXISTS sounds (day INTEGER PRIMARY KEY, n INTEGER NOT NULL);  -- about how often a recording was fetched on each day since 1970, by anyone (src/audio.js). Past the limit they stop until the next day
 -- Who may read what: visitor (everyone), member (signed up) or tester (only the private site). What is not listed is for testers.
 CREATE TABLE IF NOT EXISTS levels (what TEXT PRIMARY KEY, level TEXT NOT NULL CHECK (level IN ('visitor', 'member', 'tester'))) WITHOUT ROWID;
 INSERT OR IGNORE INTO levels VALUES ('book:john', 'visitor'), ('book:enchiridion', 'visitor'),

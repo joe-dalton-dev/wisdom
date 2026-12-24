@@ -1,6 +1,8 @@
+import { MARK } from "./europe.js";
 import style from "./style.css";
 import { css, html } from "./html.js";
 import { player } from "./listen.js";
+import { icons } from "./logo.js";
 import { MATCHED, account, own, recordings, spoken, visible } from "./pages.js";
 import { CSS, SCRIPT_AT } from "./reader-client.js";
 import { chapterOf, credit, name } from "./texts.js";
@@ -8,7 +10,7 @@ import { chapterOf, credit, name } from "./texts.js";
 // The reader: a book read through, one chapter after the other, on one page. It works for every labelled book and every text
 // without labels, and fills itself from the database. The settings are plain form fields that the stylesheet reads, so they work
 // without the script. The script (reader-client.js) adds the next chapter, turns pages and remembers the reader's place.
-const FONTS = css(style.match(/@font-face\{[^}]*\}/g).join(""));
+const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$/gm).join(""));
 const LISTED = 400; // more chapters than this are listed on the text's own page only
 const SHORT = 75; // letters: passages shorter than this on average are lines of verse
 const OURS = { ai: "Our own translation, made with AI and not yet checked", checked: "Our own translation, checked" };
@@ -27,7 +29,7 @@ async function frame(s, { title, back, unit, chapters, more, kinds, chosen, extr
   const both = others.length > 0 && `html:has(#both:checked):has(#v-or:checked) .k-${others[0][0]}{display:block}`;
   const two = kinds.length > 1 && others.length > 0;
   return html`<!doctype html><html lang="en" class="reader"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${title}, ${unit.title} | First Scrolls</title><link rel="canonical" href="${unit.at}"><style>${FONTS}${css(CSS)}${css(pick)}{display:var(--as,inline)}${css(both || "")}@supports not selector(:has(*)){.k-${css(chosen)}{display:inline}}</style></head><body>
+<title>${title}, ${unit.title} | First Scrolls</title>${icons}<link rel="canonical" href="${unit.at}"><style>${FONTS}${css(CSS)}${css(pick)}{display:var(--as,inline)}${css(both || "")}@supports not selector(:has(*)){.k-${css(chosen)}{display:inline}}</style></head><body>
 <a class="skip" href="#text">Skip to the text</a>
 <header class="bar"><a class="back" href="${back}" aria-label="Back to ${title}">‹</a><p class="where"><b>${title}</b> <span id="now">${unit.title}</span></p>
 <details class="pop" name="pop"><summary>Contents</summary><div class="sheet">${chapters && html`<nav aria-label="Contents"><ol class="${chapters.every((c) => c.short) && "grid"}">${chapters.map((c) => html`<li><a href="${c.to}"${c.n === unit.n && css(' aria-current="true"')}${c.short && html` aria-label="${c.title}"`}>${c.short || c.title}</a></li>`)}</ol></nav>`}<ul class="ways">${more && html`<li><a href="${back}">All parts of this text</a></li>`}<li><a href="/wisdom/read">All books</a></li><li><a href="/wisdom">First Scrolls, home</a></li></ul>${await account(s)}</div></details>
@@ -85,10 +87,12 @@ export async function readBook(s, book, chapter) {
   const kinds = [["or", LANGUAGE[b.language] ?? "Original", html`${b.edition}`], ...versions.map((t) => [keys.get(t.id), t.name, html`${own(t) ? OURS[t.status] : t.name}. ${cut.has(t.id) && whole.some((w) => w.id === t.id) && MATCHED}`])];
   const by = Map.groupBy(words, (t) => t.passage), starts = new Map(breaks.map((x) => [x.passage, x.kind]));
   const blocks = [];
+  const once = new Set(); // a version that is blocked in Europe says so once a chapter, not at every verse
   for (const v of verses) {
     if (!blocks.length || starts.has(v.id)) blocks.push({ kind: starts.get(v.id) ?? "prose", rows: [] });
     const r = { id: `p${v.chapter}.${v.verse}`, ref: b.unit === "verse" ? v.verse : v.ref, to: `/wisdom/${book}/${v.chapter}/${v.verse}`, or: v.text || html`<i lang="en" dir="ltr">${b.missing_note}</i>` };
     for (const t of by.get(v.id) ?? []) r[keys.get(t.id)] = t.text;
+    for (const k of ["or", ...keys.values()]) if (r[k] === MARK) once.has(k) ? delete r[k] : once.add(k);
     blocks.at(-1).rows.push(r);
   }
   // A translation its publisher did not divide further follows as one piece.

@@ -1,0 +1,26 @@
+// How words are written in the index and in a question, so that λόγος finds λογος, and Qurʾān finds Quran.
+const MARKS = /[\p{M}&&[\p{Script=Inherited}\p{Script=Latin}\p{Script=Greek}\p{Script=Coptic}\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}]]/gv; // not in Indian scripts, where the marks are vowels
+const LETTERS = { æ: "ae", œ: "oe", ß: "ss", ø: "o", đ: "d", ł: "l", ς: "σ", ʾ: "", ʿ: "", "ـ": "" };
+const SPECIAL = new RegExp(`[${Object.keys(LETTERS).join("")}]`, "gu");
+const SINGLE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu; // written without spaces, so every sign is a word
+
+export const fold = (s) => s.normalize("NFKD").replace(MARKS, "").normalize("NFC").toLowerCase().replace(SPECIAL, (c) => LETTERS[c]).replace(/ʼ/gu, " ").replace(SINGLE, " $& ");
+
+const WORD = /[\p{L}\p{N}\p{M}\p{Co}]+/gu; // the same letters as in search.sql
+
+/** A question as FTS5 reads it. Words must all occur; "a phrase", either OR or, -without and begin* work. Null if it holds no word. */
+export function ask(question) {
+  const groups = [[]], without = [];
+  for (const [raw, not, phrase] of question.matchAll(/(-?)"([^"]*)"|\S+/gu)) {
+    if (raw === "AND") continue;
+    if (raw === "OR") { groups.push([]); continue; }
+    const no = phrase === undefined ? /^-[\p{L}\p{N}]/u.test(raw) : not === "-";
+    const words = fold(phrase ?? raw).match(WORD);
+    if (!words) continue;
+    const term = `"${words.join(" ")}"${phrase === undefined && /[\p{L}\p{N}]\*$/u.test(raw) ? "*" : ""}`;
+    if (no) without.push(term); else groups.at(-1).push(term);
+  }
+  const wanted = groups.filter((g) => g.length).map((g) => `(${g.join(" AND ")})`);
+  if (!wanted.length) return null;
+  return without.length ? `(${wanted.join(" OR ")}) NOT (${without.join(" OR ")})` : wanted.join(" OR ");
+}

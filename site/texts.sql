@@ -1,6 +1,7 @@
 -- The words of every text in the collection, without labels. A database of its own (wisdom-texts), built by `python -m pipeline.texts`.
 -- It is kept apart from the graph because it is about fifty times as large. `places` leads from a text's row in the graph's `corpus` to its words.
 DROP TABLE IF EXISTS about;
+DROP TABLE IF EXISTS europe;
 DROP TABLE IF EXISTS recordings;
 DROP TABLE IF EXISTS places;
 DROP TABLE IF EXISTS links;
@@ -35,5 +36,12 @@ CREATE TABLE recordings (                       -- a chapter read aloud (pipelin
   seconds INTEGER NOT NULL,
   place INTEGER NOT NULL, covers TEXT NOT NULL, -- as in schema.sql
   PRIMARY KEY (text, n, place)
+) WITHOUT ROWID;
+CREATE INDEX ix_recordings ON recordings(url);
+CREATE TABLE europe (                           -- what visitors in Europe may read (pipeline/europe.py). What is missing here is blocked for them (src/europe.js)
+  kind TEXT NOT NULL,                           -- text (id: texts.source_id) or recording (id: recordings.page)
+  id TEXT NOT NULL,
+  not_in TEXT NOT NULL,                         -- codes of the countries in Europe where it is still blocked
+  PRIMARY KEY (kind, id)
 ) WITHOUT ROWID;
 CREATE TABLE about (key TEXT PRIMARY KEY, value TEXT NOT NULL);

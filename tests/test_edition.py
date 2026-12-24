@@ -82,7 +82,11 @@ class Edition(unittest.TestCase):
                              [("e.001.001", "I 1-2"), ("e.001.002", "I 3"), ("e.002.001", "II 1")])
             self.assertEqual(units[0]["text"], "enūma eliš lā nabû šamāmū šapliš ammatum")
             self.assertEqual(units[0]["printed"][1], "šap[liš] ammatum")
-            book["tablets"] = [4, 1]  # a line is missing
+            f.write_text("@@@ PAGE 1 Tablet I\n1-2a\tapsûm-(ma) / b\n2b\tc\n", encoding="utf-8")
+            book |= {"tablets": [2], "split_lines": {1: [2]}, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
+            units = edition.split_book(book, pathlib.Path(t))
+            self.assertEqual([(u["ref"], u["text"]) for u in units], [("I 1-2a", "apsûm-ma b"), ("I 2b", "c")])
+            book["tablets"] = [3]  # a line is missing
             with self.assertRaises(SystemExit):
                 edition.split_book(book, pathlib.Path(t))
 

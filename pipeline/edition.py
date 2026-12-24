@@ -11,8 +11,8 @@ each 'number<TAB>line / line' is one couplet, kept whole and cited by its number
 own subject headings, so they are stored for the site and for checking the labels, but never shown to the readers.
 
 A book with `format: verses` (the Enuma Elish) is a plain text file of numbered lines, grouped into verses beforehand:
-'@@@ PAGE n title' opens a tablet and each '3-4<TAB>line / line' is one verse, cited as I 3-4. Brackets around signs that
-the editor restored are taken out of the text the readers see and kept in `printed`.
+'@@@ PAGE n title' opens a tablet and each '3-4<TAB>line / line' is one verse, cited as I 3-4. Brackets around what the
+editor restored, or what only some manuscripts have, are taken out of the text the readers see and kept in `printed`.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ MAX_WORDS = 35  # a passage may be longer only if it is one sentence without a h
 _TEI = "{http://www.tei-c.org/ns/1.0}"
 _SKIP = {"note", "head", "del", "sic", "gap", "pb", "milestone", "bibl", "label"}
 _LANG = {"grc": "ancient Greek", "lat": "Latin", "tam": "classical Tamil",
-         "akk": "Akkadian (Standard Babylonian, in transcription)"}
+         "akk": "Akkadian"}
 
 NOTE = ("Each target is a passage of {title}, in {lang}. Judge the {lang}. Copy every span, condition and sanction "
         "from the {lang}, exactly as printed. Write all other free text (action, addressee, target, reason, proposal "
@@ -136,25 +136,29 @@ def _roman(n: int) -> str:
 
 
 def verses(book: dict, path: pathlib.Path) -> list[dict]:
-    """Every line of every tablet must be there once, in order: `tablets` in the config gives the number of lines of each."""
-    units, last, ch, title, k = [], {}, 0, "", 0
+    """Every line of every tablet must be there once, in order: `tablets` in the config gives the last line number of each,
+    `split_lines` the numbers that the edition divides into a and b ({7: [62, 121]})."""
+    split_lines, units, seen, ch, title, k = book.get("split_lines") or {}, [], {}, 0, "", 0
+    want = {t: [f"{n}{x}" for n in range(1, last + 1) for x in ("ab" if n in split_lines.get(t, []) else ("",))]
+            for t, last in enumerate(book["tablets"], 1)}
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if m := re.match(r"@@@ PAGE (\d+) (.+)", line):
             ch, title, k = int(m[1]), m[2].strip(), 0
-            last[ch] = 0
-        elif m := re.match(r"(\d+)(?:-(\d+))?\t(.+)", line):
-            first, end = int(m[1]), int(m[2] or m[1])
+            seen[ch] = 0
+        elif m := re.match(r"(\d+[ab]?)(?:-(\d+[ab]?))?\t(.+)", line):
+            first, end = m[1], m[2] or m[1]
             printed = [clean(x) for x in m[3].split(" / ")]
-            if not ch or first != last[ch] + 1 or len(printed) != end - first + 1:
+            here = want.get(ch, [])[seen.get(ch, 0):][:len(printed)]
+            if len(here) != len(printed) or [first, end] != [here[0], here[-1]]:
                 raise SystemExit(f"{path.name}: tablet {ch}, line {m[1]} is out of order or its lines do not match its numbers")
-            last[ch], k = end, k + 1
-            lines = [clean(re.sub(r"[\[\]⸢⸣]", "", x)) for x in printed]
+            seen[ch], k = seen[ch] + len(printed), k + 1
+            lines = [clean(re.sub(r"[\[\]⸢⸣<>()]", "", x)) for x in printed]
             uid = f"{book['id']}.{ch:03d}.{k:03d}"
             units.append({"id": uid, "book": book["id"], "chapter": ch, "verse": k, "para": uid,
-                          "ref": f"{_roman(ch)} {first}" + (f"-{end}" if end > first else ""), "text": " ".join(lines),
+                          "ref": f"{_roman(ch)} {first}" + (f"-{end}" if m[2] else ""), "text": " ".join(lines),
                           "lines": lines, "printed": printed, "chapter_title": title, "flag": "", "words": []})
-    if last != dict(enumerate(book["tablets"], 1)):
-        raise SystemExit(f"{path.name}: expected tablets of {book['tablets']} lines, found {last}")
+    if seen != {t: len(x) for t, x in want.items()}:
+        raise SystemExit(f"{path.name}: expected tablets of {book['tablets']} lines, found {seen}")
     return units
 
 

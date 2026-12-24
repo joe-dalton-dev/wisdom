@@ -31,7 +31,7 @@ The last line is the practice run: nine passages of the *Enchiridion*, which we 
 4. **Run it:** `python -m pipeline.kit run discourses 7 --name "Your name"`. The name is the one we may credit. Write `Anonymous` if you prefer.
 5. **Send the file.** The last lines say where it is. Attach it to an email to hello@firstscrolls.com. Please don't post it on GitHub.
 
-A part takes 60 requests, and up to 30 more where the two readers differ. They run one after another. You can stop with Ctrl+C at any time. If you reach your plan's limit, the kit stops by itself. The same command goes on where it stopped, also days later.
+A part takes 60 requests, and up to 30 more where the two readers differ. They run one after another. In our test each took about nine seconds, so a part should take 10 to 15 minutes. We don't know yet how much of a plan's limit that uses. You can stop with Ctrl+C at any time. If you reach your plan's limit, the kit stops by itself. The same command goes on where it stopped, also days later.
 
 ## What the kit does on your computer
 

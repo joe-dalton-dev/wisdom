@@ -1,0 +1,68 @@
+# What the website shows. Copy to config/site.yaml (gitignored).
+out_dir: ./data/site
+support_url: ""                       # where "Support the next book" leads; empty hides the button
+featured:                             # the passage worked through on each tab of the first page
+  - {passage: john.003.016, label: T0302}
+  - {passage: enchiridion.005.001, label: T0907}
+
+books:
+  - id: john
+    title: Gospel of John
+    short: John
+    shelf: religious                  # its tab on the first page: religious or philosophical
+    results: ./data/john/results.sqlite
+    part_of: New Testament            # books of one collection share a bar in the charts; leave out for a book on its own
+    cited_as: John                    # its short name in references, so that they open here
+    language: grc                     # HTML language code: grc, he, ar, la
+    direction: ltr                    # rtl for Hebrew and Arabic
+    edition: SBL Greek New Testament
+    licence: CC BY 4.0
+    missing_note: "This verse is not in the Greek edition used here, so it has no findings."
+    published: false                  # true = shown once the site is public
+    translations:                     # column in results.sqlite -> who made it. status: published, ai or checked
+      web: {name: World English Bible, licence: public domain, status: published}
+      ours: {name: Our translation, licence: our own work, status: ai, file: ./data/readings/john.json}  # made from the original, with notes; see pipeline/readings.py
+    credits:
+      - {about: Greek text, text: "SBL Greek New Testament, edited by Michael W. Holmes, © 2010 Society of Biblical Literature and Logos Bible Software", url: "https://github.com/LogosBible/SBLGNT", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: Speakers, text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, available at https://github.com/Clear-Bible/speaker-quotations/", url: "https://github.com/Clear-Bible/speaker-quotations/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: People and groups, text: "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/", url: "https://github.com/Clear-Bible/macula-greek/", licence: CC BY 4.0, licence_url: "https://creativecommons.org/licenses/by/4.0/"}
+      - {about: English, text: "World English Bible", url: "https://worldenglish.bible/", licence: public domain, licence_url: ""}
+
+  - id: enchiridion
+    title: The Enchiridion of Epictetus
+    short: Enchiridion
+    shelf: philosophical
+    unit: passage                     # what one numbered piece is called; verse if left out
+    results: ./data/stoics/results.sqlite
+    language: grc
+    direction: ltr
+    edition: Greek text of Schenkl, 1916
+    licence: CC BY-SA 4.0
+    published: false
+    translations:                     # chapters: = an English divided into chapters; passages: = the same English matched to the passages
+      higginson: {name: "T. W. Higginson, 1890", licence: CC BY-SA 4.0, status: published, chapters: ./data/stoics/sentences.jsonl, passages: ./data/stoics/higginson.json}
+      ours: {name: Our translation, licence: CC BY-SA 4.0, status: ai, file: ./data/readings/enchiridion.json}
+    credits:
+      - {about: Greek and English of the Enchiridion, text: "Epictetus, written down by Arrian. Greek edited by Heinrich Schenkl, 1916. English by T. W. Higginson, 1890. Digital text by the Perseus Digital Library", url: "https://github.com/PerseusDL/canonical-greekLit", licence: CC BY-SA 4.0, licence_url: "https://creativecommons.org/licenses/by-sa/4.0/"}
+
+commentary:                           # older commentary beside a book; leave out if you have none
+  - {config: ./config/commentary.yaml, folder: ./data/commentary}
+  - {config: ./config/commentary-enchiridion.yaml, folder: ./data/commentary}
+
+recordings:                           # chapters read aloud: a list of files, and the translation they read; leave out if you have none
+  - list: config/recordings/henson-web.csv
+    translation: web
+    reader: Winfred W. Henson
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://librivox.org/world-english-bible-complete/
+    folder: https://ebible.org/eng-web/audio/
+  - list: config/recordings/enchiridion-higginson.csv
+    translation: higginson
+    reader: Brian Mumford
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    page: https://archive.org/details/enchiridion_2408_librivox
+    folder: https://archive.org/download/
+
+corpus: ./config/corpus.yaml           # the whole collection and its costs, for the funding pages; leave out if you have none

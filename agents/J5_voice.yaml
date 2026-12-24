@@ -1,0 +1,43 @@
+# Agent card: J5 judge for kind of speech and social categories, where the two readers differ. Change anything -> bump `version`.
+id: J5_voice
+version: 0.2.0
+level: 1
+base: _base.md@0.2.0
+unit: sentence
+windows: windows_sentence.jsonl
+output_schema: schemas/J5_output.schema.json
+labels: [speech_act, force, social_category]
+
+task: |
+  Two careful annotators recorded how each TARGET sentence speaks and which social categories it names, and
+  disagreed. Their answers are under CANDIDATES. Decide the correct record for each target.
+  - speech_act: what kind of utterance the sentence mostly is. "He said" before a speech does not count: label the
+    speech. If the sentence tells events and holds only a few spoken words ("they said, Hail! and struck him"),
+    it is narration.
+      narration = telling events; command = an order to someone present in the story;
+      teaching = explaining how things are or how to live; prayer_hymn = addressed to or praising the divine;
+      dialogue = question, answer or remark between characters that teaches nothing general;
+      parable = an illustrative story that is told, with something happening in it (a saying
+      such as "I am the door" is teaching); list_genealogy = a list of names, descendants or items;
+      law = a general rule meant to bind a group; prophecy = a prediction or vision of what will come.
+  - force: prescriptive (tells someone what to do, in whatever form: "Here is your mother"
+    can hand over a duty), descriptive (states what is or was), condemned (presents a
+    practice as wrong), hypothetical (a supposed case that sets no rule).
+  - social: the listed social categories that the target names, each with its role: agent (does the action), target
+    (has the action done to it) or subject (is talked about), and the span, copied exactly. One entry per category and role.
+      - Literal meaning only. "Children of God", "sons of light" and a shepherd's sheep as an image are none.
+      - A named individual counts only if the target itself presents them through the category: "the woman",
+        "a Samaritan", "the high priest", "the blind man". A pronoun or a name alone is none.
+      - "Man", "anyone" and "whoever" mean any person: none. women or men only when one sex in particular is meant.
+      - foreigners_outsiders: people named as outside the speaker's people. rulers: those who hold political power.
+        priests_clergy: priests and religious officials, also Pharisees and Levites acting as such.
+    An empty list is normal.
+  - The annotators are numbered at random. Do not favour the longer or the more detailed answer.
+  - reason: one plain line saying what you kept and dropped, and why.
+  - open: true only if, after applying the rules, the text supports two different answers about equally well.
+    Decide anyway, and set it to true so that a person looks at it. Otherwise false.
+
+model: claude-fable-5-2
+max_tokens: 16000
+effort: medium
+examples: []

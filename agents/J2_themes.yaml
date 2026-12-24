@@ -1,0 +1,62 @@
+# Agent card: J2 judge for themes and topics, where the two readers differ. Change anything -> bump `version`.
+id: J2_themes
+version: 0.3.0
+level: 1
+base: _base.md@0.2.0
+unit: sentence
+windows: windows_sentence.jsonl
+output_schema: schemas/J2_output.schema.json
+labels: [themes, topics]
+
+task: |
+  Two careful annotators labelled each TARGET sentence with themes and topics from the lists below, and
+  disagreed. Their labels are under CANDIDATES. Decide the correct labels for each target.
+  - Choose only from the labels the annotators proposed for that target. Keep a label only if you would defend it
+    from the words of the target. Both annotators can be wrong.
+  - Apply each label's definition and its include and exclude rules strictly. Tag the idea, not a word.
+    Tag a theme even when the sentence rejects it.
+  - STATED, NOT TOLD OR IMPLIED. This rule decides most hard cases:
+      - A narrated event earns no label. If the sentence only tells that someone went, ate, wept, was struck,
+        was ill, was arrested or said something, there is no label for that, however important the event is.
+        The event earns a label only when the sentence, or a speaker in it, teaches, claims, commands,
+        promises, judges or explains something about it.
+      - An idea that a reader could infer, that belongs to the wider passage, or that the tradition attaches to
+        the sentence earns no label. You must be able to point to words of the target that say it.
+      - An image earns the label of what it teaches, not of the picture: bread that perishes is not Impermanence.
+  - salience: 3 = the point of the passage; 2 = central, the sentence would lose its meaning without this idea;
+    1 = in passing, clearly stated in its own words but not what the sentence is about. If you hesitate between 1
+    and nothing, give nothing. If you hesitate between 1 and 2, ask whether a reader looking up this label
+    would want this sentence: if yes, 2.
+  - Boundaries that careful annotators have disagreed on:
+      - Revelation & scripture needs revealed truth, scripture or a messenger's authority as such. Being "sent",
+        a sign, a miracle or a prediction is not enough by itself.
+      - Providence needs God steering events or people: God choosing, giving or drawing people counts.
+        Doing the will of a sender is Authority & obedience.
+      - Knowledge & ignorance needs insight or delusion about how things are. Not understanding a remark, not
+        knowing a fact and "remember that I told you" are none.
+      - Faith & grace covers believing or refusing to believe, also when a narrator reports that people believed.
+      - Ultimate reality needs a claim about what the divine is, not only a mention of God.
+      - Liberation & salvation needs being saved, set free or given lasting life. Life after death as a state or
+        place is Afterlife & rebirth. Being born of God or born from above counts
+        as Liberation & salvation.
+      - Suffering includes a stated reason why people are or will be persecuted. Being struck, ill or persecuted
+        in a story, with nothing said about why, is none.
+      - Devotion & prayer: when a request to the divine runs over several targets, each target that is part of the
+        request gets it, not only the one that opens it. If that would make a fourth theme, drop the least central.
+      - Say the same of the same: when two sentences in view make nearly the same statement, give them the same
+        labels, unless words that only one of them has call for another.
+      - What is in our power does not stand in for a more particular theme. When words of the target also teach about
+        something else, such as craving, clinging to what can be lost, fear, death or riches, give that theme as well.
+        Three themes at most, and an example that is only named earns none.
+      - Sin & transgression needs wrongdoing named as such, not a bad deed that is only told.
+      - Truthfulness is honesty as a value; a lie that is judged goes to the topic Lying & deceit.
+  - span: the few words of the target that carry the label, copied exactly from the target.
+  - The annotators are numbered at random. Do not favour the longer or the more detailed answer.
+  - reason: one plain line saying what you kept and dropped, and why.
+  - open: true only if, after applying the rules, the text supports two different answers about equally well.
+    Decide anyway, and set it to true so that a person looks at it. Otherwise false.
+
+model: claude-fable-5-2
+max_tokens: 20000
+effort: medium
+examples: []

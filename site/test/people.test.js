@@ -1,0 +1,390 @@
+// Sign-up, the mailing list and who may read what, against real local D1 databases. The emails are caught, not sent.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { after, before, beforeEach, test } from "node:test";
+import { getPlatformProxy } from "wrangler";
+
+registerHooks({
+  load: (url, ctx, next) => (url.endsWith(".css") ? { format: "module", shortCircuit: true, source: `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))}` } : next(url, ctx)),
+});
+const { default: worker } = await import("../src/index.js");
+const file = (name) => readFileSync(new URL(name, import.meta.url), "utf8").replace(/--.*$/gm, "");
+const book = (id, n) => `INSERT INTO books VALUES ('${id}',${n},'Book ${id}','${id}','grc','ltr','Ed','PD','',0,'verse','religious');
+INSERT INTO passages VALUES ('${id}.001.001','${id}',0,1,1,'1:1','WORDS-${id}','final','','none','','',0);
+INSERT INTO findings VALUES (${n + 1},'${id}.001.001','theme','T0301','Reality','Spirit',3,'high',0,'',NULL,NULL);
+INSERT INTO sources VALUES ('src-${id}',${n},'${id}','commentary','Writer ${id}','x','Work','','Ed','PD','','','About','by hand',0);
+INSERT INTO notes VALUES ('src-${id}.1','src-${id}',0,'Title','','','COMMENT-${id}','','');
+INSERT INTO note_passages VALUES ('src-${id}.1','${id}.001.001');
+INSERT INTO ties VALUES ('${id}','Writer ${id}','',0,1);\n`;
+const DATA = `INSERT INTO labels VALUES ('T0301','theme','Reality','Spirit','Def');\n${["john", "matthew", "newbook"].map(book).join("")}`;
+const text = (n, slug, withheld, rights) => `INSERT INTO texts VALUES (${n},'${slug}','c/${slug}','Text ${slug}','','English','en','ltr',0,9,1,1,'Credit','','','${withheld}','${rights}');
+INSERT INTO chapters VALUES (${n},1,'','',1);
+INSERT INTO passages VALUES (${n}0000100001,'','1','WORDS-${slug}');\n`;
+const TEXT_DATA = `${text(1, "free", "", "free")}${text(2, "nc", "", "noncommercial")}${text(3, "unchecked", "", "check")}${text(4, "closed", "Not allowed.", "no")}${text(5, "odd", "Not allowed.", "free")}INSERT INTO links VALUES (3,1,0),(1,2,0);\n`;
+
+const ORIGIN = "https://example.com", OWNER = "owner@example.com";
+let proxy, DB, TEXTS, PEOPLE, mails, fail;
+const EMAIL = { send: async (m) => { if (fail) throw new Error("E_TEST"); mails.push(m); } };
+const access = (email) => ({ access: { getIdentity: async () => ({ email }) } });
+/** One browser: it keeps its cookies and follows no redirects. */
+function browser(mode = "public", ctx = {}, ip = "192.0.2.1") {
+  const jar = new Map();
+  const ask = async (method, path, body, headers = {}) => {
+    const waits = [];
+    const r = await worker.fetch(new Request(`${ORIGIN}/wisdom${path}`, { method, body: body && new URLSearchParams(body), headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; "), "cf-connecting-ip": ip, ...(method === "POST" && { origin: ORIGIN }), ...headers } }),
+      { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: mode, MAIL_FROM: "hello@example.org", OWNER }, { waitUntil: (p) => waits.push(p), ...ctx });
+    await Promise.all(waits);
+    for (const c of r.headers.getSetCookie()) {
+      const [, k, v] = c.match(/^([^=]+)=([^;]*)/);
+      if (/Max-Age=0/.test(c)) jar.delete(k); else jar.set(k, v);
+    }
+    return { status: r.status, to: r.headers.get("location"), headers: r.headers, text: await r.text() };
+  };
+  return { jar, get: (p, h) => ask("GET", p, null, h), post: (p, body = { x: "" }, h) => ask("POST", p, body, h) };
+}
+const keyIn = (mail) => mail.text.match(/key=([0-9a-f]{64})/)[1];
+async function signUp(b, email, list = false) {
+  assert.equal((await b.post("/join", { email, ...(list && { list: "yes" }) })).status, 200);
+  const r = await b.post("/enter", { key: keyIn(mails.at(-1)) });
+  assert.equal(r.status, 303);
+  return r;
+}
+const person = (email) => PEOPLE.prepare("SELECT * FROM people WHERE email = ?").bind(email).first();
+
+before(async () => {
+  proxy = await getPlatformProxy({ configPath: new URL("../wrangler.jsonc", import.meta.url).pathname, persist: false });
+  ({ DB, TEXTS, PEOPLE } = proxy.env);
+  const load = (db, sql) => db.batch(sql.split(/;\s*\n|;\s*$/).filter((x) => x.trim()).map((x) => db.prepare(x)));
+  await load(DB, file("../schema.sql") + DATA);
+  await load(TEXTS, file("../texts.sql") + TEXT_DATA);
+  await load(PEOPLE, file("../people.sql"));
+  await load(PEOPLE, file("../people.sql")); // safe to run again
+});
+beforeEach(async () => {
+  mails = [];
+  fail = false;
+  await PEOPLE.batch(["links", "tries", "people"].map((t) => PEOPLE.prepare(`DELETE FROM ${t}`)));
+});
+after(() => proxy.dispose());
+
+test("a visitor reads John, and is told that the rest opens with the free sign-up", async () => {
+  const b = browser();
+  assert.match((await b.get("/john/1/1")).text, /WORDS-john/);
+  for (const p of ["/matthew/1", "/matthew/1/1"]) {
+    const r = await b.get(p);
+    assert.equal(r.status, 403);
+    assert.match(r.text, /Book matthew opens to you once you sign up/);
+    assert.doesNotMatch(r.text, /WORDS|COMMENT/);
+  }
+  assert.equal((await b.get("/newbook/1")).status, 404); // no level set: only testers know of it
+  assert.equal((await b.get("/texts/free/1")).status, 403);
+  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/progress", "/progress/tags", "/sources", "/writers?name=Writer%20matthew", "/notes/src-matthew.1", "/sources/src-matthew", "/credits", "/funding", "/ideas/T0301?book=matthew"]) {
+    assert.doesNotMatch((await b.get(p)).text, /WORDS-(?!john)|COMMENT-(?!john)|Writer (?!john)|newbook/, p);
+  }
+  assert.match((await b.get("/read")).text, /1 more book open when you sign up.*Book matthew/s);
+});
+
+test("signing up opens what is cleared, and nothing else", async () => {
+  const b = browser();
+  await signUp(b, "Reader@Example.com ");
+  assert.match((await b.get("/matthew/1/1")).text, /WORDS-matthew/);
+  assert.match((await b.get("/notes/src-matthew.1")).text, /COMMENT-matthew/);
+  assert.match((await b.get("/texts/free/1")).text, /WORDS-free/);
+  assert.match((await b.get("/texts/nc/1")).text, /WORDS-nc/);
+  for (const p of ["/newbook/1", "/newbook/1/1", "/texts/unchecked", "/texts/unchecked/1", "/texts/closed", "/texts/closed/1", "/texts/odd/1"]) assert.equal((await b.get(p)).status, 404, p);
+  for (const p of ["/texts", "/texts?name=unchecked", "/texts/free", "/texts/free/1", "/texts/free/1?book=unchecked", "/read"]) assert.doesNotMatch((await b.get(p)).text, /(Text |WORDS-)(unchecked|closed|odd)|newbook/, p);
+  assert.match((await b.get("/texts")).text, /2 texts in 2 passages/);
+});
+
+test("the link works once, only after the button, and only while it is fresh", async () => {
+  const b = browser();
+  await b.post("/join", { email: "a@example.com" });
+  const [m] = mails, key = keyIn(m);
+  assert.equal(m.to, "a@example.com");
+  assert.ok(m.text.includes(`${ORIGIN}/wisdom/enter?key=${key}`));
+  for (let i = 0; i < 2; i++) assert.match((await b.get(`/enter?key=${key}`)).text, /Sign in as a@example\.com\?/); // a mail scanner may open it
+  assert.equal(await person("a@example.com"), null);
+  assert.equal((await b.post("/list", { key })).status, 410); // the wrong kind of link
+  const twice = await Promise.all([b.post("/enter", { key }), b.post("/enter", { key })]);
+  assert.deepEqual(twice.map((r) => r.status).sort(), [303, 410]);
+  assert.equal((await b.get(`/enter?key=${key}`)).status, 410);
+  await b.post("/join", { email: "b@example.com" });
+  await PEOPLE.prepare("UPDATE links SET expires = 1 WHERE email = 'b@example.com'").run();
+  assert.equal((await b.post("/enter", { key: keyIn(mails[1]) })).status, 410);
+  for (const bad of ["", "x", "'; DROP TABLE people", "0".repeat(64)]) assert.equal((await b.post("/enter", { key: bad })).status, 410);
+});
+
+test("keys are stored only as hashes, and the cookie is out of reach of scripts and other sites", async () => {
+  const b = browser();
+  const r = await signUp(b, "a@example.com");
+  assert.match(r.headers.get("set-cookie"), /^__Secure-wisdom=[0-9a-f]{64}; Path=\/wisdom; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  const rows = JSON.stringify([(await PEOPLE.prepare("SELECT * FROM links").all()).results, (await PEOPLE.prepare("SELECT * FROM sessions").all()).results, (await PEOPLE.prepare("SELECT * FROM tries").all()).results]);
+  assert.ok(!rows.includes(keyIn(mails[0])) && !rows.includes(b.jar.get("__Secure-wisdom")) && !rows.includes("192.0.2.1"));
+  await PEOPLE.prepare("UPDATE sessions SET expires = 1").run();
+  assert.equal((await b.get("/me")).to, "/wisdom/join");
+});
+
+test("forms from other sites, bad addresses and robots are turned away", async () => {
+  const b = browser();
+  for (const origin of ["https://evil.example", "null"]) assert.equal((await b.post("/join", { email: "a@example.com" }, { origin })).status, 403);
+  for (const email of ["", "x", "a@b", "a@example.com,b@example.com", "a b@example.com", "a@example.com\nBcc: b@example.com", `${"a".repeat(65)}@example.com`]) assert.equal((await b.post("/join", { email })).status, 400, email);
+  assert.match((await b.post("/join", { email: '"><script>x@' })).text, /value="&quot;&gt;&lt;script&gt;x@"/);
+  assert.equal((await b.post("/join", { email: "a@example.com", website: "spam" })).status, 200);
+  assert.equal(mails.length, 0);
+  assert.equal((await b.post("/john/1")).status, 405);
+  assert.equal((await b.post("/nothing")).status, 405);
+});
+
+test("nobody can flood an address, and one place cannot ask without end", async () => {
+  const from = (i) => browser("public", {}, `198.51.100.${i}`);
+  const same = await Promise.all(Array.from({ length: 8 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
+  assert.equal(same.filter((r) => r.status === 200).length, 5);
+  assert.equal(mails.length, 5);
+  const b = from(99), other = [];
+  for (let i = 0; i < 12; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
+  assert.deepEqual(other, [...Array(10).fill(200), 429, 429]);
+});
+
+test("the mailing list is off unless ticked, and counts only after a second email is confirmed", async () => {
+  const b = browser();
+  assert.match((await b.get("/join")).text, /<input type="checkbox" name="list" value="yes">/); // not checked
+  await signUp(b, "no@example.com");
+  assert.equal(mails.length, 1);
+  assert.equal((await person("no@example.com")).list, "");
+  const c = browser();
+  assert.match((await signUp(c, "yes@example.com", true)).to, /note=list/);
+  assert.equal(mails.length, 3);
+  assert.equal((await person("yes@example.com")).list, "asked");
+  const key = keyIn(mails[2]);
+  assert.match((await c.get(`/list?key=${key}`)).text, /yes@example\.com/);
+  assert.equal((await person("yes@example.com")).list, "asked");
+  await browser().post("/list", { key }); // on another device
+  const p = await person("yes@example.com");
+  assert.equal(p.list, "yes");
+  assert.ok(p.list_asked && p.list_confirmed && p.list_wording.startsWith("Yes, send me the newsletter"));
+  // Leaving by the link in an email, as a mail program does it: no cookie and no origin.
+  await browser().get(`/list/leave?key=${p.leave_key}`);
+  assert.equal((await person("yes@example.com")).list, "yes");
+  const r = await browser().post(`/list/leave?key=${p.leave_key}`, { "List-Unsubscribe": "One-Click" }, { origin: "" });
+  assert.equal(r.status, 200);
+  assert.equal((await person("yes@example.com")).list, "left");
+  assert.equal((await c.post("/me/list", {})).to, "/wisdom/me"); // the box must be ticked
+  assert.equal((await c.post("/me/list", { list: "yes" })).to, "/wisdom/me?note=asked");
+});
+
+test("a failed email says so and leaves nothing behind, and a sign-in survives a failed second email", async () => {
+  const b = browser();
+  await b.post("/join", { email: "a@example.com", list: "yes" });
+  fail = true;
+  assert.equal((await b.post("/join", { email: "b@example.com" })).status, 500);
+  assert.match((await b.post("/enter", { key: keyIn(mails[0]) })).to, /note=later/);
+  assert.equal((await person("a@example.com")).list, "");
+  assert.equal((await PEOPLE.prepare("SELECT COUNT(*) n FROM links WHERE email = 'b@example.com'").first()).n, 0);
+});
+
+test("the owner sees who signed up, what they opened and who is on the list; nobody else does", async () => {
+  const b = browser();
+  await signUp(b, "reader@example.com");
+  for (const p of ["/matthew/1", "/matthew/1/1", "/texts/free/1", "/ideas", "/newbook/1"]) await b.get(p);
+  const boss = browser("private", access("Owner@example.com"));
+  const { status, text } = await boss.get("/people");
+  assert.equal(status, 200);
+  assert.match(text, /1 person signed up\. 1 visited in the last 7 days\. 0 on the mailing list/);
+  assert.match(text, /reader@example\.com.*2 books/s);
+  assert.match(text, /Book matthew <span class="src">2 pages/);
+  assert.match(text, /Text free <span class="src">1 page,/);
+  assert.doesNotMatch(text, /newbook <span class="src">/);
+  for (const who of [browser("private", access("tester@example.com")), browser("private", { access: { getIdentity: async () => undefined } }), browser("public", access(OWNER)), b]) {
+    assert.equal((await who.get("/people")).status, 404);
+    assert.equal((await who.post("/people/levels", { "book:newbook": "visitor" })).status, 404);
+    assert.equal((await who.post("/people/remove", { person: "1" })).status, 404);
+  }
+  assert.ok(await person("reader@example.com"));
+  assert.match((await b.get("/me")).text, /Book matthew/);
+  await boss.post("/people/remove", { person: String((await person("reader@example.com")).id) });
+  for (const t of ["people", "visits", "sessions", "links"]) assert.equal((await PEOPLE.prepare(`SELECT COUNT(*) n FROM ${t}`).first()).n, 0, t);
+  assert.equal((await b.get("/matthew/1")).status, 403);
+});
+
+test("the owner can change who reads a book, and unchecked texts can never be opened", async () => {
+  const boss = browser("private", access(OWNER));
+  const before = (await PEOPLE.prepare("SELECT * FROM levels").all()).results;
+  try {
+    await boss.post("/people/levels", { "book:newbook": "visitor", "book:john": "tester", "book:matthew": "everyone", "texts:check": "visitor", "texts:free": "visitor", "book:' OR 1": "visitor" });
+    const b = browser();
+    assert.equal((await b.get("/newbook/1")).status, 200);
+    assert.equal((await b.get("/john/1")).status, 404);
+    assert.equal((await b.get("/matthew/1")).status, 403);
+    assert.equal((await b.get("/texts/free/1")).status, 200);
+    await PEOPLE.prepare("INSERT INTO levels VALUES ('texts:check', 'visitor')").run(); // even if someone writes it in by hand
+    assert.notEqual((await b.get("/texts/unchecked/1")).status, 200);
+  } finally {
+    await PEOPLE.batch([PEOPLE.prepare("DELETE FROM levels"), ...before.map((x) => PEOPLE.prepare("INSERT INTO levels VALUES (?, ?)").bind(x.what, x.level))]);
+  }
+});
+
+test("people can delete themselves and sign out", async () => {
+  const b = browser();
+  await signUp(b, "a@example.com");
+  assert.equal((await b.post("/me/out")).to, "/wisdom");
+  assert.equal((await b.get("/me")).status, 303);
+  assert.equal((await b.post("/me/delete")).to, "/wisdom/join");
+  await signUp(b, "a@example.com");
+  await b.post("/me/delete");
+  assert.equal(await person("a@example.com"), null);
+});
+
+test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {
+  assert.equal((await browser("private").get("/john/1")).status, 403); // no Access, no site
+  const b = browser("private", access("tester@example.com"));
+  assert.match((await b.get("/newbook/1")).text, /WORDS-newbook/);
+  assert.match((await b.get("/texts/unchecked/1")).text, /WORDS-unchecked/);
+  const refused = await b.post("/join", { email: "someone@example.com" });
+  assert.equal(refused.status, 403);
+  assert.match(refused.text, /<h1>We did not send a link<\/h1>.*?role="alert">The site is still closed/s);
+  assert.equal(mails.length, 0);
+  // The owner may try the sign-up with any address.
+  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 200);
+  assert.equal(mails.length, 1);
+  mails.length = 0;
+  await b.post("/view", { as: "visitor" });
+  assert.equal((await b.get("/newbook/1")).status, 404);
+  const r = await b.get("/matthew/1");
+  assert.equal(r.status, 403);
+  assert.match(r.text, /You are seeing the site as a visitor would/);
+  assert.equal(r.headers.get("cache-control"), "private, no-store");
+  await signUp(b, "tester@example.com");
+  assert.equal((await b.get("/matthew/1")).status, 200);
+  assert.equal((await b.get("/newbook/1")).status, 404);
+  await b.post("/view", { as: "tester" });
+  assert.equal((await b.get("/newbook/1")).status, 200);
+  assert.equal((await browser().post("/view", { as: "tester" })).status, 404); // not on the open site
+});
+
+test("a signed-up reader's pages never reach the shared cache or another reader", async () => {
+  const kept = new Map();
+  globalThis.caches = { default: { match: async (k) => kept.get(k.url)?.clone(), put: async (k, v) => void kept.set(k.url, v) } };
+  try {
+    const b = browser(), v = browser();
+    await signUp(b, "a@example.com");
+    for (const p of ["/matthew/1", "/read", "/me"]) assert.equal((await b.get(p)).headers.get("cache-control"), "private, no-store");
+    assert.equal(kept.size, 0);
+    assert.equal((await v.get("/read")).headers.get("cache-control"), "private, no-cache");
+    assert.equal(kept.size, 1);
+    assert.match((await v.get("/read")).text, /Sign up free/);
+    assert.doesNotMatch((await b.get("/read")).text, /Sign up free/);
+    await v.get("/join");
+    await v.get("/matthew/1");
+    assert.equal(kept.size, 1);
+  } finally {
+    delete globalThis.caches;
+  }
+});
+
+test("on its own domain the site starts at the root, with sign-up, fonts and links to match", async () => {
+  const waits = [], env = { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: "public", MAIL_FROM: "hello@example.org", OWNER, ROOT_HOST: "scrolls.example" };
+  const ask = (path, init) => worker.fetch(new Request(`https://scrolls.example${path}`, init), env, { waitUntil: (p) => waits.push(p) });
+  for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/funding", "/join", "/matthew/1", "/nothing"]) {
+    const text = await (await ask(p)).text();
+    assert.doesNotMatch(text, /\/wisdom/, p);
+    assert.match(text, /<a class="brand" href="\/">First Scrolls<\/a>/);
+  }
+  assert.match(await (await ask("/read")).text(), /href="\/john\/1"/);
+  const font = await ask("/fonts/jost-latin-400-normal.woff2");
+  assert.equal(font.headers.get("content-type"), "font/woff2");
+  assert.equal(new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)), "wOF2");
+  assert.equal((await ask("/fonts/constructor.woff2")).status, 404);
+  const form = (path, body, cookie = "") => ask(path, { method: "POST", body: new URLSearchParams(body), headers: { origin: "https://scrolls.example", cookie } });
+  await form("/join", { email: "a@example.com" });
+  assert.match(mails[0].text, /https:\/\/scrolls\.example\/enter\?key=/);
+  const r = await form("/enter", { key: keyIn(mails[0]) });
+  assert.equal(r.headers.get("location"), "/me?note=in");
+  assert.match(r.headers.get("set-cookie"), /; Path=\/;/);
+  assert.match(await (await ask("/me", { headers: { cookie: r.headers.get("set-cookie").split(";")[0] } })).text(), /a@example\.com/);
+  assert.equal((await ask("/me")).headers.get("location"), "/join");
+});
+
+test("everyone who is signed in can sign out from every page", async () => {
+  const b = browser();
+  assert.doesNotMatch((await b.get("/john/1/1")).text, /Sign out/);
+  await signUp(b, "a@example.com");
+  assert.match((await b.get("/john/1/1")).text, /action="\/wisdom\/me\/out"><button>Sign out/);
+  assert.equal((await b.post("/out")).status, 404); // only the private site has this one
+
+  const t = browser("private", access("a@example.com"));
+  assert.match((await t.get("/john/1/1")).text, /action="\/wisdom\/out"><button>Sign out/);
+  await signUp(t, "a@example.com");
+  const stolen = new Map(t.jar), r = await t.post("/out");
+  assert.equal(r.status, 200);
+  assert.match(r.text, /url=\/cdn-cgi\/access\/logout/);
+  assert.equal(t.jar.size, 0);
+  for (const [k, v] of stolen) t.jar.set(k, v); // an old copy of the cookie no longer works
+  assert.equal((await t.get("/me")).to, "/wisdom/join");
+  assert.equal((await t.post("/out", { x: "" }, { origin: "https://evil.example" })).status, 403);
+});
+
+test("the reader follows who may read what: a visitor, someone signed up, a tester", async () => {
+  const visitor = browser();
+  const john = await visitor.get("/read/john");
+  assert.equal(john.status, 200);
+  assert.match(john.text, /WORDS-john/);
+  assert.match((await browser("private", access(OWNER)).get("/read/john/1")).text, /People.*Sign out/s); // the way out is on this page too
+  const gated = await visitor.get("/read/matthew/1");
+  assert.equal(gated.status, 403);
+  assert.match(gated.text, /opens to you once you sign up/);
+  for (const p of ["/read/matthew/1", "/read/newbook/1", "/texts/free/1/read", "/texts/nc/1/read", "/texts/unchecked/1/read", "/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await visitor.get(p);
+    assert.notEqual(r.status, 200, p);
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+  await signUp(visitor, "reader@example.com");
+  assert.match((await visitor.get("/read/matthew/1")).text, /WORDS-matthew/);
+  assert.match((await visitor.get("/texts/free/1/read")).text, /WORDS-free/);
+  assert.doesNotMatch((await visitor.get("/texts/free/1/read")).text, /WORDS-unchecked/); // not as its original either
+  for (const p of ["/read/newbook/1", "/texts/unchecked/1/read", "/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await visitor.get(p);
+    assert.equal(r.status, 404, p);
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+  const { results } = await PEOPLE.prepare("SELECT book FROM visits ORDER BY book").all();
+  assert.deepEqual(results.map((x) => x.book), ["matthew", "text:free"]); // counted like the other pages of a book
+  const tester = browser("private", access("reader@example.com"));
+  assert.match((await tester.get("/read/newbook/1")).text, /WORDS-newbook/);
+  assert.match((await tester.get("/texts/unchecked/1/read")).text, /WORDS-unchecked/);
+  for (const p of ["/texts/closed/1/read", "/texts/odd/1/read"]) {
+    const r = await tester.get(p);
+    assert.equal(r.status, 404, p); // withheld words are shown to nobody
+    assert.doesNotMatch(r.text, /WORDS-/, p);
+  }
+});
+
+test("the account menu holds what each reader needs, and only the owner sees People", async () => {
+  const anyone = (await browser().get("/john/1/1")).text;
+  assert.doesNotMatch(anyone, /class="account"|Private preview/);
+  const owner = (await browser("private", access(OWNER)).get("/read")).text;
+  assert.match(owner, /<details class="account"><summary>Account<\/summary>.*href="\/wisdom\/people".*See it as a visitor.*Sign out/s);
+  const t = browser("private", access("tester@example.com"));
+  assert.doesNotMatch((await t.get("/read")).text, /href="\/wisdom\/people"/);
+  await t.post("/view", { as: "visitor" });
+  assert.match((await t.get("/john/1")).text, /<summary>Visitor view<\/summary>.*Back to the full site/s);
+});
+
+test("a reader can turn off the record of what they read, and it is deleted", async () => {
+  const b = browser();
+  await signUp(b, "quiet@example.com");
+  await b.get("/matthew/1");
+  const { id } = await person("quiet@example.com"), noted = async () => (await PEOPLE.prepare("SELECT COUNT(*) n FROM visits WHERE person = ?").bind(id).first()).n;
+  assert.equal(await noted(), 1);
+  assert.equal((await b.post("/me/track", { track: "off" }, { origin: "https://evil.example" })).status, 403);
+  await b.post("/me/track", { track: "off" });
+  assert.equal(await noted(), 0);
+  const { seen } = await person("quiet@example.com");
+  assert.equal((await b.get("/matthew/1")).status, 200); // still reads everything
+  assert.equal(await noted(), 0);
+  assert.equal((await person("quiet@example.com")).seen, seen);
+  assert.match((await b.get("/me")).text, /We don’t note what you read/);
+  await b.post("/me/track", { track: "on" });
+  await b.get("/matthew/1");
+  assert.equal(await noted(), 1);
+});

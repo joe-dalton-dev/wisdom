@@ -1,0 +1,25 @@
+# The whole collection and what it costs, for the funding pages (pipeline/corpus.py). Copy to config/corpus.yaml.
+index: ./data/corpus_index.csv        # columns: id, collection, tradition, title, author_translator, language, kind, original_language, have_original, state, words, source, rights
+cents_per_1000_words: {low: 1, high: 2}   # words of English length; put your own finished books' cost here
+cost_note: What the finished books cost.
+lengths: {Greek: 1.5, Latin: 1.6, Hebrew: 2.0}   # English words for one word of the original; 1 where missing
+leave_out:                            # reason: ids, with * for any text. broken, copy and translation are also found by the program
+  copy: [greek/plato/apology-2]
+  reference: ["dictionaries/*"]
+apart: []                             # collections where two texts of one name are different texts
+move: {}                              # id pattern: the tradition label it should have
+not_authors: []                       # author folders that are not a person
+collections: {}                       # id pattern: name of the group on the page
+titles: {}                            # id: a better title
+words: {}                             # id: length in English, where the program would get it wrong
+books: {}                             # id: {status: done, cents: 100, book: john, note: ""}. cents without done is a closer estimate
+traditions:
+  - {id: greek, name: Greek, shelf: philosophical, labels: [Greek and Roman, Stoic]}
+subgenres:                            # tradition: {name: patterns for the collection, label, title or id}; the first that fits counts
+  greek: {Stoics: [Stoic], Philosophers: ["*"]}   # every text must fit one; without this, a tradition's collections are used
+funded_note: ""                       # who paid for the finished books; shown under the funding map
+core:                                 # the suggested goal, in order
+  - {name: Plato, shelf: philosophical, texts: [greek/plato/apology]}
+extra: []                             # texts the index holds only as part of a larger file, such as single books of the Bible
+holdings:                             # where the texts came from, for the credits page; match: "collection|" or "|part of the address"
+  - {name: Perseus Digital Library, url: "https://www.perseus.tufts.edu/", match: ["perseus|"], terms: CC BY-SA 4.0.}

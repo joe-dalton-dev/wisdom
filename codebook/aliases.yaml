@@ -1,0 +1,15 @@
+# One name per person or group in the results. Left: the name shown. Right: other spellings models use.
+# Only add spellings that always mean the same one, in every book: "Father" can be Abraham, and there are nine Simons. "The Lord" is left out: in John it can be Jesus or the Father.
+Jesus: [Jesus Christ, Jesus of Nazareth, Christ Jesus, "Jesus (the Son)"]
+God: [God the Father, "God (the Father)", "Father (God)"]
+Holy Spirit: [Spirit, Spirit of God, Advocate, Paraclete, Helper]
+John the Baptist: [John the Baptizer, John Baptist, Baptist]
+Simon Peter: [Peter, Cephas]
+Disciples: [disciples of Jesus, Jesus' disciples, his disciples, Jesus's disciples]
+Jews: [Jewish leaders, Judeans]
+Crowd: [multitude, crowds]
+Samaritan woman: [woman of Samaria, Samaritan Woman, woman at the well]
+Pontius Pilate: [Pilate]
+Mary Magdalene: [Mary of Magdala, Magdalene]
+Mother of Jesus: [Jesus' mother, his mother, Jesus's mother]
+Thomas: [Didymus, Thomas Didymus]

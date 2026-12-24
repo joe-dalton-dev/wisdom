@@ -32,6 +32,10 @@ for t in themes["themes"]:
     if t["domain"] not in domains:
         errors.append(f"{t['id']} points at unknown domain {t['domain']}")
 
+log = yaml.safe_load((root / "codebook/versions.yaml").read_text(encoding="utf-8"))["versions"]
+if str(log[-1]["version"]) != str(themes["version"]):
+    errors.append(f"themes.yaml is at {themes['version']}, but codebook/versions.yaml ends with {log[-1]['version']}")
+
 if errors:
     print("\n".join(errors))
     sys.exit(1)

@@ -1,0 +1,16 @@
+# Extra rules for small local models, added to the end of an agent's prompt when the model's entry in
+# models.lock has `rules: true`. Kept apart from the cards so that changing them does not change the prompts
+# (and the paid reference labels) of the Claude models. Tune on the dev half of a reference set only.
+version: 0.1.0
+S2: |
+  LAST CHECKS BEFORE YOU ANSWER
+  - Themes and topics are separate questions. Most sentences have at least one theme. Most sentences have NO
+    topic: an empty `topics` list is the normal answer, not a failure.
+  - Give a topic only when the sentence states a rule, a practice or a teaching about that concrete subject,
+    so that a reader looking up the subject would want this sentence. Naming a person, place, object, feast
+    or act while telling a story is not enough. If you are looking for the nearest topic that might fit, the
+    answer is none.
+  - Never repeat a theme as a topic.
+  - Give a second or third theme only when it is a different idea with its own words in the sentence.
+    A sentence that only moves the story along (who went where, who said what next) has no theme.
+  - Judge each target by its own words. Do not give every target of a passage the same label.

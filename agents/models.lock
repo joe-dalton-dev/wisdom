@@ -1,4 +1,114 @@
-# Pinned model files. Filled after the phase 2 bake-off.
-# format: name  file  sha256  source
-# gemma-4-12b   TBD   TBD     TBD
-# qwen-3.6-35b-a3b  TBD   TBD   TBD
+# Pinned models and their prices (USD per million tokens), read by the runner for cost estimates and
+# spend tracking. API models are pinned by model ID; local models by file hash once the bake-off picks them.
+# Prices checked 2026-11-22 against platform.claude.com/docs/en/about-claude/pricing. Re-check before big runs.
+models:
+  claude-haiku-5-5:
+    provider: anthropic
+    standard: {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
+    batch:    {input: 0.05, output: 0.25, cache_read: 0.005, cache_write: 0.0625}
+    note: rates above are for prompts up to 100,000 tokens; every pilot prompt is far below that
+  claude-opus-5-5:
+    provider: anthropic
+    standard: {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+    batch:    {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+  claude-sonnet-5-5:
+    provider: anthropic
+    standard: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+    batch:    {input: 1.00, output: 5.00, cache_read: 0.05, cache_write: 1.25}
+  # Current models, prices checked 2026-12-22.
+  claude-opus-5-6:
+    provider: anthropic
+    standard: {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+    batch:    {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+  claude-sonnet-5-6:
+    provider: anthropic
+    standard: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+    batch:    {input: 1.00, output: 5.00, cache_read: 0.05, cache_write: 1.25}
+  claude-fable-5-2:
+    provider: anthropic
+    standard: {input: 8.00, output: 40.00, cache_read: 0.20, cache_write: 10.00}
+    batch:    {input: 4.00, output: 20.00, cache_read: 0.10, cache_write: 5.00}
+  # Local models, served by Ollama on the maintainer's PC. They cost nothing per call. The exact build is
+  # recorded with every label (Ollama's digest), because a tag can be re-published.
+  # think: false switches reasoning off; gpt-oss cannot switch it off, so it gets the lowest level.
+  gemma4:12b:
+    provider: ollama
+    think: false
+    num_ctx: 20480
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  qwen3.5:9b:
+    provider: ollama
+    think: false
+    num_ctx: 20480
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  # Recipes: the same models with agents/local_rules.yaml added to the prompt, with or without reasoning.
+  # The +think recipes failed on 2026-12-22: both models used all 8,192 tokens on reasoning and gave no answer.
+  # A recipe has its own name, so its labels never mix with those of another setup.
+  gemma4:12b+rules:
+    provider: ollama
+    model: gemma4:12b
+    rules: true
+    think: false
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  gemma4:12b+think:
+    provider: ollama
+    model: gemma4:12b
+    rules: true
+    think: true
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  qwen3.5:9b+think:
+    provider: ollama
+    model: qwen3.5:9b
+    rules: true
+    think: true
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  gpt-oss:20b+rules:
+    provider: ollama
+    model: gpt-oss:20b
+    rules: true
+    think: low
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  # About 16 GB, so part of it may run on the CPU of a 16 GB card.
+  gemma4:26b-a4b-it-qat:
+    provider: ollama
+    think: false
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  gemma4:26b-a4b-it-qat+rules:
+    provider: ollama
+    model: gemma4:26b-a4b-it-qat
+    rules: true
+    think: false
+    num_ctx: 20480
+    num_predict: 8192
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}
+  # Rented through OpenRouter, only to see whether a larger open model is worth new hardware.
+  # Listed prices, read 2026-12-22; the ledger stores the cost that OpenRouter reports for each call.
+  gemma4-31b-online+rules:
+    provider: openrouter
+    model: google/gemma-4-31b-it
+    rules: true
+    think: false
+    num_predict: 8192
+    standard: {input: 0.10, output: 0.34, cache_read: 0.10, cache_write: 0.10}
+  qwen3.8-27b-online+rules:
+    provider: openrouter
+    model: qwen/qwen3.8-27b
+    rules: true
+    think: false
+    num_predict: 8192
+    standard: {input: 0.035, output: 1.50, cache_read: 0.035, cache_write: 0.035}
+  gpt-oss:20b:
+    provider: ollama
+    think: low
+    num_ctx: 20480
+    standard: {input: 0, output: 0, cache_read: 0, cache_write: 0}

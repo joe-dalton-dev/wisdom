@@ -1,0 +1,373 @@
+# Older commentary, footnotes, cross-references and word lists for the New Testament books other than John (see commentary.yaml).
+# A source with a `book` belongs to that book. The others are used for every book, with {file}, {cite} and {code} filled in.
+books:
+  matthew: {cite: Matt, code: MAT, file: Matt}
+  mark: {cite: Mark, code: MRK, file: Mark}
+  luke: {cite: Luke, code: LUK, file: Luke}
+  acts: {cite: Acts, code: ACT, file: Acts}
+  romans: {cite: Rom, code: ROM, file: Rom}
+  1corinthians: {cite: 1 Cor, code: 1CO, file: 1Cor}
+  2corinthians: {cite: 2 Cor, code: 2CO, file: 2Cor}
+  galatians: {cite: Gal, code: GAL, file: Gal}
+  ephesians: {cite: Eph, code: EPH, file: Eph}
+  philippians: {cite: Phil, code: PHP, file: Phil}
+  colossians: {cite: Col, code: COL, file: Col}
+  1thessalonians: {cite: 1 Thess, code: 1TH, file: 1Thess}
+  2thessalonians: {cite: 2 Thess, code: 2TH, file: 2Thess}
+  1timothy: {cite: 1 Tim, code: 1TI, file: 1Tim}
+  2timothy: {cite: 2 Tim, code: 2TI, file: 2Tim}
+  titus: {cite: Titus, code: TIT, file: Titus}
+  philemon: {cite: Phlm, code: PHM, file: Phlm}
+  hebrews: {cite: Heb, code: HEB, file: Heb}
+  james: {cite: Jas, code: JAS, file: Jas}
+  1peter: {cite: 1 Pet, code: 1PE, file: 1Pet}
+  2peter: {cite: 2 Pet, code: 2PE, file: 2Pet}
+  1john: {cite: 1 John, code: 1JN, file: 1John}
+  2john: {cite: 2 John, code: 2JN, file: 2John}
+  3john: {cite: 3 John, code: 3JN, file: 3John}
+  jude: {cite: Jude, code: JUD, file: Jude}
+  revelation: {cite: Rev, code: REV, file: Rev}
+
+sources:
+  - id: chrysostom-matthew
+    book: matthew
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Matthew
+    language: ""
+    edition: "English: Oxford translation of 1843–51, revised, Nicene and Post-Nicene Fathers I.10"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Ninety sermons preached at Antioch, the oldest complete commentary on Matthew that survives. Most end with advice on daily life.
+    placed: named in the source, or from the words it quotes
+    english: ecf/110
+    names: [Matt]
+    unmarked: {1100079: [Homily LXXIV., "Matt. 23:29"]}
+  - id: chrysostom-acts
+    book: acts
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Acts
+    language: ""
+    edition: "English: J. Walker, J. Sheppard and H. Browne, revised by George B. Stevens, Nicene and Post-Nicene Fathers I.11"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons preached at Constantinople about the year 400. The text was taken down by listeners and is rough in places. Many go through the passage twice.
+    placed: named in the source, or from the words it quotes
+    english: ecf/111
+    names: [Acts]
+    unmarked: {1110017: [Homily XI., "Acts 4:36, 37"]}
+  - id: chrysostom-romans
+    book: romans
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Romans
+    language: ""
+    edition: "English: Oxford translation, revised by George B. Stevens, Nicene and Post-Nicene Fathers I.11"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/111
+    names: [Rom]
+    unmarked: {1110081: [Homily XVIII., "Rom. 10:14, 15"]}
+  - id: chrysostom-1corinthians
+    book: 1corinthians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 1 Corinthians
+    language: ""
+    edition: "English: Oxford translation, revised by Talbot W. Chambers, Nicene and Post-Nicene Fathers I.12"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons preached at Antioch, going through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/112
+    names: [1 Cor]
+  - id: chrysostom-2corinthians
+    book: 2corinthians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 2 Corinthians
+    language: ""
+    edition: "English: J. Ashworth, revised by Talbot W. Chambers, Nicene and Post-Nicene Fathers I.12"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/112
+    names: [2 Cor]
+  - id: chrysostom-galatians
+    book: galatians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Commentary on Galatians
+    language: ""
+    edition: "English: Oxford translation, revised, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: A running commentary on the letter, not a set of sermons.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Gal, Galatians]
+  - id: chrysostom-ephesians
+    book: ephesians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Ephesians
+    language: ""
+    edition: "English: Oxford translation, revised, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Eph, Ephesians]
+  - id: chrysostom-philippians
+    book: philippians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Philippians
+    language: ""
+    edition: "English: Oxford translation, revised by John A. Broadus, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Phil, Philippians]
+  - id: chrysostom-colossians
+    book: colossians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Colossians
+    language: ""
+    edition: "English: Oxford translation, revised by John A. Broadus, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons preached at Constantinople, going through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Col, Colossians]
+  - id: chrysostom-1thessalonians
+    book: 1thessalonians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 1 Thessalonians
+    language: ""
+    edition: "English: Oxford translation, revised by John A. Broadus, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [1 Thess, 1 Thessalonians]
+  - id: chrysostom-2thessalonians
+    book: 2thessalonians
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 2 Thessalonians
+    language: ""
+    edition: "English: Oxford translation, revised by John A. Broadus, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [2 Thess, 2 Thessalonians]
+  - id: chrysostom-1timothy
+    book: 1timothy
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 1 Timothy
+    language: ""
+    edition: "English: James Tweed, edited by Philip Schaff, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [1 Tim, 1 Timothy]
+  - id: chrysostom-2timothy
+    book: 2timothy
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on 2 Timothy
+    language: ""
+    edition: "English: James Tweed, edited by Philip Schaff, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [2 Tim, 2 Timothy]
+  - id: chrysostom-titus
+    book: titus
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Titus
+    language: ""
+    edition: "English: James Tweed, edited by Philip Schaff, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons that go through the letter verse by verse.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Titus, Tit]
+  - id: chrysostom-philemon
+    book: philemon
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Philemon
+    language: ""
+    edition: "English: James Tweed, edited by Philip Schaff, Nicene and Post-Nicene Fathers I.13"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Three sermons that go through the whole letter.
+    placed: named in the source, or from the words it quotes
+    english: ecf/113
+    names: [Philemon, Philem]
+  - id: chrysostom-hebrews
+    book: hebrews
+    reader: homilies
+    author: John Chrysostom
+    lived: died 407
+    work: Homilies on Hebrews
+    language: ""
+    edition: "English: Oxford translation, revised by Frederic Gardiner, Nicene and Post-Nicene Fathers I.14"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Sermons put together from shorthand notes after his death.
+    placed: named in the source, or from the words it quotes
+    english: ecf/114
+    names: [Heb, Hebrews]
+  - id: augustine-1john
+    book: 1john
+    reader: homilies
+    author: Augustine
+    lived: died 430
+    work: Homilies on 1 John
+    language: ""
+    edition: "English: H. Browne, revised by Joseph H. Myers, Nicene and Post-Nicene Fathers I.7"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: Ten sermons on the letter, preached at Hippo in North Africa. The series breaks off in chapter 5.
+    placed: named in the source, or from the words it quotes
+    english: ecf/107
+    names: [1 John]
+  - id: victorinus
+    book: revelation
+    reader: scholia
+    author: Victorinus of Pettau
+    lived: died about 304
+    work: Commentary on the Apocalypse
+    language: ""
+    edition: "English: Robert Ernest Wallis, Ante-Nicene Fathers 7"
+    licence: public domain
+    credit: ""
+    url: ""
+    about: The oldest commentary on Revelation that survives. Later editors, Jerome among them, changed the text.
+    placed: named in the source
+    english: ecf/007
+    files: {1: 70376, 2: 70377, 3: 70378, 4: 70379, 5: 70380, 6: 70381, 7: 70382, 8: 70383, 9: 70384, 10: 70385, 11: 70386, 12: 70387, 13: 70388, 14: 70389, 15: 70390, 17: 70391, 19: 70392, 20: 70393, 21: 70394}
+  - id: sblgnt-notes
+    reader: textual
+    author: Michael W. Holmes
+    lived: ""
+    work: Footnotes of the SBL Greek New Testament
+    language: ""
+    edition: Society of Biblical Literature and Logos Bible Software, 2010
+    licence: CC BY 4.0
+    credit: "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software"
+    url: "https://github.com/LogosBible/SBLGNT"
+    about: Places where the printed Greek editions differ. They compare modern editions, not single manuscripts.
+    placed: named in the source
+    original: "SBLGNT/data/sblgntapp/xml/{file}.xml"
+    editions: {WH: Westcott and Hort 1881, Treg: Tregelles 1857–79, NA28: Nestle-Aland 2012, NIV: the Greek behind the NIV, RP: the Byzantine text, Holmes: the editor of this edition, WHmarg: Westcott and Hort in the margin, WHapp: Westcott and Hort in their notes,
+               "⟦WH⟧": Westcott and Hort in double brackets, Tregmarg: Tregelles in the margin, NA27: Nestle-Aland 1993, TR: the Textus Receptus, Greeven: Greeven 1981}
+  - id: tsk
+    reader: crossrefs
+    author: Compiled in the 1830s
+    lived: ""
+    work: Treasury of Scripture Knowledge
+    language: ""
+    edition: Machine-readable edition by CrossReferences.org
+    licence: "Work: public domain. Data: CC BY 4.0"
+    credit: CrossReferences.org
+    url: "https://github.com/CrossReferences-org/bible-cross-references"
+    about: Links each phrase of a verse to other Bible passages. The phrases follow the King James wording.
+    placed: named in the source
+    english: scholarship/bible-cross-references/Treasury of Scripture Knowledge/crossreferences_kjv.tsv
+  - id: nave
+    reader: index
+    author: Orville J. Nave
+    lived: died 1917
+    work: Topical Bible
+    language: ""
+    edition: Digital text by CCEL, in the Bible Topics Dataset by NEUU
+    licence: "Work: public domain. Digital copy: CC BY 4.0"
+    credit: Bible Topics Dataset by NEUU, and CCEL
+    url: "https://github.com/neuu-org/bible-topics-dataset"
+    about: An index of Bible verses by topic, from the 1890s.
+    placed: named in the source
+    english: scholarship/bible-topics-dataset/Nave/nave_bible.xml
+  - id: torrey
+    reader: index
+    author: R. A. Torrey
+    lived: died 1928
+    work: New Topical Textbook
+    language: ""
+    edition: Digital text by CCEL, in the Bible Topics Dataset by NEUU
+    licence: "Work: public domain. Digital copy: CC BY 4.0"
+    credit: Bible Topics Dataset by NEUU, and CCEL
+    url: "https://github.com/neuu-org/bible-topics-dataset"
+    about: A second index of Bible verses by topic, from 1897.
+    placed: named in the source
+    english: scholarship/bible-topics-dataset/Torrey/torrey_ttt.xml
+  - id: glosses
+    reader: glosses
+    author: Clear Bible
+    lived: ""
+    work: MACULA Greek, word by word
+    language: grc
+    edition: MACULA Greek Linguistic Datasets, on the text of the SBL Greek New Testament
+    licence: CC BY 4.0
+    credit: "MACULA Greek Linguistic Datasets, Clear Bible"
+    url: "https://github.com/Clear-Bible/macula-greek"
+    about: A published English word or phrase for every Greek word. We show it where we have not made our own word-by-word reading yet.
+    placed: named in the source, and only where its Greek is the same as ours
+    original: macula/macula-greek-SBLGNT.tsv
+
+voices: {}

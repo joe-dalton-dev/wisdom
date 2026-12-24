@@ -341,7 +341,10 @@ test("the first page draws the subgenres, and the funding page which texts are f
   assert.match(front, /href="\/wisdom\/funding\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
   assert.doesNotMatch(await page("/?texts=religious"), /Seneca/);
   const map = await page("/funding");
-  assert.match(map, /2 of 4 texts funded/); // one done, one being labelled
+  assert.match(map, /2 of 4 texts are funded/); // one done, one being labelled
+  assert.equal(map.match(/class="lit"/g).length, 2);
+  assert.equal(map.match(/h0/g).length, 2); // and a dim dot for each of the others
+  assert.match(front, /aria-label="Seneca &lt;x&gt;, Stoic\. 1 text"/);
   assert.match(map, /Paid by &lt;us&gt;/);
   assert.match(map, /<a href="\/wisdom\/funding\/bible\/genesis" aria-label="Genesis, funded">/);
   assert.match(map, /Old Testament<\/a><i><span style="width:100%"><\/span><\/i><span>1 of 1, \$1\.23 so far/);

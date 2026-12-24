@@ -114,6 +114,8 @@ Every text of the collection can be read on the private site before anyone label
 2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.
 3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
 
+Each part gets a name people can read. `pipeline/part_names.py` takes the chapter's own heading where the source has one, and otherwise a number with what it counts ("Book 2, Chapter 5"). Names that no rule can find, such as the English and Chinese chapter names of the Kanripo works, are in `config/titles/parts-*.csv` (`id,key,title`, listed under `part_titles:`). Our English for those is not checked. A part's `n` and `key` stay as they are, because addresses, recordings and pairs use them. The build must leave no part without a name, apart from the Egyptian texts. Check with `select text, key from chapters where title = ''`.
+
 When a book gets its labels and pages of its own, add it under `already:`.
 
 ## The reader

@@ -5,16 +5,17 @@
 import { AuthorizationError, authorizationErrorRedirect, CimdFetchError, OAuthError, OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { inEurope } from "../../site/src/europe.js";
 import { html } from "../../site/src/html.js";
+import { ICON } from "./icon.js";
 import { EVERYONE, hashed, refused } from "./limit.js";
 import { answer } from "./server.js";
 
-export const HERE = "https://agents.firstscrolls.com";
+const HERE = "https://agents.firstscrolls.com";
 const SITE = "https://firstscrolls.com";
 const WAIT = 3600; // seconds for signing in to the site: a new reader first has to find our email
 const DAYS = 30; // how long a connection lasts; the site ends it after the same time
 const HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
-  "strict-transport-security": "max-age=31536000", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+  "strict-transport-security": "max-age=31536000", "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
 };
 const STYLE = "body{font:18px/1.6 system-ui,sans-serif;color:#1c2733;background:#e6edf3;margin:0}main{max-width:34rem;margin:8vh auto;padding:0 20px}h1{font-size:28px;line-height:1.25}b{overflow-wrap:anywhere}.warn{background:#fff;border:1px solid #1c2733;padding:12px 16px}button{font:inherit;font-weight:500;min-height:48px;padding:8px 22px;border:1px solid #1c2733;border-radius:2px;background:none;color:inherit;cursor:pointer;margin:0 8px 8px 0}.main{background:#1c2733;color:#fff}";
 const page = (title, body, status = 200, more = new Headers()) => {
@@ -50,6 +51,12 @@ async function allow(request, env, oauth) {
   return go(`${SITE}/connect?request=${id}`, yes.headers);
 }
 
+/** The last step back to the app is a page, not a redirect: browsers apply the site's rule on where its form may lead (form-action) to every redirect that follows. */
+function toApp(to, headers, words) {
+  headers.set("refresh", `0;url=${to}`);
+  return page(words, html`<p>Taking you back to your app. <a href="${to}">Go there now</a></p>`, 200, headers);
+}
+
 /** Back from the site, in the same browser: the one-time code becomes a connection. */
 async function finish(request, env, oauth) {
   const url = new URL(request.url), id = url.searchParams.get("request") ?? "", code = url.searchParams.get("code") ?? "";
@@ -59,9 +66,9 @@ async function finish(request, env, oauth) {
   await env.OAUTH_KV.delete(`waiting:${id}`);
   const { wanted, app } = waiting, headers = new Headers({ "set-cookie": `${cookieFor(id)}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
   const made = code && (await env.READERS.redeem({ code, request: id, app }));
-  if (!made) return go(authorizationErrorRedirect(wanted, "access_denied"), headers);
+  if (!made) return toApp(authorizationErrorRedirect(wanted, "access_denied"), headers, "Not connected");
   const { redirectTo } = await oauth.completeAuthorization({ request: wanted, userId: made.connection, metadata: {}, scope: ["read"], props: { connection: made.connection } });
-  return go(redirectTo, headers);
+  return toApp(redirectTo, headers, "Connected");
 }
 
 async function pages(request, env) {
@@ -76,12 +83,13 @@ async function pages(request, env) {
     if (e instanceof CimdFetchError) return failed("We could not check which app this is.");
     throw e;
   }
+  if (["GET /favicon.ico", "GET /icon.svg"].includes(step)) return new Response(ICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" } });
   if (step === "GET /") return Response.redirect(`${SITE}/agents`, 302);
   return new Response("Not found. The address to connect to ends in /mcp.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
 /** The databases and rules for one reader. A country that is missing or odd counts as Europe, where only cleared words are shown. */
-export function readerEnv(env, { books, rights, country }) {
+function readerEnv(env, { books, rights, country }) {
   const place = country === null ? null : /^[A-Z]{2}$/.test(country ?? "") ? country : "EU";
   const { db, texts } = place ? inEurope({ db: env.DB, texts: env.TEXTS }, place) : { db: env.DB, texts: env.TEXTS };
   return { DB: db, TEXTS: texts, SEARCH: env.SEARCH, AUDIENCE: "reader", BOOKS: books, RIGHTS: rights, COUNTRY: place };

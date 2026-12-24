@@ -8,7 +8,8 @@ import { refresh } from "../src/indexer.js";
 import { databases } from "./data.js";
 
 registerHooks({ resolve: (name, ctx, next) => (name === "cloudflare:workers" ? { url: "data:text/javascript,export class WorkerEntrypoint{};export class DurableObject{};export class RpcTarget{};export const env={};export const exports={}", shortCircuit: true } : next(name, ctx)) });
-const { default: worker, HERE } = await import("../src/readers.js");
+const HERE = "https://agents.firstscrolls.com";
+const { default: worker } = await import("../src/readers.js");
 
 const kv = () => {
   const m = new Map();
@@ -59,9 +60,10 @@ async function toSite(name) {
   return { client, words, jar: [...jar, ...cookies(sent)], to, id: to.searchParams.get("request") };
 }
 const back = (x, reader = READER) => { site.codes.set("code1", { request: x.id, reader }); return ask(`/callback?code=code1&request=${x.id}`, { headers: { cookie: x.jar.join("; ") } }); };
+const leads = (r) => r.headers.get("refresh").replace("0;url=", "");
 const token = async (client, fields) => { const r = await post("/token", { client_id: client, ...fields }); return { status: r.status, ...(await r.json()) }; };
 async function connected(reader) {
-  const x = await toSite(), done = await back(x, reader), to = new URL(done.headers.get("location"));
+  const x = await toSite(), done = await back(x, reader), to = new URL(leads(done));
   assert.equal(to.origin + to.pathname, BACK);
   assert.equal(to.searchParams.get("state"), "xyz");
   return { client: x.client, ...(await token(x.client, { grant_type: "authorization_code", code: to.searchParams.get("code"), redirect_uri: BACK, code_verifier: VERIFIER, resource: `${HERE}/mcp` })) };
@@ -110,8 +112,8 @@ test("nobody can finish a sign-in that another browser started, use it twice, or
   assert.equal((await ask(`/callback?code=code1&request=${x.id}`)).status, 400);
   const other = await toSite();
   assert.equal((await ask(`/callback?code=code1&request=${x.id}`, { headers: { cookie: other.jar.join("; ") } })).status, 400);
-  assert.match((await ask(`/callback?code=code1&request=${other.id}`, { headers: { cookie: other.jar.join("; ") } })).headers.get("location"), /error=access_denied/); // the code belongs to the first request
-  assert.match((await back(x)).headers.get("location"), /[?&]code=/);
+  assert.match(leads(await ask(`/callback?code=code1&request=${other.id}`, { headers: { cookie: other.jar.join("; ") } })), /error=access_denied/); // the code belongs to the first request
+  assert.match(leads(await back(x)), /[?&]code=/);
   assert.equal((await back(x)).status, 400);
   assert.equal(site.live.size, 1);
 });

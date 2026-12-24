@@ -132,3 +132,7 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 
 - T1010 Use of time and T0208 Others' opinion (codebook 0.7.0). In 83 of the 249 passages of On the Shortness of Life a reader proposed a label about time; Haines' index of 1916 lists 21 places on fame and praise in the Meditations. An exception to the 20-sentence, 3-book, 2-tradition rule.
 - Seneca's essays were read before this. They get the two themes only where a reader had proposed the idea, through `corrections.jsonl`, without a model run.
+
+## 2026-12-24 · A rule can be dropped after the run
+
+- `corrections.jsonl` also takes `"kind": "norms"`, with the quoted words of the rule in `"remove"`. First use: Meditations 8.42, where the judge kept a rule and gave no reason for it.

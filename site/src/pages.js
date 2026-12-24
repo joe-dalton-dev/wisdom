@@ -1,7 +1,7 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
-import { fund as fundPage, funding as fundingPage, goals } from "./funding.js";
+import { fund as fundPage, funding as fundingPage, costs } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { player } from "./listen.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
@@ -154,6 +154,15 @@ ${heads.length > 0 && html`<h2 id="topics">Where older indexes file this ${p.uni
   };
 }
 
+/** What the project is for, at the top of the first page and of the page before the opening. The wording is agreed; the number of books comes from the list of texts. */
+async function mission(s) {
+  const n = await first(s, "SELECT COALESCE(SUM(status = 'done'), 0) done, COUNT(*) texts FROM corpus");
+  return html`<h1>Read what was actually written</h1><div class="mission"><p>For thousands of years, people have written down how to live, what to believe and how to face death. Most of us only ever meet those words in someone else’s translation.</p>
+<p>First Scrolls goes back to the originals. We put the original text beside plain English, show where the meaning is in doubt, and trace the ideas that run from one tradition to another. AI does the first reading, and we show how sure it is.</p>
+<p><b>Our goal is to bring humanity’s wisdom together in one free library, where anyone can read it, search it and follow every idea back to its source.</b></p>
+${n.done > 0 && html`<p>${plural(n.done, "book")} ${n.done === 1 ? "is" : "are"} analysed so far. ${n.texts - n.done >= 2000 && "Thousands more are waiting."}</p>`}</div>`;
+}
+
 export async function home(s) {
   const meta = Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
   const shelf = Object.hasOwn(SHELVES, s.query.get("texts") ?? "") ? s.query.get("texts") : "";
@@ -170,14 +179,14 @@ export async function home(s) {
   const lead = books.length > BUTTONS && books.some((b) => shown.has(b.id)) ? books.filter((b) => shown.has(b.id)) : books.slice(0, BUTTONS);
   return layout(s, title, "Home", html`
 ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-label="Kinds of text">${[["", EVERY], ...Object.entries(SHELVES)].map(([k, x]) => html`<a href="/wisdom${k && `?texts=${k}`}"${k === shelf && css(' aria-current="page"')}>${x.name}</a>`)}</nav>`}<div class="hero">${WAVES}
-<div class="wrap two"><div><h1>${title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p>
+<div class="wrap two"><div>${await mission(s)}
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="dark" id="collection"><div class="wrap"><h2>What is in the collection</h2>${(await subgenres(s, shelf)) ?? html`<p class="note">There is nothing to draw here yet.</p>`}</div></section>
 <section id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
-${(await goals(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
+${(await costs(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
 <div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
@@ -208,7 +217,7 @@ export async function soon(s) {
   const part = (name, body) => html`<div><h3>${name}</h3><p>${body}</p></div>`;
   const shelves = [...Map.groupBy(others, (o) => o.collection)].map(([name, of]) => (of.length > 3 ? `${of.length} more books of the ${name}` : of.map((o) => o.title).join(", ")));
   return layout(s, "Coming soon", null, html`<div class="hero">${WAVES}
-<div class="wrap two"><div><p><span class="tag smoothed">Coming soon</span></p><h1>${EVERY.title}</h1><p class="lead">We read them in their original languages, mark the ideas in them, and show you the exact words behind each finding.</p><p>The ${both(books.map((b) => bare(b.title)))} ${books.length > 1 ? "open" : "opens"} first.</p></div>
+<div class="wrap two"><div><p><span class="tag smoothed">Coming soon</span></p>${await mission(s)}<p>The ${both(books.map((b) => bare(b.title)))} ${books.length > 1 ? "open" : "opens"} first.</p></div>
 <div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name}</p>`}<p class="src">${p.short} ${p.ref}${f && `. The highlight shows the words behind one finding: ${f.name}`}</p></div></div></div>
 <section class="white"><div class="wrap"><h2>What you will find here</h2><div class="three">
 ${books.map((b) => part(`The whole ${bare(b.title)}`, `All ${number(b.n)} ${b.unit}s in ${b.chapters} chapters, the original beside a published translation.${b.ours > 0 ? ` ${b.ours === b.n ? "Beside them stands" : `For ${number(b.ours)} of them there is also`} our own close translation, with notes on what is uncertain. It is made with AI and not yet checked by a scholar.` : ""}`))}

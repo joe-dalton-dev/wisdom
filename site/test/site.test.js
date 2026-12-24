@@ -368,6 +368,10 @@ test("the first page draws the subgenres, and the funding page which texts are f
   assert.match(front, /4 texts in 4 subgenres/);
   assert.match(front, /href="\/wisdom\/funding\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
   assert.doesNotMatch(await page("/?texts=religious"), /Seneca/);
+  assert.match(front, /aria-label="Old Testament, [^"]*\. 1 text, all funded"/); // what is funded has its own colour on the wheel and in the list
+  assert.equal(front.match(/<path class="paid"/g).length, 2);
+  assert.match(front, /class="bar paid" style="--share:100%;--paid:100%"><span>Old Testament<\/span><b>1 of 1</);
+  assert.match(front, /Already funded/);
   const map = await page("/funding");
   assert.match(map, /2 of 4 texts are funded/); // one done, one being labelled
   assert.equal(map.match(/class="lit"/g).length, 2);
@@ -410,7 +414,7 @@ test("the funding pages work out every cost from the database, down to a single 
   assert.doesNotMatch(await page("/funding/bible/john"), /href="\/wisdom\/john\/1"/);
   // One changed row changes the totals.
   await DB.prepare("UPDATE corpus SET status = 'done', cents = 7000 WHERE id = 'letters'").run();
-  assert.match(await page("/?texts=philosophical"), /All labelled, for \$70\.00/);
+  assert.match(await page("/?texts=philosophical"), /Core list.*?1, for \$70\.00/s);
   await DB.prepare("UPDATE corpus SET status = '', cents = NULL WHERE id = 'letters'").run();
   await DB.prepare("UPDATE meta SET value = 'https://example.com/give' WHERE key = 'support_url'").run();
   assert.match(await page("/funding/stoic/letters"), /example\.com\/give/);
@@ -509,4 +513,24 @@ test("licences lead to their terms, and share-alike sources pass theirs on", asy
   assert.match(licence("Digital text: CC BY-SA 4.0 (Perseus).").join(""), /<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/">CC BY-SA 4\.0<\/a> \(Perseus\)/);
   assert.match(licence("CC BY-SA 3.0 US: credit").join(""), /by-sa\/3\.0\/us\/">/);
   assert.match(await (await get("/credits")).text(), /id="share-alike".*share alike.*by-sa\/4\.0/s);
+});
+
+test("the first page opens its costs down to single books, like the funding page", async () => {
+  const shut = await page("");
+  assert.match(shut, /<details class="list" open><summary><span class="name">Core list/);
+  assert.match(shut, /<details class="list" open><summary><span class="name">Whole collection/);
+  assert.match(shut, /class="branch" href="\/wisdom\?open=stoic#stoic" aria-expanded="false"/);
+  assert.doesNotMatch(shut, /funding\/stoic\/couplets/); // a tradition brings its books only when it is opened
+  const open = await page("/?open=stoic");
+  assert.match(open, /href="\/wisdom\?open=all#stoic" aria-expanded="true"/);
+  assert.match(open, /href="\/wisdom\/funding\/stoic\/couplets">Page for this book/);
+  const religious = await page("/?texts=religious");
+  assert.match(religious, /href="\/wisdom\?texts=religious&amp;open=bible#bible"/);
+  assert.doesNotMatch(religious, /Stoics part|id="stoic"/);
+});
+
+test("the first page opens with what the project is for", async () => {
+  const front = await page("");
+  assert.match(front, /<h1>Read what was actually written<\/h1><div class="mission">/);
+  assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
 });

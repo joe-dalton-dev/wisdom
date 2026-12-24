@@ -10,8 +10,12 @@ export const section = (tradition, genre) => `/wisdom/funding?open=${tradition}$
 
 const SHELF = { religious: "Religious", philosophical: "Philosophical" };
 
-/** One line of the chart: the name on its bar, and the count. Every bar has the same scale. */
-const bar = (name, n, most) => html`<span class="bar" style="--share:${cut((100 * n) / most)}%"><span>${name}</span><b>${number(n)}</b></span>`;
+/** The count of a group. Where some of it is funded it says how much, in the colour of what is funded. */
+const count = (n, paid) => (paid > 0 ? `${number(paid)} of ${number(n)}` : number(n));
+const spoken = (n, paid) => texts(n) + (paid > 0 ? `, ${paid === n ? "all" : number(paid)} funded` : "");
+
+/** One line of the chart: the name on its bar, and the count. Every bar has the same scale, and a strip under it shows the funded part. */
+const bar = (name, n, most, paid) => html`<span class="${paid > 0 ? "bar paid" : "bar"}" style="--share:${cut((100 * n) / most)}%${paid > 0 && `;--paid:${cut((100 * paid) / most)}%`}"><span>${name}</span><b>${count(n, paid)}</b></span>`;
 
 const FULL = 2 * Math.PI;
 /** A point at this distance from the centre; the angle runs clockwise from the top. */
@@ -27,37 +31,41 @@ function split(name, max) {
   return lines.filter(Boolean);
 }
 
-/** A ray for each subgenre, in groups by tradition. Lengths follow the square root of the count, so that the small ones can be seen. */
-function wheel(traditions, count, most) {
-  const GAP = 1.15, R = 318, LONG = 175, step = FULL / (count + traditions.length * GAP), half = Math.min(step * 0.36, 11 / R);
+/** A ray for each subgenre, in groups by tradition. Lengths follow the square root of the count, so that the small ones can be seen.
+ *  The funded share of a subgenre fills its ray from the inside in a colour of its own. */
+function wheel(traditions, all, most) {
+  const GAP = 1.15, R = 318, LONG = 175, step = FULL / (all + traditions.length * GAP), half = Math.min(step * 0.36, 11 / R);
   let at = 0;
   const groups = traditions.map((t) => {
     const [from, to] = [at * step, (at + t.genres.length) * step], [x0, y0] = polar(R - 9, from + 0.004), [x1, y1] = polar(R - 9, to - 0.004);
     const name = split(t.name, t.genres.length > 2 ? 22 : 40);
     const rays = t.genres.map((g, i) => {
       const a = (at + i + 0.5) * step, end = R + Math.max(3, LONG * Math.sqrt(g.n / most));
-      const shape = [polar(R, a - half), polar(end, a - half * 0.9), polar(end, a + half * 0.9), polar(R, a + half)].map((p) => p.join(" ")).join("L");
-      return html`<a class="ray" href="${section(t.id, g.genre)}" aria-label="${g.genre_name}, ${t.name}. ${texts(g.n)}"><title>${g.genre_name}: ${texts(g.n)}</title><path d="M${shape}Z"/>${spoke(end + 7, a, html`${g.genre_name} <tspan class="n">${number(g.n)}</tspan>`, "lab")}</a>`;
+      const shape = (to) => `M${[polar(R, a - half), polar(to, a - half * 0.9), polar(to, a + half * 0.9), polar(R, a + half)].map((p) => p.join(" ")).join("L")}Z`;
+      const filled = R + Math.min(end - R, Math.max(4, ((end - R) * g.paid) / g.n));
+      return html`<a class="ray" href="${section(t.id, g.genre)}" aria-label="${g.genre_name}, ${t.name}. ${spoken(g.n, g.paid)}"><title>${g.genre_name}: ${spoken(g.n, g.paid)}</title><path d="${shape(end)}"/>${g.paid > 0 && html`<path class="paid" d="${shape(filled)}"/>`}${spoke(end + 7, a, html`${g.genre_name} <tspan class="n">${count(g.n, g.paid)}</tspan>`, g.paid ? "lab paid" : "lab")}</a>`;
     });
     at += t.genres.length + GAP;
     return html`<g class="${t.shelf}"><path class="arc" d="M${x0} ${y0}A${R - 9} ${R - 9} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1} ${y1}"/><a href="${section(t.id)}" aria-label="${t.name}. ${texts(t.n)}">${name.map((line, i) => spoke(R - 20, (from + to) / 2, html`${line}${i === name.length - 1 && html` <tspan class="n">${number(t.n)}</tspan>`}`, "trad", { inwards: true, shift: (i - (name.length - 1) / 2) * 17 }))}</a>${rays}</g>`;
   });
+  const paid = sum(traditions, (t) => t.paid);
   const rings = [100, 300].filter((n) => n < most).map((n) => html`<circle class="grid" r="${cut(R + LONG * Math.sqrt(n / most))}"/>`);
-  return html`<svg class="wheel" viewBox="-625 -625 1250 1250" role="group" aria-label="The subgenres of the collection, by number of texts">${rings}${groups}<text class="big" text-anchor="middle" y="-2">${number(sum(traditions, (t) => t.n))}</text><text class="sub" text-anchor="middle" y="24">texts</text></svg>`;
+  return html`<svg class="wheel" viewBox="-625 -625 1250 1250" role="group" aria-label="The subgenres of the collection, by number of texts">${rings}${groups}<text class="big" text-anchor="middle" y="-2">${number(sum(traditions, (t) => t.n))}</text><text class="sub" text-anchor="middle" y="24">texts</text>${paid > 0 && html`<text class="sub paid" text-anchor="middle" y="54">${number(paid)} funded</text>`}</svg>`;
 }
 
 /** What the collection holds, for the first page: every subgenre by name, with its tradition. `shelf` is the tab, '' for all. */
 export async function subgenres(s, shelf) {
-  const rows = (await s.db.prepare(`SELECT t.id, t.name, t.shelf, g.id genre, g.name genre_name, COUNT(*) n FROM corpus c JOIN traditions t ON t.id = c.tradition JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre
+  const rows = (await s.db.prepare(`SELECT t.id, t.name, t.shelf, g.id genre, g.name genre_name, COUNT(*) n, SUM(c.status IN ('done', 'running')) paid FROM corpus c JOIN traditions t ON t.id = c.tradition JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre
     WHERE ?1 = '' OR t.shelf = ?1 GROUP BY t.id, g.id ORDER BY t.position, n DESC, g.position`).bind(shelf).all()).results;
   if (!rows.length) return null;
-  const traditions = [...Map.groupBy(rows, (r) => r.id).values()].map((gs) => ({ ...gs[0], n: sum(gs, (g) => g.n), genres: gs }));
+  const traditions = [...Map.groupBy(rows, (r) => r.id).values()].map((gs) => ({ ...gs[0], n: sum(gs, (g) => g.n), paid: sum(gs, (g) => g.paid), genres: gs }));
   const [most, largest] = [rows, traditions].map((xs) => Math.max(...xs.map((x) => x.n)));
   const shelves = [...new Set(traditions.map((t) => t.shelf))];
+  const paid = sum(traditions, (t) => t.paid);
   // The names on the wheel are too small for a phone, which gets a list: each tradition opens to its subgenres.
-  return html`<p class="src">${texts(sum(traditions, (t) => t.n))} in ${rows.length} subgenres. ${shelves.length > 1 && html`<span class="keys">${shelves.map((k) => html`<i class="key ${k}"></i>${SHELF[k]}`)}</span>`}</p>
+  return html`<p class="src">${texts(sum(traditions, (t) => t.n))} in ${rows.length} subgenres. <span class="keys">${shelves.length > 1 && shelves.map((k) => html`<i class="key ${k}"></i>${SHELF[k]}`)}${paid > 0 && html`<i class="key paid"></i>Already funded`}</span></p>
 <div class="onlywide"><p class="src">Longer rays mean more texts, with lengths compressed so the small ones stay visible. Choose a name to see its books.</p>${wheel(traditions, rows.length, most)}</div>
-<div class="genres onlytall">${traditions.map((t) => html`<details class="${t.shelf}"><summary>${bar(t.name, t.n, largest)}</summary><ul>${t.genres.map((g) => html`<li><a href="${section(t.id, g.genre)}">${bar(g.genre_name, g.n, most)}</a></li>`)}</ul></details>`)}</div>`;
+<div class="genres onlytall">${traditions.map((t) => html`<details class="${t.shelf}"><summary>${bar(t.name, t.n, largest, t.paid)}</summary><ul>${t.genres.map((g) => html`<li><a href="${section(t.id, g.genre)}">${bar(g.genre_name, g.n, most, g.paid)}</a></li>`)}</ul></details>`)}</div>`;
 }
 
 /** A dot for each text. Each tradition is a wedge as wide as its share, filled ring by ring from the rim, the funded ones first. */

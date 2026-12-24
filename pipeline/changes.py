@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import json
 import pathlib
 import sqlite3
@@ -33,7 +34,11 @@ def _where(cols: list[str], values) -> str:
 
 def changes(live_path, new_path) -> tuple[str, dict]:
     """The SQL that turns the live database into the new one, and what it does to each table."""
-    live, new = _open(live_path), _open(new_path)
+    with contextlib.closing(_open(live_path)) as live, contextlib.closing(_open(new_path)) as new:  # Windows can't delete an open file
+        return _changes(live, new)
+
+
+def _changes(live: sqlite3.Connection, new: sqlite3.Connection) -> tuple[str, dict]:
     was, now = _shape(live), _shape(new)
     if any(was[n] != now[n] for n in was.keys() & now.keys()):
         raise SystemExit("The tables themselves changed, so this needs a full load of graph.sql.")
@@ -79,8 +84,6 @@ def changes(live_path, new_path) -> tuple[str, dict]:
         if gone or changed or added:
             summary[table] = {"deleted": len(gone), "changed": len(changed), "added": len(added)}
             cost += per_row * (len(gone) + len(changed) + len(added))
-    live.close()
-    new.close()
     if not summary and not shape:
         return "", {"row_writes_at_most": 0}
     return "PRAGMA defer_foreign_keys = on;\n" + "\n".join(shape + deletes + writes) + "\n", {**summary, "row_writes_at_most": cost}

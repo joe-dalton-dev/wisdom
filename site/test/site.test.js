@@ -507,13 +507,13 @@ test("a text whose rights are not cleared never shows its words", async () => {
 });
 
 test("the logo and the icons are served, also before the opening", async () => {
-  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo-2.svg", "image/svg+xml"], ["icon.svg", "image/svg+xml"], ["icon-32.png", "image/png"], ["icon-180.png", "image/png"]]) {
+  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo-3.svg", "image/svg+xml"], ["icon.svg", "image/svg+xml"], ["icon-32.png", "image/png"], ["icon-180.png", "image/png"]]) {
     const r = await get(`/${name}`, mode);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("content-type"), type);
     assert.ok((await r.arrayBuffer()).byteLength > 1000);
   }
-  assert.equal((await get("/logo-2.svg", "private")).status, 403);
+  assert.equal((await get("/logo-3.svg", "private")).status, 403);
   for (const p of ["/credits", "/read/john/1"]) assert.match(await (await get(p)).text(), /rel="icon" href="\/wisdom\/icon\.svg"/, p);
 });
 
@@ -646,4 +646,10 @@ test("Get involved shows the ways to help that work today, and the old address l
   assert.equal(old.status, 301);
   assert.equal(old.headers.get("location"), "https://example.com/wisdom/get-involved?open=stoic");
   assert.equal((await get("/funding", "private")).status, 403);
+});
+
+test("the page on who is behind the site names one person and is linked from every page", async () => {
+  assert.match(await page("/about"), /work of one person, Joe Dalton/);
+  for (const p of ["/credits", "/get-involved"]) assert.match(await page(p), /href="\/wisdom\/about"/);
+  assert.doesNotMatch(await page("/soon", "soon"), /wisdom\/about/); // the page before the opening leads nowhere else
 });

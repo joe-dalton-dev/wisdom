@@ -77,10 +77,12 @@ export async function redeem(env, { code, request, app } = {}) {
 }
 
 /** What a connection may read now, or null if it has ended: the reader disconnected it, deleted the account, or it is too old.
+ *  { closed: true } means not now, for anyone: the app keeps its connection and can try again later.
  *  `who` is for the limit on calls: the same for one address all day, also after deleting the account and signing up again. The next day
  *  it is another one, and only this Worker's WHO_KEY could tell whose it is. */
 export async function reads(env, connection) {
-  if (!answers(env) || !env.WHO_KEY || !isRequest(connection)) return null;
+  if (!isRequest(connection)) return null;
+  if (!answers(env) || !env.WHO_KEY) return { closed: true };
   const db = env.PEOPLE;
   const [{ results: levels }, x] = await Promise.all([
     db.prepare("SELECT what, level FROM levels").all(),

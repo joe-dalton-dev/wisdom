@@ -11,6 +11,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
+| `src/about.js` | Who is behind the site, and the list of people to extend |
 | `src/agents.js` | How to connect an AI service. The server it leads to is in `mcp/` |
 | `src/robots.js` | The check against robots on the sign-up form |
 | `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |
@@ -58,7 +59,7 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 ### AI apps
 
-A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. Both answer nothing unless `SITE_MODE` is `public` (or `AGENTS_TEST` is `on`, for a private test) and the secret `WHO_KEY` is set, a long random text. With it the site makes the number by which the agent server counts one person's calls, a new one each day. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
+A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. While the site is closed, `redeem` answers null and `reads` answers `{ closed: true }`, so that an app keeps its connection. Both work only if `SITE_MODE` is `public` (or `AGENTS_TEST` is `on`, for a private test) and the secret `WHO_KEY` is set, a long random text. With it the site makes the number by which the agent server counts one person's calls, a new one each day. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
 
 ### Impressum
 
@@ -66,7 +67,11 @@ A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`)
 
 ### A domain of its own
 
-On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off.
+On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off. With `MOVED` set to `on`, the open site sends every other host there, so that it has one address.
+
+### The private site after the opening
+
+The same code can run as a second Worker that stays private, with the same databases: `SITE_MODE` `private`, its own `ROOT_HOST`, and its own Access sign-in. Leave out `AGENTS` and `WHO_KEY` there. Testers see everything on it, and the owner's page (`/people`) exists only there once the main site is `public`. Deploy both Workers with each change.
 
 **`public` without `PEOPLE`, and `soon`, need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
 

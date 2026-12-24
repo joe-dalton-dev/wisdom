@@ -336,7 +336,7 @@ test("a reader connects an AI app once, sees it, and can end it", async () => {
   assert.equal((await reads(site, second.connection)).who, may.who); // one limit for one person
   assert.match((await b.get("/me")).text, /My &lt;b&gt; app/);
   // A closed site answers no app, and neither does one without its key.
-  for (const shut of [{ SITE_MODE: "soon" }, { SITE_MODE: "private" }, { WHO_KEY: undefined }]) assert.equal(await reads({ ...site, ...shut }, connection), null);
+  for (const shut of [{ SITE_MODE: "soon" }, { SITE_MODE: "private" }, { WHO_KEY: undefined }]) assert.deepEqual(await reads({ ...site, ...shut }, connection), { closed: true });
   assert.equal(await redeem({ ...site, SITE_MODE: "soon" }, { code: await codeFrom(), request }), null);
   assert.ok(await reads({ ...site, SITE_MODE: "private", AGENTS_TEST: "on" }, connection));
   // Nobody else can end it. The reader can.
@@ -435,7 +435,7 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/get-involved", "/join", "/matthew/1", "/nothing"]) {
     const text = await (await ask(p)).text();
     assert.doesNotMatch(text, /\/wisdom/, p);
-    assert.match(text, /<a class="brand" href="\/"><img src="\/logo-2\.svg" alt="First Scrolls"/);
+    assert.match(text, /<a class="brand" href="\/"><img src="\/logo-3\.svg" alt="First Scrolls"/);
   }
   assert.match(await (await ask("/read")).text(), /href="\/john\/1"/);
   const font = await ask("/fonts/jost-latin-400-normal.woff2");
@@ -450,6 +450,19 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.match(r.headers.get("set-cookie"), /; Path=\/;/);
   assert.match(await (await ask("/me", { headers: { cookie: r.headers.get("set-cookie").split(";")[0] } })).text(), /a@example\.com/);
   assert.equal((await ask("/me")).headers.get("location"), "/join");
+});
+
+test("once open, the old address leads to the site's own", async () => {
+  const env = { DB, TEXTS, PEOPLE, EMAIL, ROOT_HOST: "scrolls.example", MOVED: "on" };
+  const to = async (url, mode, extra) => { const r = await worker.fetch(asked(url), { ...env, SITE_MODE: mode, ...extra }, { waitUntil() {}, ...access("tester@example.com") }); return [r.status, r.headers.get("location")]; };
+  assert.deepEqual(await to("https://example.com/wisdom/john/1?finding=2", "public"), [301, "https://scrolls.example/john/1?finding=2"]);
+  assert.deepEqual(await to("https://example.com/wisdom", "public"), [301, "https://scrolls.example/"]);
+  assert.deepEqual(await to("https://scrolls.example/john/1", "public"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "private"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "public", { MOVED: undefined }), [200, null]);
+  const robots = async (mode) => (await worker.fetch(asked("https://scrolls.example/robots.txt"), { ...env, SITE_MODE: mode }, { waitUntil() {}, ...access("tester@example.com") })).text();
+  assert.match(await robots("public"), /^User-agent: \*\nDisallow: \/\*\?\n/);
+  assert.equal(await robots("private"), "User-agent: *\nDisallow: /\n");
 });
 
 test("everyone who is signed in can sign out from every page", async () => {

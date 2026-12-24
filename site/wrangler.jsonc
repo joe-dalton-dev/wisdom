@@ -18,6 +18,7 @@
     "ROOT_HOST": "firstscrolls.com", // on this domain the site starts at /, elsewhere at /wisdom
     "MAIL_FROM": "hello@firstscrolls.com",
     "AGENTS": "https://agents.firstscrolls.com/callback", // where a reader goes back to after connecting an AI app (src/connect.js). Without it nobody can connect one
+    // "AGENTS_TEST": "on" lets AI apps in while the site is closed. Only for a private test: take it out before the opening.
     "OWNER": "local@example.com" },
   // How many pages one visitor can open in a minute (src/index.js). It only guards the bill and the site's speed.
   "ratelimits": [{ "name": "READS", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],

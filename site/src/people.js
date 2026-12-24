@@ -1,4 +1,5 @@
 import { html } from "./html.js";
+import { allow, apps, connect, disconnect, waiting } from "./connect.js";
 import { layout } from "./pages.js";
 import { botCheck, isPerson } from "./robots.js";
 
@@ -13,19 +14,19 @@ const TEXTS = { free: "Texts free to publish", noncommercial: "Texts free for no
 const SESSION_COOKIE = "__Secure-wisdom", VIEW_COOKIE = "__Secure-wisdom-view";
 const VIEWS = ["visitor", "europe"]; // what a tester can look as: a visitor elsewhere, or one in Europe (europe.js)
 
-const now = () => Math.floor(Date.now() / 1000);
-const all = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).all()).results;
+export const now = () => Math.floor(Date.now() / 1000);
+export const all = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).all()).results;
 const first = (s, sql, ...args) => s.people.prepare(sql).bind(...args).first();
-const run = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).run()).meta.changes;
+export const run = async (s, sql, ...args) => (await s.people.prepare(sql).bind(...args).run()).meta.changes;
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-const hash = async (x) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x))));
+export const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+export const hash = async (x) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x))));
 const plural = (n, word) => `${Number(n).toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
-const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const minute = (t) => `${day(t)}, ${new Date(t * 1000).toISOString().slice(11, 16)} UTC`;
-const cookie = (request, name) => request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
-const setCookie = (name, value, age) => `${name}=${value}; Path=/wisdom; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
-const go = (to, cookies = []) => {
+export const cookie = (request, name) => request.headers.get("cookie")?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+export const setCookie = (name, value, age) => `${name}=${value}; Path=/wisdom; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+export const go = (to, cookies = []) => {
   const headers = new Headers({ location: to, "cache-control": "no-store" });
   for (const c of cookies) headers.append("set-cookie", c);
   return new Response(null, { status: 303, headers });
@@ -38,7 +39,13 @@ const address = (x) => {
 const from = (cf) => (/^[A-Z]{2}$/.test(cf?.country ?? "") ? [cf.country, cf.country === "US" && /^[A-Z]{2}$/.test(cf.regionCode ?? "") ? cf.regionCode : ""] : ["", ""]);
 const COUNTRIES = new Intl.DisplayNames(["en"], { type: "region" });
 const country = (p) => (p.country ? `${COUNTRIES.of(p.country)}${p.region && `, ${p.region}`}` : "Not known");
-const says = (s, title, body) => layout(s, title, null, html`<div class="wrap"><h1>${title}</h1>${body}</div>`);
+export const says = (s, title, body) => layout(s, title, null, html`<div class="wrap"><h1>${title}</h1>${body}</div>`);
+
+/** The books and the kinds of texts that open for a visitor, or for someone signed up. */
+export function levelsFor(levels, member) {
+  const reads = (kind) => levels.filter((x) => (x.level === "visitor" || (member && x.level === "member")) && x.what.startsWith(kind)).map((x) => x.what.slice(kind.length));
+  return { books: reads("book:"), rights: reads("texts:").filter((x) => Object.hasOwn(TEXTS, x)) };
+}
 
 /** Who is asking, and which books and texts they may read. `closed` is true on the private site. */
 export async function reader(request, db, closed) {
@@ -50,9 +57,7 @@ export async function reader(request, db, closed) {
   const preview = closed ? cookie(request, VIEW_COOKIE) : "";
   if (closed && !VIEWS.includes(preview)) return { person, books: null, rights: null, locked: [] };
   const at = (level, kind) => levels.filter((x) => x.level === level && x.what.startsWith(kind)).map((x) => x.what.slice(kind.length));
-  const reads = (kind) => [...at("visitor", kind), ...(person ? at("member", kind) : [])];
-  const known = (xs) => xs.filter((x) => Object.hasOwn(TEXTS, x));
-  return { person, preview, books: reads("book:"), rights: known(reads("texts:")), locked: person ? [] : at("member", "book:"), lockedTexts: !person && known(at("member", "texts:")).length > 0 };
+  return { person, preview, ...levelsFor(levels, Boolean(person)), locked: person ? [] : at("member", "book:"), lockedTexts: !person && at("member", "texts:").some((x) => Object.hasOwn(TEXTS, x)) };
 }
 
 /** Notes which book a signed-up reader opened, unless they turned that off. The database is asked again, in case they did so a moment ago. */
@@ -127,7 +132,7 @@ const join = (s, problem = "", email = "") => says(s, problem ? "We did not send
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
 ${botCheck(s.robots)}<button class="btn main">Send me the link</button><p class="src">${KEY}</p></form>
-<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days.${s.robots?.key && " A check by Cloudflare keeps robots out of this form."} <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Read all of it</a></p>`);
+<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets a cookie, which keeps you signed in for 90 days.${s.robots?.key && " A check by Cloudflare keeps robots out of this form."} <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Read all of it</a></p>`);
 
 async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
@@ -161,7 +166,8 @@ async function enter(s, request, form) {
       note = "later";
     }
   }
-  return go(`/wisdom/me?note=${note}`, [setCookie(SESSION_COOKIE, token, SESSION)]);
+  const app = waiting(s, request);
+  return go(app?.to ?? `/wisdom/me?note=${note}`, [setCookie(SESSION_COOKIE, token, SESSION), ...(app?.cookies ?? [])]);
 }
 
 const NOTES = {
@@ -172,6 +178,7 @@ const NOTES = {
   left: "You have left the mailing list.",
   off: "We deleted the list of books you opened, and we no longer note what you read.",
   on: "We note the books you open again.",
+  disconnected: "The app is disconnected. It can’t read here any more.",
 };
 async function me(s) {
   if (!s.person) return go("/wisdom/join");
@@ -184,6 +191,7 @@ async function me(s) {
 <form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
 <h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>${p.track ? "None yet." : "We don’t note what you read."}</p>`}
 ${p.track ? html`<p class="read">We note these to see what people read. You can turn that off. It also deletes the list, and you can still read everything.</p><form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="off">Don’t note what I read</button></form>` : html`<form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="on">Note the books I open</button></form>`}
+${await apps(s)}
 <h2>Leave</h2><form method="post" action="/wisdom/me/out"><button class="btn">Sign out</button></form>
 <h2>Delete my account</h2><p class="read">You can delete your account and everything we keep about you yourself, at any time.</p><p><a class="btn" href="/wisdom/me/delete">Delete my account</a></p>`);
 }
@@ -260,6 +268,7 @@ const GET = {
   },
   "/list/leave": (s) => says(s, "Leave the mailing list", press("/wisdom/list/leave", s.query.get("key") ?? "", "Leave the list")),
   "/me": me,
+  "/connect": connect,
   "/me/delete": signedIn((s) => says(s, "Delete your account?", html`<p class="lead">${s.person.email}</p><p class="read">This deletes your address, the list of books you opened and your place on the mailing list from the site at once. It can’t be undone. Our provider’s backups hold them for up to 30 more days, then they are gone for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn main">Delete everything</button> <a class="btn" href="/wisdom/me">Keep my account</a></form>`)),
   "/me/deleted": (s) => says(s, "Your account is deleted", html`<p class="lead">We no longer have your address or the books you opened, and you are off the mailing list. You can sign up again at any time.</p><p><a class="btn main" href="/wisdom">Go to the site</a></p>`),
   "/people": owner(people),
@@ -276,6 +285,8 @@ const POST = {
     if (form.get("list") !== "yes") return go("/wisdom/me");
     return go(`/wisdom/me?note=${(await askList(s, s.person)) ? "asked" : "later"}`);
   }),
+  "/connect": signedIn(allow),
+  "/me/disconnect": signedIn(disconnect),
   "/me/leave": signedIn(async (s) => {
     await leave(s, "id = ?", s.person.id);
     return go("/wisdom/me?note=left");

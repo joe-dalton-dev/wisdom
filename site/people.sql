@@ -24,6 +24,14 @@ CREATE TABLE IF NOT EXISTS visits (                        -- one row for each b
   book TEXT NOT NULL,                                      -- books.id, or text:<slug> for a text without labels
   first INTEGER NOT NULL, last INTEGER NOT NULL, pages INTEGER NOT NULL, PRIMARY KEY (person, book)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS connections (                   -- AI apps that readers connected (src/connect.js)
+  id TEXT PRIMARY KEY, person INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  code TEXT UNIQUE, request TEXT NOT NULL,                 -- until the agent server has fetched the connection: the hash of the code, and what it asked for
+  app TEXT NOT NULL,                                       -- the name the app gives itself
+  country TEXT NOT NULL,                                   -- where the reader was when connecting, if in Europe: the app's servers may stand elsewhere
+  made INTEGER NOT NULL, expires INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_connections ON connections(person);
 CREATE TABLE IF NOT EXISTS tries (who TEXT NOT NULL, at INTEGER NOT NULL);  -- requests for a link, by a hash of the address on the internet that changes daily; kept one day
 CREATE INDEX IF NOT EXISTS ix_tries ON tries(who, at);
 -- Who may read what: visitor (everyone), member (signed up) or tester (only the private site). What is not listed is for testers.

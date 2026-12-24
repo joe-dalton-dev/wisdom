@@ -110,7 +110,7 @@ export default {
           people: env.PEOPLE, library: env.TEXTS, texts: env.TEXTS, closed: !open, open: who.books !== null,
           origin: url.origin, root: `${url.origin}${base}`, mail: env.EMAIL, from: env.MAIL_FROM,
           onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks; the owner may try any address
-          cf: request.cf, robots: { key: env.TURNSTILE_KEY, secret: env.TURNSTILE_SECRET },
+          cf: request.cf, agents: env.AGENTS, robots: { key: env.TURNSTILE_KEY, secret: env.TURNSTILE_SECRET },
           isOwner: async () => !open && Boolean(env.OWNER) && (await identity()) === env.OWNER.toLowerCase(),
         });
         confine();
@@ -121,6 +121,8 @@ export default {
           const a = await answer(site, request, path);
           if (a instanceof Response) return moved(a, base);
           const [status, body] = Array.isArray(a) ? a : a ? [200, a] : [404, await notFound(site)];
+          // Browsers apply the rule for forms also to where the answer leads: from /connect to the agent server.
+          if (path === "/connect") headers["content-security-policy"] = headers["content-security-policy"].replace("form-action 'self'", `form-action 'self' ${new URL(env.AGENTS ?? url).origin}`);
           return new Response(local(await body, base), { status, headers: { ...headers, ...(path === "/join" && site.robots.key && { "content-security-policy": `${headers["content-security-policy"]}; ${BOT_CHECK}` }), "cache-control": "private, no-store", "referrer-policy": "same-origin", "x-robots-tag": "noindex" } });
         }
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });

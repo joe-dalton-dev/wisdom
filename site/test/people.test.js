@@ -336,7 +336,7 @@ test("a reader connects an AI app once, sees it, and can end it", async () => {
   assert.equal((await reads(site, second.connection)).who, may.who); // one limit for one person
   assert.match((await b.get("/me")).text, /My &lt;b&gt; app/);
   // A closed site answers no app, and neither does one without its key.
-  for (const shut of [{ SITE_MODE: "soon" }, { SITE_MODE: "private" }, { WHO_KEY: undefined }]) assert.equal(await reads({ ...site, ...shut }, connection), null);
+  for (const shut of [{ SITE_MODE: "soon" }, { SITE_MODE: "private" }, { WHO_KEY: undefined }]) assert.deepEqual(await reads({ ...site, ...shut }, connection), { closed: true });
   assert.equal(await redeem({ ...site, SITE_MODE: "soon" }, { code: await codeFrom(), request }), null);
   assert.ok(await reads({ ...site, SITE_MODE: "private", AGENTS_TEST: "on" }, connection));
   // Nobody else can end it. The reader can.

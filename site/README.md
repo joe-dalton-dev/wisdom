@@ -7,7 +7,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `schema.sql` | The graph: books, passages, translations, labels, findings, and older commentary |
 | `src/index.js` | Who may see the site, and which page answers which address |
 | `src/pages.js` | The pages |
-| `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
+| `src/funding.js` | "Get involved": the ways to help, what is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
@@ -58,7 +58,7 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 ### AI apps
 
-A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
+A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`). The agent server (`mcp/`) runs the sign-in for apps, sends the reader here, and gets a code back at the address in `AGENTS`. It asks the site through a service binding to `Readers` in `src/worker.js`, which no address on the internet leads to: `redeem({ code, request, app })` once, then `reads(connection)` before every answer. So `levels` decides for apps too, and the agent server never sees `PEOPLE`. Both answer nothing unless `SITE_MODE` is `public` (or `AGENTS_TEST` is `on`, for a private test) and the secret `WHO_KEY` is set, a long random text. With it the site makes the number by which the agent server counts one person's calls, a new one each day. A connection lasts 30 days and ends when the reader disconnects it or deletes the account.
 
 ### Impressum
 
@@ -93,13 +93,13 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 ## The whole collection and its costs
 
-`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/funding` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
+`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/get-involved` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 
-Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/funding` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
+Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/get-involved` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
 
-`/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
+`/wisdom/get-involved` (until 24 December 2026 `/wisdom/funding`, which still leads there) starts with the ways to help (`ways` in `src/funding.js`). It reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 
 ## The texts without labels
 
@@ -123,7 +123,9 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 ## Add a recording
 
-A list such as `config/recordings/henson-web.csv` names the sound files for each chapter, with their length and checksum. A chapter with several files has a row for each, numbered in `place`, and `covers` says what a file holds if that is not exactly the chapter. A row can also name its own `text`, `reader` and `page`, so that one list serves many texts, as `config/recordings/librivox-originals.csv` does. `recordings:` in `config/site.yaml` ties it to a translation of the labelled books, and `recordings:` in `config/texts.yaml` to a text without labels. A book that is added later gets its recordings by itself if the list covers it. Every chapter page with a recording then has a player that names the translation being read, and each verse page links to it. The files are played from their publisher's site, and nothing is fetched until someone presses play. Another host has to be added to `media-src` in `src/index.js`.
+A list such as `config/recordings/henson-web.csv` names the sound files for each chapter, with their length and checksum. A chapter with several files has a row for each, numbered in `place`, and `covers` says what a file holds if that is not exactly the chapter. A row can also name its own `text`, `reader` and `page`, so that one list serves many texts, as `config/recordings/librivox-originals.csv` does. `recordings:` in `config/site.yaml` ties it to a translation of the labelled books, and `recordings:` in `config/texts.yaml` to a text without labels. A book that is added later gets its recordings by itself if the list covers it. Every chapter page with a recording then has a player that names the translation being read, and each verse page links to it. Nothing is fetched until someone presses play. Without a store of our own the files are played from their publisher's site, whose host must be in `media-src` in `src/index.js`.
+
+With the R2 bucket `wisdom-audio` bound to the Worker as `AUDIO`, all players use our own copies at `/audio/…` (`src/audio.js`), and the page may no longer fetch sound from elsewhere. Someone gets a file only if they may read the text it holds: the levels, the closed texts and the block for Europe count here as on the pages. The Worker stops at 300,000 fetches a day, counted in the table `sounds` of the sign-up database, so that reading from the bucket stays within Cloudflare's free 10 million a month. The bucket must stay private, without an r2.dev address or a domain, or those rules are worth nothing. `copy-audio/worker.js` fills it: deploy it on its own with the binding `AUDIO`, a variable `LISTS` (`[{"list": "<address of the CSV>", "folder": "<the same folder as in recordings:>"}]`) and a trigger every minute, read `_report.json` in the bucket, and delete the Worker when `missing` is 0. Do this after every new list and before its rows are loaded: a file that isn't in the bucket doesn't play.
 
 ## Add older commentary
 

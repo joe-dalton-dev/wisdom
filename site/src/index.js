@@ -1,4 +1,5 @@
 import { agents } from "./agents.js";
+import { isSound, sound } from "./audio.js";
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
@@ -32,7 +33,7 @@ const ROUTES = [
   [/^\/credits$/, credits],
   [/^\/impressum$/, impressum],
   [/^\/privacy$/, privacy],
-  [/^\/funding$/, funding],
+  [/^\/get-involved$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
   [/^\/texts$/, library],
   [/^\/texts\/([a-z0-9][a-z0-9-]*)$/, libraryText],
@@ -88,14 +89,15 @@ export default {
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     const image = path.slice(1);
     if (reads && Object.hasOwn(IMAGES, image)) return new Response(Uint8Array.from(atob(IMAGES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": IMAGES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
-    const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
+    const headers = { ...HEADERS, ...(env.AUDIO && { "content-security-policy": HEADERS["content-security-policy"].replace(/media-src [^;]*/, "media-src 'self'") }), "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!base) headers["strict-transport-security"] = "max-age=31536000"; // on our own domain only, the other one also holds another site
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
     // Keeps one visitor from running up the bill for the database or slowing the site down. Far above what a person reads.
     if (env.READS && !(await env.READS.limit({ key: placeOf(request) })).success) return new Response("That was a lot of pages in a short time. Please wait a minute and try again.", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
     if (closed && path !== "/" && !(["/impressum", "/privacy"].includes(path) && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
-    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
+    if (reads && path === "/funding") return Response.redirect(new URL(`${base}/get-involved${url.search}`, url).toString(), 301); // its name until 24 December 2026
+    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
     if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
     // Testers on the private site see everything. The visitor's view there shows Europe only when asked to.
     let country = null;
@@ -132,6 +134,7 @@ export default {
         }
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
       }
+      if (env.AUDIO && isSound(path)) return await sound(site, env, (p) => ctx.waitUntil(p), request, path);
       // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
       const key = cache && plain(url, path, env.SITE_MODE, country);
       const keep = (response, page) => {

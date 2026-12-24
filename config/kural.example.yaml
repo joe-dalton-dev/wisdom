@@ -1,0 +1,31 @@
+# The Tirukkural in Tamil, one unit per couplet, labelled like John: two Claude readers and a judge. Copy to
+# config/kural.yaml (gitignored) and check the paths. The run needs the maintainer's yes on cost first.
+#   python -m pipeline.local split    --config config/kural.yaml
+#   python -m pipeline.local estimate --config config/kural.yaml          (free)
+#   python -m pipeline.local panel    --config config/kural.yaml --max-usd N
+#   python -m pipeline.local publish  --config config/kural.yaml
+edition_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/tirukkural"
+out_dir: ./data/kural
+vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
+publish_with: [config/john.yaml, config/stoics.yaml, config/nt.yaml]   # the vault is rebuilt whole
+trial_file: ./data/john/panel/trial.json      # the method passed its trial on John (Greek; no trial on Tamil yet)
+dense: 1.5                                    # estimate only: how much more there is to label than in John
+
+books:
+  - id: kural
+    short: Tirukkural
+    title: "the Tirukkural of Tiruvalluvar"
+    about: "Each target is one complete couplet. In couplets 1081 to 1330 the speakers are lovers and their friends in love poems."
+    credit: "Tamil text: github.com/tk120404/thirukkural, Apache 2.0; its printed edition is not stated."
+    speaker: Tiruvalluvar
+    no_speaker_from: 109                      # Book III, on love: the characters speak, and the text does not name them
+    tradition: tam
+    lang: tam
+    format: couplets
+    couplets: 1330
+    typos:                                    # an unassigned character stands for the vowel sign i in 7 couplets; 1117 repeats a syllable
+      - ["\u0ba7 ", "\u0bbf"]
+      - ["\u0ba7", "\u0bbf"]
+      - ["க்குப் க்குப்", "க்குப்"]
+    edition: Tiruvalluvar/Tirukkural.txt
+    sha256: c720ba2aae60560cb6d539d69707e7442a7fe1dafaa4f785f099991ec6982caa

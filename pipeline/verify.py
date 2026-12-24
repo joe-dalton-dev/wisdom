@@ -21,8 +21,9 @@ def _norm(s: str) -> str:
     translation, which the model leaves out of spans (171 of 250 Edda span rejections in the pilot)."""
     s = s.translate(_QUOTES).replace("|", " ").casefold()
     # Accents and breathings are ignored: small models often drop them when they copy Greek.
-    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c))
-    s = re.sub(r"[^\w' ]+", " ", s)
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c) or "\u0b80" <= c <= "\u0bff")
+    # Tamil vowel signs are marks too, but they are letters of the word and stay: without them கா and கி look the same.
+    s = re.sub(r"[^\w\u0b80-\u0bff' ]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 

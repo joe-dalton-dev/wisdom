@@ -7,7 +7,7 @@ The kit downloads the text, asks Claude the same questions we ask, checks every 
 ## What you need
 
 - A paid Claude plan that includes Claude Opus, Sonnet and Fable. The practice run below shows whether yours does.
-- [Claude Code](https://code.claude.com), installed and signed in with your own account. On Windows, use the Windows installer, not npm.
+- [Claude Code](https://code.claude.com), installed and signed in with your own account. If you have had it for a while, run `claude update` first. On Windows, use the Windows installer, not npm.
 - [Python](https://www.python.org/downloads/) 3.11 or newer, and Git.
 
 You don't have to read Greek. If you do, the [reviewer guide](../docs/guide-reviewer.md) has work that only you can do.

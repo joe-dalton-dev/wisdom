@@ -169,7 +169,8 @@ class Stop(Exception):
 
 
 def find_claude() -> str:
-    exe = shutil.which("claude")
+    # The installer's own folder is not always on the PATH, above all on Windows.
+    exe = shutil.which("claude") or shutil.which("claude", path=str(pathlib.Path.home() / ".local" / "bin"))
     if not exe:
         raise Stop("Claude Code is not installed. Get it from https://code.claude.com, run `claude` once and sign in.")
     if exe.lower().endswith((".cmd", ".bat", ".ps1")):
@@ -184,8 +185,8 @@ def ask(exe: str, agent: Agent, window: dict, box: pathlib.Path):
     system = box / "instructions.txt"
     system.write_text(agent.system, encoding="utf-8")
     cmd = [exe, "-p", "--model", agent.model, "--effort", agent.card["effort"], "--system-prompt-file", str(system),
-           "--json-schema", json.dumps(agent.schema), "--output-format", "json", "--tools", "", "--safe-mode",
-           "--strict-mcp-config", "--no-session-persistence"]
+           "--json-schema", json.dumps(agent.schema), "--output-format", "json", "--tools", "",
+           "--setting-sources", "", "--disable-slash-commands", "--strict-mcp-config", "--no-session-persistence"]
     # With a key in the environment Claude Code would bill the key instead of using the plan.
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     empty = box / "empty"
@@ -198,6 +199,8 @@ def ask(exe: str, agent: Agent, window: dict, box: pathlib.Path):
     try:
         reply = json.loads(p.stdout)
     except json.JSONDecodeError:
+        if "unknown option" in p.stderr:
+            raise Stop(f"Your Claude Code is too old for the kit ({p.stderr.strip()[:100]}). Run `claude update` first.") from None
         raise Stop(f"Claude Code did not answer as expected: {(p.stderr or p.stdout).strip()[:400]}") from None
     if reply.get("is_error"):  # not signed in, a usage limit, or a model that the plan does not have
         raise Stop(f"Claude Code says: {str(reply.get('result'))[:400]}")

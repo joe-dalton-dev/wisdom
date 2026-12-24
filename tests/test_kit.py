@@ -66,7 +66,7 @@ class Kit(unittest.TestCase):
         fake = self.home / "claude"
         fake.write_text(FAKE, encoding="utf-8")
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
-        for p in (mock.patch.object(kit, "catalogue", lambda: {"x": book}), mock.patch.object(kit.shutil, "which", lambda _: str(fake)),
+        for p in (mock.patch.object(kit, "catalogue", lambda: {"x": book}), mock.patch.object(kit.shutil, "which", lambda *_, **__: str(fake)),
                   mock.patch.dict(os.environ, {"FAKE_LOG": str(self.home / "log"), "ANTHROPIC_API_KEY": "not-to-be-used"})):
             p.start()
             self.addCleanup(p.stop)
@@ -99,6 +99,11 @@ class Kit(unittest.TestCase):
         self.assertTrue(self.sent().exists())
         # 6 readers, 1 judge, 1 passage left out at first, 1 request refused at the limit
         self.assertEqual(len((self.home / "log").read_text()), 9)
+
+    def test_an_old_claude_code_is_named(self):
+        (self.home / "claude").write_text("#!/bin/sh\necho \"error: unknown option '--x'\" >&2\nexit 1\n", encoding="utf-8")
+        with self.assertRaisesRegex(kit.Stop, "claude update"):
+            self.sent()
 
     def test_another_model_is_refused(self):
         with mock.patch.dict(os.environ, {"FAKE_MODEL": "claude-haiku-5-5"}), self.assertRaisesRegex(kit.Stop, "needs claude-opus-5-6"):

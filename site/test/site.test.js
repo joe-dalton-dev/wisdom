@@ -375,12 +375,17 @@ test("the funding pages work out every cost from the database, down to a single 
   assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
   assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
   assert.match(closed, /7 second copies/);
-  assert.doesNotMatch(closed, /Letters/);
+  // Both lists open: the core list to its books at once, the collection to its traditions, whose books come when one is asked for.
+  assert.match(closed, /<details class="list"><summary><span class="name">Core list.*?Stoics part.*?Letters.*?<details class="list"><summary><span class="name">Whole collection/s);
+  assert.match(closed, /href="\/wisdom\/funding\?open=stoic#stoic" aria-expanded="false"/);
+  assert.doesNotMatch(closed, /Couplets/);
   const open = await page("/funding?open=stoic");
+  assert.match(open, /<details class="list" open><summary><span class="name">Whole collection.*?Couplets/s);
+  assert.match(open, /href="\/wisdom\/funding\?open=all#stoic" aria-expanded="true"/);
   assert.match(open, /Letters &lt;i&gt;/);
   assert.match(open, /about \$26/);
   assert.match(open, /href="\/wisdom\/funding\/stoic\/letters"/);
-  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Letters/);
+  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Couplets/);
   const book = await page("/funding/stoic/letters");
   assert.match(book, /\$60 to \$80/);
   assert.match(book, /Donations are not open yet/);

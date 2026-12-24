@@ -1,5 +1,5 @@
 import { fundedMap } from "./collection.js";
-import { html } from "./html.js";
+import { css, html } from "./html.js";
 import { place } from "./texts.js";
 
 // Costs are never stored for a text that is not labelled yet: they are worked out here from its length and the rates in
@@ -53,14 +53,15 @@ const sumLine = (g) => {
   return [g.done > 0 && `${g.done} labelled`, g.running > 0 && `${g.running} being labelled`, g.open_high > 0 && (g.done || g.running ? `${open} still needed` : open)].filter(Boolean).join(", ");
 };
 
-/** Every text we hold with its cost, opening from tradition to author or collection to single book. ?open= names the tradition, ?genre= one of its subgenres. */
+/** The core list and the whole collection, each opening down to single books with their cost. ?open= names a tradition to open in the collection ("all" for none of them), ?genre= one of its subgenres. */
 export async function funding(s, layout) {
   const open = s.query.get("open") ?? "", asked = s.query.get("genre") ?? "";
-  const [m, traditions, books, [core], groups, funded] = await Promise.all([
+  const [m, traditions, books, [core], picked, groups, funded] = await Promise.all([
     facts(s),
     all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id GROUP BY t.id ORDER BY t.position`),
     all(s, `SELECT c.tradition, c.id, c.collection, c.title, c.author, c.language, c.words, c.status, c.cents, c.genre, ${LOW} low, ${HIGH} high FROM corpus c WHERE c.tradition = ? ORDER BY c.collection = 'Other works', c.collection, c.title`, open),
     all(s, `SELECT ${SUMS} FROM corpus c WHERE c.goal > 0`),
+    all(s, `SELECT g.id part, g.name part_name, c.tradition, c.id, c.collection, c.title, c.author, c.language, c.words, c.status, c.cents, ${LOW} low, ${HIGH} high FROM goals g JOIN corpus c ON c.goal = g.id AND c.goal > 0 JOIN traditions t ON t.id = c.tradition ORDER BY g.id, t.position, c.collection = 'Other works', c.collection, c.title`),
     all(s, `SELECT c.tradition, c.genre, g.name, ${SUMS} FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre GROUP BY c.tradition, c.genre ORDER BY g.position`),
     all(s, "SELECT c.tradition, c.id, c.title FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre WHERE c.status IN ('done', 'running') ORDER BY g.position, c.title"),
   ]);
@@ -68,24 +69,24 @@ export async function funding(s, layout) {
   const listed = only ? books.filter((c) => c.genre === only.genre) : books;
   if (!traditions.length) return null;
   const whole = traditions.reduce((a, t) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v + t[k]])), { texts: 0, done: 0, running: 0, spent: 0, running_low: 0, running_high: 0, open_low: 0, open_high: 0 });
-  const row = (name, g) => html`<tr><th scope="row">${name}</th><td data-name="Texts">${number(g.texts)}</td><td data-name="Labelled">${g.done ? `${g.done}, for ${bill(g.spent)}` : "None"}</td><td data-name="Being labelled">${g.running ? `${g.running}, ${range(g.running_low, g.running_high)}` : "None"}</td><td data-name="Still needed"><b>${range(g.open_low, g.open_high)}</b></td></tr>`;
+  const fact = (name, value) => html`<span class="fact"><small>${name}</small> ${value}</span>`;
+  const list = (name, g, opened, body) => html`<details class="list"${opened && css(" open")}><summary><span class="name">${name}</span>${fact("Texts", number(g.texts))}${fact("Labelled", g.done ? `${g.done}, for ${bill(g.spent)}` : "None")}${fact("Being labelled", g.running ? `${g.running}, ${range(g.running_low, g.running_high)}` : "None")}${fact("Still needed", range(g.open_low, g.open_high))}</summary><div class="tree">${body}</div></details>`;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
-  const shelf = (rows) => {
+  const shelf = (name, rows) => {
     const sum = { done: 0, running: 0, open_low: 0, open_high: 0 };
     for (const c of rows) {
       if (c.status === "done") sum.done++;
       else if (c.status === "running") sum.running++;
       else { sum.open_low += c.low; sum.open_high += c.high; }
     }
-    return html`<details><summary><span>${rows[0].collection}</span><small>${plural(rows.length, "text")}</small><b>${sumLine(sum)}</b></summary>${rows.map(book)}</details>`;
+    return html`<details><summary><span>${name}</span><small>${plural(rows.length, "text")}</small><b>${sumLine(sum)}</b></summary>${rows.map(book)}</details>`;
   };
   return layout(s, "What each book costs", "Funding", html`<div class="wrap"><h1>What each book costs</h1><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
-<div class="scroll"><table class="sums"><thead><tr><td></td><th scope="col">Texts</th><th scope="col">Labelled</th><th scope="col">Being labelled</th><th scope="col">Still needed</th></tr></thead><tbody>${row("Core list", core)}${row("Whole collection", whole)}</tbody></table></div>
+<div class="lists">${list("Core list", core, false, html`<p class="src">Open a part of the list, then a book.</p><div class="leaves">${[...Map.groupBy(picked, (c) => c.part).values()].map((rows) => shelf(rows[0].part_name, rows))}</div>`)}
+${list("Whole collection", whole, open !== "", html`<p class="src">Open a tradition, then an author or collection, then a book. Each book has a page of its own that you can share.</p>${traditions.map((t) => html`<section id="${t.id}"><a class="branch" href="/wisdom/funding?open=${t.id === open ? "all" : t.id}#${t.id}" aria-expanded="${String(t.id === open)}"><span>${t.name}</span><small>${plural(t.texts, "text")}</small><b>${sumLine(t)}</b></a>
+${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only ${only.name}, ${plural(only.texts, "text")}. <a href="/wisdom/funding?open=${t.id}#${t.id}">Show all of ${t.name}</a></p>`}${[...Map.groupBy(listed, (c) => c.collection).values()].map((rows) => shelf(rows[0].collection, rows))}</div>`}</section>`)}`)}</div>
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>
 ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}
-<h2>Find a book</h2><p class="src">Open a tradition, then an author or collection, then a book. Each book has a page of its own that you can share.</p>
-<div class="tree">${traditions.map((t) => html`<section id="${t.id}"><a class="branch" href="/wisdom/funding${t.id !== open && `?open=${t.id}`}#${t.id}" aria-expanded="${t.id === open}"><span>${t.name}</span><small>${plural(t.texts, "text")}</small><b>${sumLine(t)}</b></a>
-${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only ${only.name}, ${plural(only.texts, "text")}. <a href="/wisdom/funding?open=${t.id}#${t.id}">Show all of ${t.name}</a></p>`}${[...Map.groupBy(listed, (c) => c.collection).values()].map(shelf)}</div>`}</section>`)}</div>
 <h2>Where the figures come from</h2><p class="read">${m.cost_note} We use ${bill(m.cost_low)} to ${bill(m.cost_high)}, and count every text by its length in English, because a word of Chinese and a word of Greek are not the same amount of reading. Lengths come from a program, not a person, so a single book can be off by a third or more. Only Greek has been tried so far.</p>
 <p class="read">We left out ${number(left("translation"))} translations whose original we hold, since we read the original, ${number(left("copy"))} second copies, ${number(left("broken"))} files that are damaged, cut short or hold the wrong book, and ${number(left("reference"))} reference works. Where we hold only a translation, that is what would be read, until we find the original.</p></div>`);
 }

@@ -59,7 +59,7 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 ## The whole collection and its costs
 
-`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). `/wisdom/funding` opens from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
+`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/funding` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 

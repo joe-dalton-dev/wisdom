@@ -341,7 +341,12 @@ class LocalTest(unittest.TestCase):
         path.write_text(json.dumps(change, ensure_ascii=False) + "\n", encoding="utf-8")
         fixed = {r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}["5:3"]
         self.assertEqual({t["id"] for t in fixed["themes"]}, {"T0302", "T0401"})
-        for bad in ({"remove": "T0101"}, {"add": {**change["add"], "id": "T9999"}}, {"add": {**change["add"], "span": "λόγος"}}):
+        rule = {"kind": "norms", "remove": rows["5:8"]["norms"][0]["span"], "add": None, "why": "Not a rule."}
+        path.write_text(json.dumps({**change, **rule, "unit_id": rows["5:8"]["id"]}, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.assertEqual({r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}["5:8"]["norms"], [])
+        path.write_text(json.dumps(change, ensure_ascii=False) + "\n", encoding="utf-8")
+        for bad in ({"kind": "norms", "remove": "λόγος", "add": None}, {"remove": "T0101"},
+                    {"add": {**change["add"], "id": "T9999"}}, {"add": {**change["add"], "span": "λόγος"}}):
             with self.assertRaises(ValueError):
                 merge.correct({"themes": []}, rows["5:3"]["text"], [{**change, **bad}], {"T0401": ("x", "y")})
         # Another config's book joins the vault only once it has labels.

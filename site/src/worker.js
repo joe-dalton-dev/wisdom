@@ -5,6 +5,6 @@ import { reads, redeem } from "./connect.js";
 export { default } from "./index.js";
 
 export class Readers extends WorkerEntrypoint {
-  redeem(asked) { return redeem(this.env.PEOPLE, asked); }
-  reads(connection) { return reads(this.env.PEOPLE, connection); }
+  redeem(asked) { return redeem(this.env, asked); }
+  reads(connection) { return reads(this.env, connection); }
 }

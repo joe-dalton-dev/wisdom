@@ -472,6 +472,22 @@ test("a text is listed, searched and opened, and a book's funding page leads to 
   assert.match(await page("/funding/stoic/letters", ...signedIn), /href="\/wisdom\/texts\/poem\/2">Read the text/);
 });
 
+test("our notes on a translation of ours look like notes, and the page says how the two belong together", async () => {
+  const signedIn = ["private", { access: { aud: "x" } }];
+  assert.match(await page("/texts/short/1", ...signedIn), /matched by the numbers in their editions/);
+  await TEXTS.batch([TEXTS.prepare("UPDATE texts SET author = 'First Scrolls (AI-made, not checked by a person)' WHERE id = 11"), TEXTS.prepare("INSERT INTO passages VALUES (110000100002,'n','1','Note: a <doubtful> place')")]);
+  try {
+    for (const path of ["/texts/short/1", "/texts/short-english/1"]) {
+      const t = await page(path, ...signedIn);
+      assert.match(t, /<p class="src remark" lang="en" dir="ltr">Note: a &lt;doubtful&gt; place<\/p>/, path);
+      assert.match(t, /The English was made for these passages\./, path);
+      assert.doesNotMatch(t, /matched by the numbers/, path);
+    }
+  } finally {
+    await TEXTS.batch([TEXTS.prepare("UPDATE texts SET author = '' WHERE id = 11"), TEXTS.prepare("DELETE FROM passages WHERE id = 110000100002")]);
+  }
+});
+
 test("an original stands beside its translation, matched by number", async () => {
   for (const p of ["/texts/poem/1", "/texts/poem-english/1"]) {
     const t = await page(p, ...signedIn);

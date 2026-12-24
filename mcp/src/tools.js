@@ -116,8 +116,10 @@ export const TOOLS = {
       const units = comments
         ? await rows(env.DB, `SELECT 'source:' || s.id id FROM sources s JOIN books b ON b.id = s.book WHERE (?1 = '' OR s.book = ?1) AND ${tester(env) ? "1 = 1" : "s.published = 1 AND b.published = 1"}`, b ? b.id : "")
         : (b ? [b] : await rows(env.DB, `SELECT id FROM books b WHERE ${openBooks(env)}`)).map((x) => ({ id: `book:${x.id}` }));
-      const hits = await rows(env.SEARCH, `SELECT e.item, MIN(g.rank) best FROM (SELECT rowid, rank FROM graph WHERE graph MATCH ?1) g JOIN entries e ON e.id = g.rowid
-        WHERE e.unit IN (SELECT value FROM json_each(?2)) GROUP BY e.item ORDER BY best LIMIT ?3`, match, list(units.map((u) => u.id)), a.limit);
+      const within = await stretches(env, units.map((u) => u.id));
+      // The best entries are picked before `entries` is read, or a common word reads the whole table. A passage has a few entries: the original and each translation.
+      const hits = within && await rows(env.SEARCH, `SELECT e.item, MIN(g.rank) best FROM (SELECT rowid, rank FROM graph WHERE graph MATCH ?1 AND (${within}) ORDER BY rank LIMIT ?2) g JOIN entries e ON e.id = g.rowid
+        GROUP BY e.item ORDER BY best LIMIT ?3`, match, a.limit * 8, a.limit) || [];
       if (comments) return { results: await notes(env, hits.map((h) => h.item), a.query, 900), note: hits.length ? "Commentary gives the writer's own view, not findings of ours." : "Nothing found." };
       const results = await passages(env, hits.map((h) => h.item));
       return { results, credits: await credits(env, [...new Set(results.map((r) => r.book))]), note: results.length ? NOTICE : "Nothing found. Try fewer words, or search_texts for the rest of the collection." };
@@ -286,6 +288,17 @@ function wanted(question) {
   return match;
 }
 
+/** The rows of `graph` that belong to these units, as a condition. The indexer numbers the entries of a unit in one go, so each unit is one stretch. */
+async function stretches(env, units) {
+  const found = await rows(env.SEARCH, "SELECT (SELECT MIN(id) FROM entries WHERE unit = value) a, (SELECT MAX(id) FROM entries WHERE unit = value) b FROM json_each(?)", list(units));
+  const joined = [];
+  for (const { a, b } of found.filter((x) => x.a !== null).sort((x, y) => x.a - y.a)) {
+    if (joined.length && joined.at(-1).b + 1 === a) joined.at(-1).b = b;
+    else joined.push({ a, b });
+  }
+  return joined.map(({ a, b }) => `rowid BETWEEN ${Number(a)} AND ${Number(b)}`).join(" OR ");
+}
+
 /** For each book, the names of the themes nobody looked for in it. */
 async function skipped(env, books) {
   const [found, labels] = await Promise.all([
@@ -312,9 +325,11 @@ async function notes(env, ids, question, length) {
   });
 }
 
-/** Runs a tool. A mistake of the caller comes back as an explanation; anything else is logged and told in plain words. */
-export async function call(name, env, args) {
+/** Runs a tool, unless `refused` gives a reason not to. A mistake of the caller comes back as an explanation; anything else is logged and told in plain words. */
+export async function call(name, env, args, refused = async () => null) {
   try {
+    const reason = await refused();
+    if (reason) throw new Mistake(reason);
     return { content: [{ type: "text", text: JSON.stringify(await TOOLS[name].run(env, args)) }] };
   } catch (e) {
     if (!(e instanceof Mistake)) console.error(JSON.stringify({ message: "tool failed", tool: name, error: String(e), stack: e?.stack }));

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import worker from "../src/index.js";
 import { refresh } from "../src/indexer.js";
 import { TOOLS } from "../src/tools.js";
+import { A_DAY, A_MINUTE, person, refused } from "../src/limit.js";
 import { databases } from "./data.js";
 
 let proxy, env, client;
@@ -13,6 +14,7 @@ const connect = async (e) => {
   await c.connect(new StreamableHTTPClientTransport(new URL("https://mcp.firstscrolls.com/mcp"), { fetch: (url, init) => worker.fetch(new Request(url, init), e, signedIn) }));
   return c;
 };
+const again = () => env.SEARCH.prepare("DELETE FROM calls").run();
 const raw = async (name, args, c = client) => { const r = await c.callTool({ name, arguments: args }); return { error: r.isError === true, text: r.content[0].text }; };
 const use = async (name, args, c) => { const r = await raw(name, args, c); assert.equal(r.error, false, r.text); return JSON.parse(r.text); };
 
@@ -22,6 +24,7 @@ before(async () => {
   env = { ...env, AUDIENCE: "tester" };
   client = await connect(env);
 });
+beforeEach(again);
 after(() => proxy.dispose());
 
 test("nobody gets in without the sign-in", async () => {
@@ -97,4 +100,28 @@ test("mistakes are explained, and no input reaches the SQL", async () => {
   assert.equal((await use("search_texts", { query: `wisdom" OR 1=1) -- NEAR(` })).results.length, 0);
   assert.equal((await use("find_texts", { title_or_author: "' OR '1'='1" })).total, 0);
   assert.equal((await use("find_texts", { title_or_author: "λόγος".repeat(8) })).total, 0);
+});
+
+test("each person has a limit by the minute and by the day, and refused calls are not counted", async () => {
+  const at = 1_800_000_000_000 - (1_800_000_000_000 % 86_400_000), db = env.SEARCH;
+  const a = await person({ getIdentity: async () => ({ email: "A@example.com" }) }), b = await person({ getIdentity: async () => ({ email: "b@example.com" }) });
+  assert.equal(a, await person({ getIdentity: async () => ({ email: "a@example.com " }) }));
+  assert.equal(await person({ getIdentity: async () => undefined }), await person({ getIdentity: async () => { throw new Error("down"); } }));
+  assert.ok(!a.includes("@"));
+  let done = 0;
+  for (let minute = 0; done < A_DAY; minute++) {
+    for (let i = 0; i < A_MINUTE && done < A_DAY; i++, done++) assert.equal(await refused(db, a, at + minute * 60_000), null);
+    if (done < A_DAY) for (let i = 0; i < 3; i++) assert.match(await refused(db, a, at + minute * 60_000), /a minute/);
+  }
+  assert.match(await refused(db, a, at + 3_600_000), /a day/);
+  assert.equal(await refused(db, b, at + 3_600_000), null);
+  assert.equal(await refused(db, a, at + 86_400_000), null);
+});
+
+test("over the limit a tool explains itself and reads nothing", async () => {
+  await use("list_themes", {});
+  await env.SEARCH.prepare("UPDATE calls SET of_day = ?").bind(A_DAY).run();
+  const r = await raw("list_themes", {});
+  assert.ok(r.error);
+  assert.match(r.text, /500 calls a day/);
 });

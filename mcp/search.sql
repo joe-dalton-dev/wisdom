@@ -14,3 +14,7 @@ CREATE TABLE units (id TEXT PRIMARY KEY, stamp TEXT NOT NULL) WITHOUT ROWID;    
 CREATE TABLE texts (id INTEGER PRIMARY KEY, stamp TEXT NOT NULL, upto INTEGER NOT NULL, done INTEGER NOT NULL);  -- upto = the last passage indexed
 CREATE TABLE run (id INTEGER PRIMARY KEY CHECK (id = 1), until INTEGER NOT NULL, note TEXT NOT NULL);  -- only one run at a time
 INSERT INTO run VALUES (1, 0, '');
+CREATE TABLE calls (                            -- src/limit.js: how often each person used the tools; kept when the index is built again
+  person TEXT PRIMARY KEY,                      -- a hash, never the address
+  day INTEGER NOT NULL, of_day INTEGER NOT NULL, minute INTEGER NOT NULL, of_minute INTEGER NOT NULL
+) WITHOUT ROWID;

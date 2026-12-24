@@ -1,14 +1,15 @@
 # Search for AI agents (MCP)
 
-Lets an AI agent search and read the graph and the texts, at `https://mcp.firstscrolls.com/mcp`. It only reads. It is a Worker of its own, apart from the website, and has no access to the database of people who signed up.
+Lets an AI agent search and read the graph and the texts, at `https://mcp.firstscrolls.com/mcp`. Its tools only read; the one thing it writes is a count of calls per person. It is a Worker of its own, apart from the website, and has no access to the database of people who signed up.
 
 | File | Does |
 | --- | --- |
 | `src/index.js` | The address agents connect to. Answers 403 unless Cloudflare Access signed the person in |
 | `src/tools.js` | The eight tools, and what each kind of visitor may read |
+| `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC) |
 | `src/indexer.js` | A second Worker, without an address, that keeps the full-text index up to date every hour |
 | `src/fold.js` | Accents, vowel points and Chinese signs in the index and in a question |
-| `search.sql` | The index: database `wisdom-search`. It holds no copy of the words |
+| `search.sql` | The index: database `wisdom-search`. It holds no copy of the words. Also the table `calls` for the limits, with a hash in place of each person |
 
 `npm install`, then `npm test`.
 

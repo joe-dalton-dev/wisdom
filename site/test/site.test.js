@@ -489,3 +489,17 @@ test("a text whose rights are not cleared never shows its words", async () => {
   }
   assert.match(await page("/funding/stoic/couplets", ...signedIn), /About the copy we hold/);
 });
+
+test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {
+  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
+  for (const mode of ["public", "soon"]) {
+    const r = await ask(mode), t = await r.text();
+    assert.equal(r.status, 200);
+    assert.match(t, /A &amp; B<\/p>.*mailto:hello@example\.org/s);
+  }
+  assert.match(await (await ask("public", { IMPRINT_ADDRESS: "Street 1\n12345 Town" })).text(), /A &amp; B<br>Street 1<br>12345 Town/);
+  assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/impressum"/);
+  assert.equal((await get("/impressum")).status, 404); // nothing set: the footer leads to the main website
+  assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
+  assert.equal((await get("/impressum", "private")).status, 403);
+});

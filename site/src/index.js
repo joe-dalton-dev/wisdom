@@ -1,6 +1,6 @@
 import { FONTS } from "./fonts.js";
 import { answer, gate, reader, remember, takes } from "./people.js";
-import { home, soon, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
+import { home, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -21,6 +21,7 @@ const ROUTES = [
   [/^\/notes\/([a-z][a-z0-9.-]*)$/, note],
   [/^\/writers$/, writer],
   [/^\/credits$/, credits],
+  [/^\/impressum$/, impressum],
   [/^\/funding$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
   [/^\/texts$/, library],
@@ -71,9 +72,9 @@ export default {
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     const headers = { ...HEADERS, "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
-    if (closed && path !== "/") return Response.redirect(new URL(base || "/", url).toString(), 302);
+    if (closed && path !== "/" && !(path === "/impressum" && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
-    const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams };
+    const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
     let cache = open ? globalThis.caches?.default : undefined;
     try {
       if (signup) {
@@ -107,7 +108,7 @@ export default {
       };
       const kept = await cache?.match(key);
       if (kept) return signup ? new Response(kept.body, { headers }) : kept;
-      if (closed) return keep(new Response(local(await soon(site), base), { headers }));
+      if (closed && path === "/") return keep(new Response(local(await soon(site), base), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
         if (!m) continue;

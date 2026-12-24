@@ -51,6 +51,10 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 `PEOPLE` is a database of its own because a load of the graph replaces its tables. Never load anything else into it.
 
+### Impressum
+
+`/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's Impressum.
+
 ### A domain of its own
 
 On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off.

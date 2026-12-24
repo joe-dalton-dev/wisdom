@@ -49,7 +49,14 @@ ${(!s.open || s.closed) && html`<div class="private"><p>${s.open ? "Private prev
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
 <p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
-<p><a href="https://joedalton.us/impressum">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
+<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
+}
+
+/** Who is responsible for the site. The details are set on the deployed Worker (IMPRINT_*), so that they stay out of this repository. */
+export async function impressum(s) {
+  const { name, email, address } = s.imprint ?? {};
+  if (!name) return null;
+  return layout(s, "Impressum", null, html`<div class="wrap"><h1>Impressum</h1><p class="lead">Responsible for this site</p><p>${name}${address && address.split("\n").map((line) => html`<br>${line}`)}</p>${email && html`<p>Email: <a href="mailto:${email}">${email}</a></p>`}</div>`, s.alone ? html`` : undefined);
 }
 
 const original = (p, f, tag = "or") =>

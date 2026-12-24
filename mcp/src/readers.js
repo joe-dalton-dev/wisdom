@@ -11,7 +11,7 @@ import { answer } from "./server.js";
 
 const HERE = "https://agents.firstscrolls.com";
 const SITE = "https://firstscrolls.com";
-const WAIT = 3600; // seconds for signing in to the site: a new reader first has to find our email
+const WAIT = 4500; // seconds for signing in to the site: a new reader first has to find our email. The site waits an hour
 const DAYS = 30; // how long a connection lasts; the site ends it after the same time
 const HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY",

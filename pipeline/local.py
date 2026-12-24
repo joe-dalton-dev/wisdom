@@ -2,7 +2,8 @@
 
   doctor     check Ollama and each model: installed, fits the card, honours the format, reads the full prompt
   split      New Testament: download the Greek, cut it into verses, line up the English translations
-             Stoics (config with edition_root): cut the Greek or Latin into passages, Tamil into couplets
+             Stoics (config with edition_root): cut the Greek or Latin into passages, Tamil into couplets,
+             Akkadian into verses
   twins      passages in nearly the same words with different themes, for a last look; sends nothing
   estimate   what panel would cost; sends nothing
   reference  Claude labels 36 windows as the reference set (costs money; asks first; see --max-usd)

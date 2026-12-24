@@ -9,6 +9,10 @@ Texts: Perseus Digital Library, CC BY-SA 4.0. The local copy is checked against 
 A book with `format: couplets` (the Tirukkural) is a plain text file instead: '@@@ PAGE n title' opens a chapter and
 each 'number<TAB>line / line' is one couplet, kept whole and cited by its number. The chapter titles are the tradition's
 own subject headings, so they are stored for the site and for checking the labels, but never shown to the readers.
+
+A book with `format: verses` (the Enuma Elish) is a plain text file of numbered lines, grouped into verses beforehand:
+'@@@ PAGE n title' opens a tablet and each '3-4<TAB>line / line' is one verse, cited as I 3-4. Brackets around signs that
+the editor restored are taken out of the text the readers see and kept in `printed`.
 """
 from __future__ import annotations
 
@@ -25,7 +29,8 @@ EDITION_VERSION = "edition-0.1.0"
 MAX_WORDS = 35  # a passage may be longer only if it is one sentence without a half-stop near its middle
 _TEI = "{http://www.tei-c.org/ns/1.0}"
 _SKIP = {"note", "head", "del", "sic", "gap", "pb", "milestone", "bibl", "label"}
-_LANG = {"grc": "ancient Greek", "lat": "Latin", "tam": "classical Tamil"}
+_LANG = {"grc": "ancient Greek", "lat": "Latin", "tam": "classical Tamil",
+         "akk": "Akkadian (Standard Babylonian, in transcription)"}
 
 NOTE = ("Each target is a passage of {title}, in {lang}. Judge the {lang}. Copy every span, condition and sanction "
         "from the {lang}, exactly as printed. Write all other free text (action, addressee, target, reason, proposal "
@@ -123,12 +128,44 @@ def couplets(book: dict, path: pathlib.Path) -> list[dict]:
     return units
 
 
+def _roman(n: int) -> str:
+    out = ""
+    for value, digit in ((10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        out, n = out + digit * (n // value), n % value
+    return out
+
+
+def verses(book: dict, path: pathlib.Path) -> list[dict]:
+    """Every line of every tablet must be there once, in order: `tablets` in the config gives the number of lines of each."""
+    units, last, ch, title, k = [], {}, 0, "", 0
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        if m := re.match(r"@@@ PAGE (\d+) (.+)", line):
+            ch, title, k = int(m[1]), m[2].strip(), 0
+            last[ch] = 0
+        elif m := re.match(r"(\d+)(?:-(\d+))?\t(.+)", line):
+            first, end = int(m[1]), int(m[2] or m[1])
+            printed = [clean(x) for x in m[3].split(" / ")]
+            if not ch or first != last[ch] + 1 or len(printed) != end - first + 1:
+                raise SystemExit(f"{path.name}: tablet {ch}, line {m[1]} is out of order or its lines do not match its numbers")
+            last[ch], k = end, k + 1
+            lines = [clean(re.sub(r"[\[\]⸢⸣]", "", x)) for x in printed]
+            uid = f"{book['id']}.{ch:03d}.{k:03d}"
+            units.append({"id": uid, "book": book["id"], "chapter": ch, "verse": k, "para": uid,
+                          "ref": f"{_roman(ch)} {first}" + (f"-{end}" if end > first else ""), "text": " ".join(lines),
+                          "lines": lines, "printed": printed, "chapter_title": title, "flag": "", "words": []})
+    if last != dict(enumerate(book["tablets"], 1)):
+        raise SystemExit(f"{path.name}: expected tablets of {book['tablets']} lines, found {last}")
+    return units
+
+
 def split_book(book: dict, root: pathlib.Path) -> list[dict]:
     path = root / book["edition"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != book["sha256"]:
         raise SystemExit(f"{path} is not the file this config was made for (its hash differs).")
     if book.get("format") == "couplets":
         return couplets(book, path)
+    if book.get("format") == "verses":
+        return verses(book, path)
     drop, units, count = book.get("drop_levels", 0), [], {}
     found = [(nums[drop:], text) for nums, text in sections(path)]
     alone = collections.Counter(tuple(nums[:-1]) for nums, _ in found)

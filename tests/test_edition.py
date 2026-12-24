@@ -66,6 +66,26 @@ class Edition(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 edition.run_split(cfg)
 
+    def test_verses_are_cited_by_tablet_and_line(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = pathlib.Path(t) / "e.txt"
+            f.write_text("# head\n\n@@@ PAGE 1 Tablet I\n1-2\tenūma eliš lā nabû šamāmū / šap[liš] ammatum\n3\tapsû-ma rēštû\n\n"
+                         "@@@ PAGE 4 Tablet IV\n1\tiddûšum-ma parak rubûtim\n", encoding="utf-8")
+            book = {"id": "e", "format": "verses", "edition": "e.txt", "tablets": [3, 1]}
+            book["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+            with self.assertRaises(SystemExit):  # tablet 4 where tablet 2 is expected
+                edition.split_book(book, pathlib.Path(t))
+            f.write_text(f.read_text(encoding="utf-8").replace("PAGE 4 Tablet IV", "PAGE 2 Tablet II"), encoding="utf-8")
+            book["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+            units = edition.split_book(book, pathlib.Path(t))
+            self.assertEqual([(u["id"], u["ref"]) for u in units],
+                             [("e.001.001", "I 1-2"), ("e.001.002", "I 3"), ("e.002.001", "II 1")])
+            self.assertEqual(units[0]["text"], "enūma eliš lā nabû šamāmū šapliš ammatum")
+            self.assertEqual(units[0]["printed"][1], "šap[liš] ammatum")
+            book["tablets"] = [4, 1]  # a line is missing
+            with self.assertRaises(SystemExit):
+                edition.split_book(book, pathlib.Path(t))
+
     def test_tamil_vowel_signs_count_in_spans(self):
         self.assertTrue(span_ok("அகர முதல,", "அகர முதல எழுத்தெல்லாம்"))
         self.assertFalse(span_ok("அகரா முதல", "அகர முதல எழுத்தெல்லாம்"))

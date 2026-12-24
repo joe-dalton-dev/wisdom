@@ -66,6 +66,7 @@ export async function layout(s, title, here, body, credits) {
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
+${!credits && html`<p><a href="/wisdom/agents">Working with agents</a>: use First Scrolls from Claude, ChatGPT and other AI services.</p>`}
 <p>We study texts, not people. No judgment of anyone’s faith.</p>
 <p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
 <p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Privacy</a></p></div></footer></body></html>`;

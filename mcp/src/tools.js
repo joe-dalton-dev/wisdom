@@ -1,5 +1,6 @@
 // What agents can do with the graph: look, search and read. Every query here is a SELECT, and every answer names its source and rights.
 import { z } from "zod";
+import { BLOCKED, MARK } from "../../site/src/europe.js";
 import { ask } from "./fold.js";
 import { TEXT } from "./indexer.js";
 
@@ -27,10 +28,12 @@ const like = (s) => { // D1 takes patterns of up to 50 bytes
   return `%${p}%`;
 };
 
-/** Who is asking decides what is open. Testers also see books not yet published and texts whose rights are not settled. Anything unknown counts as a visitor. */
+/** Who is asking decides what is open. Testers see everything that is not withheld. A reader sees the books and kinds of rights that the site names for them
+ *  (BOOKS, RIGHTS), and nothing without them. In Europe (COUNTRY) the databases themselves leave blocked words out: readers.js. */
 const tester = (env) => env.AUDIENCE === "tester";
-const openTexts = (env, t = "") => `${t}withheld = '' AND ${t}rights IN (${tester(env) ? "'free', 'noncommercial', 'check'" : "'free', 'noncommercial'"})`;
-const openBooks = (env, b = "b.") => (tester(env) ? "1 = 1" : `${b}published = 1`);
+const quoted = (xs) => (xs ?? []).filter((x) => /^[a-z0-9_]+$/.test(x)).map((x) => `'${x}'`).join(", ");
+const openTexts = (env, t = "") => `${t}withheld = '' AND ${t}rights IN (${tester(env) ? "'free', 'noncommercial', 'check'" : quoted(env.RIGHTS?.filter((x) => x === "free" || x === "noncommercial"))})`;
+const openBooks = (env, column = "b.id") => (tester(env) ? "1 = 1" : `${column} IN (${quoted(env.BOOKS)})`);
 
 async function book(env, id) {
   const [b] = await rows(env.DB, `SELECT * FROM books b WHERE (id = ?1 OR title = ?1 COLLATE NOCASE OR short = ?1 COLLATE NOCASE) AND ${openBooks(env)}`, id);
@@ -87,7 +90,7 @@ export const TOOLS = {
       return {
         what: "First Scrolls is a knowledge graph of religious and philosophical texts. Labelled books carry themes, rules, people and commentary for every passage. The other texts are there as plain words.",
         labelled_books: books, texts_without_labels: { ...all, by_language: languages },
-        how_labels_were_made: NOTICE, rights: tester(env) ? RIGHTS : { free: RIGHTS.free, noncommercial: RIGHTS.noncommercial }, updated: updated?.value, site: SITE,
+        how_labels_were_made: NOTICE, blocked_in_europe: env.COUNTRY ? "This connection was made from Europe. Texts that are not cleared there are left out or marked." : undefined, rights: tester(env) ? RIGHTS : { free: RIGHTS.free, noncommercial: RIGHTS.noncommercial }, updated: updated?.value, site: SITE,
       };
     },
   },
@@ -114,12 +117,12 @@ export const TOOLS = {
       const b = a.book && (await book(env, a.book)), match = wanted(a.query);
       const comments = a.in === "commentary";
       const units = comments
-        ? await rows(env.DB, `SELECT 'source:' || s.id id FROM sources s JOIN books b ON b.id = s.book WHERE (?1 = '' OR s.book = ?1) AND ${tester(env) ? "1 = 1" : "s.published = 1 AND b.published = 1"}`, b ? b.id : "")
+        ? await rows(env.DB, `SELECT 'source:' || s.id id FROM sources s JOIN books b ON b.id = s.book WHERE (?1 = '' OR s.book = ?1) AND ${openBooks(env)}`, b ? b.id : "")
         : (b ? [b] : await rows(env.DB, `SELECT id FROM books b WHERE ${openBooks(env)}`)).map((x) => ({ id: `book:${x.id}` }));
       const within = await stretches(env, units.map((u) => u.id));
       // The best entries are picked before `entries` is read, or a common word reads the whole table. A passage has a few entries: the original and each translation.
       const hits = within && await rows(env.SEARCH, `SELECT e.item, MIN(g.rank) best FROM (SELECT rowid, rank FROM graph WHERE graph MATCH ?1 AND (${within}) ORDER BY rank LIMIT ?2) g JOIN entries e ON e.id = g.rowid
-        GROUP BY e.item ORDER BY best LIMIT ?3`, match, a.limit * 8, a.limit) || [];
+        WHERE ${await cleared(env)} GROUP BY e.item ORDER BY best LIMIT ?3`, match, a.limit * (env.COUNTRY ? 24 : 8), a.limit) || [];
       if (comments) return { results: await notes(env, hits.map((h) => h.item), a.query, 900), note: hits.length ? "Commentary gives the writer's own view, not findings of ours." : "Nothing found." };
       const results = await passages(env, hits.map((h) => h.item));
       return { results, credits: await credits(env, [...new Set(results.map((r) => r.book))]), note: results.length ? NOTICE : "Nothing found. Try fewer words, or search_texts for the rest of the collection." };
@@ -174,7 +177,7 @@ export const TOOLS = {
         rows(env.DB, "SELECT original, gloss FROM reading_words WHERE passage = ? ORDER BY position", p.id),
         rows(env.DB, "SELECT title, text FROM reading_notes WHERE passage = ? ORDER BY position", p.id),
         rows(env.DB, "SELECT r.name, n.note FROM translation_notes n JOIN translators r ON r.id = n.translator WHERE n.passage = ?", p.id),
-        rows(env.DB, `SELECT n.id FROM note_passages x JOIN notes n ON n.id = x.note JOIN sources s ON s.id = n.source WHERE x.passage = ? AND ${tester(env) ? "1 = 1" : "s.published = 1"} ORDER BY s.position, n.position`, p.id),
+        rows(env.DB, `SELECT n.id FROM note_passages x JOIN notes n ON n.id = x.note JOIN sources s ON s.id = n.source WHERE x.passage = ? AND ${openBooks(env, "s.book")} ORDER BY s.position, n.position`, p.id),
       ]);
       const kind = (k) => found.filter((f) => f.kind === k).map((f) => some({ name: f.name, detail: f.detail, confidence: f.confidence === "none" ? "" : f.confidence, only_in_passing: f.in_passing ? true : undefined, words: f.words }));
       return some({
@@ -252,7 +255,7 @@ export const TOOLS = {
       const [t] = await rows(env.TEXTS, "SELECT * FROM texts WHERE slug = ?", a.text);
       if (!t) throw new Mistake(`No text "${a.text}". find_texts gives the names.`);
       const [open] = await rows(env.TEXTS, `SELECT id FROM texts WHERE id = ? AND ${openTexts(env)}`, t.id);
-      if (!open) throw new Mistake(`"${t.title}" is in the collection, but its rights do not allow showing its words.`);
+      if (!open) throw new Mistake(`"${t.title}" is in the collection, but ${t.withheld === BLOCKED ? "it is blocked in Europe until we get clarity on this text." : "its rights do not allow showing its words."}`);
       const head = { ...describe(t), credit: t.credit, source: t.url, what_the_rights_mean: RIGHTS[t.rights] };
       if (a.part === undefined) {
         const [parts, others] = await Promise.all([
@@ -299,6 +302,14 @@ async function stretches(env, units) {
   return joined.map(({ a, b }) => `rowid BETWEEN ${Number(a)} AND ${Number(b)}`).join(" OR ");
 }
 
+/** In Europe a blocked text must not be found by its words either. EU stands for a place in Europe we don't know. */
+async function cleared(env) {
+  if (!env.COUNTRY) return "1 = 1";
+  const ok = await rows(env.DB, "SELECT kind, id FROM europe WHERE not_in = '' OR (?1 <> 'EU' AND instr(not_in, ?1) = 0)", env.COUNTRY);
+  const of = (kind, before = "") => ok.filter((x) => x.kind === kind && /^[\w.-]+$/.test(x.id)).map((x) => `'${before}${x.id}'`).join(", ");
+  return `CASE e.kind WHEN 'original' THEN e.unit IN (${of("book", "book:")}) WHEN 'translation' THEN e.translator IN (${of("translation")}) ELSE e.unit IN (${of("source", "source:")}) END`;
+}
+
 /** For each book, the names of the themes nobody looked for in it. */
 async function skipped(env, books) {
   const [found, labels] = await Promise.all([
@@ -313,7 +324,7 @@ async function skipped(env, books) {
 async function notes(env, ids, question, length) {
   if (!ids.length) return [];
   const [found, about] = await Promise.all([
-    rows(env.DB, `SELECT n.*, s.author, s.work, s.licence, s.credit, s.url, s.placed FROM notes n JOIN sources s ON s.id = n.source JOIN books b ON b.id = s.book WHERE n.id IN (SELECT value FROM json_each(?)) AND ${tester(env) ? "1 = 1" : "s.published = 1 AND b.published = 1"}`, list(ids)),
+    rows(env.DB, `SELECT n.*, s.author, s.work, s.licence, s.credit, s.url, s.placed FROM notes n JOIN sources s ON s.id = n.source JOIN books b ON b.id = s.book WHERE n.id IN (SELECT value FROM json_each(?)) AND ${openBooks(env)}`, list(ids)),
     rows(env.DB, "SELECT x.note, b.title || ' ' || p.ref ref FROM note_passages x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE x.note IN (SELECT value FROM json_each(?)) ORDER BY p.position", list(ids)),
   ]);
   const word = question.match(/[\p{L}\p{N}]{3,}/u)?.[0].toLowerCase();
@@ -330,7 +341,7 @@ export async function call(name, env, args, refused = async () => null) {
   try {
     const reason = await refused();
     if (reason) throw new Mistake(reason);
-    return { content: [{ type: "text", text: JSON.stringify(await TOOLS[name].run(env, args)) }] };
+    return { content: [{ type: "text", text: JSON.stringify(await TOOLS[name].run(env, args)).replaceAll(MARK, `[${BLOCKED}]`) }] };
   } catch (e) {
     if (!(e instanceof Mistake)) console.error(JSON.stringify({ message: "tool failed", tool: name, error: String(e), stack: e?.stack }));
     const text = e instanceof Mistake ? e.message : /time|limit|overload|reset/i.test(String(e)) ? "The search took too long. Use rarer words, or limit it to a language, an author or one text." : "The database did not answer. Please try again in a minute.";

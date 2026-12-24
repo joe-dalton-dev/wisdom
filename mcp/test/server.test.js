@@ -80,9 +80,9 @@ test("closed texts give no words, not even when the index still holds them", asy
   assert.equal((await use("find_texts", { title_or_author: "Closed" })).total, 0);
 });
 
-test("a visitor gets only published books and settled rights", async () => {
+test("a reader gets only the books and rights named for them", async () => {
   for (const AUDIENCE of [undefined, "reader", "TESTER"]) {
-    const visitor = await connect({ ...env, AUDIENCE });
+    const visitor = await connect({ ...env, AUDIENCE, BOOKS: ["ench"], RIGHTS: ["free", "noncommercial"] });
     assert.deepEqual((await use("about_the_collection", {}, visitor)).labelled_books.map((b) => b.id), ["ench"]);
     assert.equal((await use("search_labelled_books", { query: "word" }, visitor)).results.length, 0);
     assert.equal((await use("search_labelled_books", { query: "wisdom", in: "commentary" }, visitor)).results.length, 0);
@@ -110,12 +110,12 @@ test("each person has a limit by the minute and by the day, and refused calls ar
   assert.ok(!a.includes("@"));
   let done = 0;
   for (let minute = 0; done < A_DAY; minute++) {
-    for (let i = 0; i < A_MINUTE && done < A_DAY; i++, done++) assert.equal(await refused(db, a, at + minute * 60_000), null);
-    if (done < A_DAY) for (let i = 0; i < 3; i++) assert.match(await refused(db, a, at + minute * 60_000), /a minute/);
+    for (let i = 0; i < A_MINUTE && done < A_DAY; i++, done++) assert.equal(await refused(db, a, undefined, at + minute * 60_000), null);
+    if (done < A_DAY) for (let i = 0; i < 3; i++) assert.match(await refused(db, a, undefined, at + minute * 60_000), /a minute/);
   }
-  assert.match(await refused(db, a, at + 3_600_000), /a day/);
-  assert.equal(await refused(db, b, at + 3_600_000), null);
-  assert.equal(await refused(db, a, at + 86_400_000), null);
+  assert.match(await refused(db, a, undefined, at + 3_600_000), /a day/);
+  assert.equal(await refused(db, b, undefined, at + 3_600_000), null);
+  assert.equal(await refused(db, a, undefined, at + 86_400_000), null);
 });
 
 test("over the limit a tool explains itself and reads nothing", async () => {

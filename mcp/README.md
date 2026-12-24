@@ -1,12 +1,17 @@
 # Search for AI agents (MCP)
 
-Lets an AI agent search and read the graph and the texts, at `https://mcp.firstscrolls.com/mcp`. Its tools only read; the one thing it writes is a count of calls per person. It is a Worker of its own, apart from the website, and has no access to the database of people who signed up.
+Lets an AI agent search and read the graph and the texts. Its tools only read; the one thing it writes is a count of calls per person. There are two Workers with the same tools, both apart from the website and without access to the database of people who signed up:
+
+- `wisdom-mcp`, private, at `https://mcp.firstscrolls.com/mcp`: for the people Cloudflare Access lets in.
+- `wisdom-agents`, for readers with a free First Scrolls account. **Built, not open:** it has no address until the owner opens it.
 
 | File | Does |
 | --- | --- |
-| `src/index.js` | The address agents connect to. Answers 403 unless Cloudflare Access signed the person in |
+| `src/index.js` | The private address. Answers 403 unless Cloudflare Access signed the person in |
+| `src/readers.js` | The address for readers: signing in (OAuth), and the Europe block |
+| `src/server.js` | The MCP server both use |
 | `src/tools.js` | The eight tools, and what each kind of visitor may read |
-| `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC) |
+| `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC), and 50,000 a day for all readers together |
 | `src/indexer.js` | A second Worker, without an address, that keeps the full-text index up to date every hour |
 | `src/fold.js` | Accents, vowel points and Chinese signs in the index and in a question |
 | `search.sql` | The index: database `wisdom-search`. It holds no copy of the words. Also the table `calls` for the limits, with a hash in place of each person |
@@ -20,12 +25,20 @@ Lets an AI agent search and read the graph and the texts, at `https://mcp.firsts
 
 A sign-in lasts two weeks.
 
+## How readers sign in
+
+1. The AI service finds the sign-in by itself, registers (or shows its metadata document) and sends the reader to `/authorize`. That page names the app and where its access goes.
+2. Continue leads to `firstscrolls.com/connect`, where the reader signs in to the site and says yes.
+3. The site sends them back to `/callback` with a code that works once. This Worker exchanges it with the site for a connection: a random id, no email address.
+4. At every request this Worker asks the site what that connection may read (`reads` in the site's class `Readers`, a service binding). The answer is nothing once the reader disconnected, deleted the account, or 30 days have passed.
+
+Both cookies on the way stay in the reader's browser, so a sign-in that somebody else started can't be finished there. `OAUTH_KV` holds the tokens as hashes.
+
 ## Who sees what
 
-Who may sign in is set in the Access application "First Scrolls for AI agents (private)". `AUDIENCE` in `wrangler.jsonc` sets what they get:
-
-- `tester`: everything the private site shows, also texts whose rights are not settled (marked as such).
-- anything else, or missing: books with `published = 1`, and texts whose `rights` are `free` or `noncommercial`.
+- Private: `AUDIENCE` is `tester`. Everything the private site shows, also texts whose rights are not settled (marked as such).
+- Readers: the books and kinds of rights the site names, from its table `levels`. Without an answer, nothing.
+- Readers in Europe: words that are not cleared there are left out of the texts and of the search (`site/src/europe.js`). The AI service calls from its own servers, so the country is the one the reader was in when they connected.
 
 Texts with a reason in `withheld`, or `rights = 'no'`, are never indexed and never shown. Both columns are read from `wisdom-texts` at every question, so a change counts at once. Every result carries its credit line, licence and a link to its page.
 
@@ -35,4 +48,4 @@ Each hour the indexer compares what it has with the two source databases and rep
 
 ## Claude's connector directory
 
-Built to its [review criteria](https://claude.com/docs/connectors/building/review-criteria): read-only tools with titles and hints, OAuth, plain error messages. Before it could be submitted it would still need `AUDIENCE` for visitors, a sign-in open to them, a public help page, a privacy policy, an icon and a test account.
+Built to its [review criteria](https://claude.com/docs/connectors/building/review-criteria): read-only tools with titles and hints, OAuth, plain error messages. Before it could be submitted it would still need the address for readers to be open, a public help page, a privacy policy, an icon and a test account.

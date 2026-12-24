@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "check": "wrangler deploy --dry-run --outdir /tmp/w/mcp && wrangler deploy --dry-run --config wrangler.index.jsonc --outdir /tmp/w/index"
+    "check": "wrangler deploy --dry-run --outdir /tmp/w/mcp && wrangler deploy --dry-run --config wrangler.index.jsonc --outdir /tmp/w/index && wrangler deploy --dry-run --config wrangler.readers.jsonc --outdir /tmp/w/readers"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "agents": "^0.38.1",
     "zod": "^4.6.7"

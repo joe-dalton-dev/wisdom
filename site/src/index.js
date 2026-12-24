@@ -62,7 +62,7 @@ function plain(url, path, mode, country) {
 
 /** The pages write every address as /wisdom/... On a domain of its own (ROOT_HOST) the site starts at /, so that part is taken off.
     Text on a page can't be hit: html`...` never leaves a bare quotation mark in it. */
-const rooted = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)=")\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
+const rooted = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)="|url\()\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
 function moved(response, base) {
   if (base) return response;
   const headers = new Headers(response.headers), cookies = response.headers.getSetCookie();
@@ -87,7 +87,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/wisdom(?=\/|$)/, "").replace(/\/+$/, "") || "/";
     const base = env.ROOT_HOST && url.hostname === env.ROOT_HOST ? "" : "/wisdom";
-    const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
+    const font = path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     // Once open, the site has one address. The form of an old page is not worth carrying over, so only reading is sent on.
     if (open && base && env.MOVED === "on" && env.ROOT_HOST && reads) return Response.redirect(`https://${env.ROOT_HOST}${path}${url.search}`, 301);

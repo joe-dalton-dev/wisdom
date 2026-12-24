@@ -116,6 +116,10 @@ Every text of the collection can be read on the private site before anyone label
 
 When a book gets its labels and pages of its own, add it under `already:`.
 
+`within` lists translations that are one chapter of a larger book, such as Sinuhe in Records of the Past (`config/within.csv`). `titles:` gives English titles to texts whose source names them in another language.
+
+Letters most devices lack (Egyptian ꜣ ꜥ, ḏ with a mark on the next i, Sanskrit ṛ) come from a font of our own in `fonts.js`, 57 KB, cut from Gentium Book Plus (SIL Open Font License). A browser fetches it only for pages in those languages or with such letters. Languages: the `:is(:lang(...))` line in `style.css`.
+
 ## The reader
 
 `/wisdom/read/<book>/<chapter>` and `/wisdom/texts/<text>/<part>/read` show a book to be read through. They fill themselves from the database and follow the same rules on who may read what as every other page. The settings (version, original and English together, text size, colours, scrolling or turning pages) are form fields the stylesheet reads, so they work without a script. The script adds the next chapter, turns pages, opens one passage in every version, and keeps the settings and the last place in the browser's own storage (`fs-reader`, `fs-places`); neither is sent to us. These pages and `/wisdom/read` allow scripts from this site only (`withScript` in `index.js`).

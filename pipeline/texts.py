@@ -893,11 +893,12 @@ def dump(db: sqlite3.Connection, out: pathlib.Path, limit: int, only: set[int] |
         write(SCHEMA.read_text(encoding="utf-8"))
     for i in ids:
         if only is not None:
-            write(f"DELETE FROM passages WHERE id BETWEEN {i * TEXT} AND {(i + 1) * TEXT - 1};\nDELETE FROM chapters WHERE text = {i};\nDELETE FROM links WHERE translation = {i} OR original = {i};\nDELETE FROM places WHERE text = {i};")
+            write(f"DELETE FROM passages WHERE id BETWEEN {i * TEXT} AND {(i + 1) * TEXT - 1};\nDELETE FROM chapters WHERE text = {i};\nDELETE FROM links WHERE translation = {i} OR original = {i};\nDELETE FROM within WHERE book = {i} OR original = {i};\nDELETE FROM places WHERE text = {i};")
         insert("chapters", db.execute("SELECT * FROM chapters WHERE text = ?", (i,)))
         insert("passages", db.execute("SELECT * FROM passages WHERE id BETWEEN ? AND ?", (i * TEXT, (i + 1) * TEXT - 1)))
     insert("texts", (r for r in db.execute("SELECT * FROM texts ORDER BY id") if only is None or r[0] in only))
     insert("links", (r for r in db.execute("SELECT * FROM links") if only is None or r[0] in only or r[1] in only))
+    insert("within", (r for r in db.execute("SELECT * FROM within") if only is None or r[0] in only or r[1] in only))
     insert("places", (r for r in db.execute("SELECT * FROM places") if only is None or r[2] in only))
     insert("recordings", (r for r in db.execute("SELECT * FROM recordings") if only is None or r[0] in only))
     insert("about", db.execute("SELECT * FROM about"))
@@ -984,6 +985,12 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
                 store(*got)
     have = {i for (i,) in db.execute("SELECT id FROM texts")}
     db.executemany("INSERT OR IGNORE INTO links VALUES (?,?,?)", ((ids[o], ids[t], partly) for o, t, partly in pairs if ids[o] in have and ids[t] in have))
+    if cfg.get("within"):  # original,book,key: translations that are one chapter of a larger book
+        with open(cfg["within"], encoding="utf-8", newline="") as h:
+            for x in csv.DictReader(h):
+                n = db.execute("SELECT n FROM chapters WHERE text = ? AND key = ?", (ids.get(x["book"]), x["key"])).fetchone()
+                if n and ids.get(x["original"]) in have:
+                    db.execute("INSERT INTO within VALUES (?,?,?)", (ids[x["original"]], ids[x["book"]], *n))
     read_aloud(db, cfg.get("recordings") or {}, ids)
     db.execute("INSERT INTO about VALUES ('left_out', ?)", (json.dumps(collections.Counter(why.values()).most_common(), ensure_ascii=False),))
     db.commit()

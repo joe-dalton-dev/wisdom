@@ -72,6 +72,7 @@ INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,
 INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
 INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
 INSERT INTO links VALUES (7,8,0),(10,11,0);
+INSERT INTO within VALUES (10,8,1),(10,9,1);
 INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','https://ebible.org/poem.mp3',61,1,''),(7,2,'Two','PD','','https://example.com/two','https://archive.org/b.mp3',120,2,'Lines 5 to 9'),(7,2,'One','PD','','https://example.com/one','https://archive.org/a.mp3',60,1,'Lines 1 to 4'),(10,1,'Whole','PD','','https://example.com/w','https://archive.org/w.mp3',60,1,'Books 1 to 3');
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
@@ -623,6 +624,12 @@ test("lone quotation marks join the line they belong to", async () => {
 
 test("the pitch says that funders have no say in the findings", async () => {
   for (const path of ["", "/get-involved", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
+});
+
+test("a text names the chapter of a larger book that translates it, but never in a book whose words are withheld", async () => {
+  const t = await page("/texts/short", "private", { access: { aud: "x" } });
+  assert.match(t, /Older English translations of this work[\s\S]*href="\/wisdom\/texts\/poem-english\/1">Part 1<\/a>/);
+  assert.doesNotMatch(t, /SECRET Closed/);
 });
 
 test("the page on agents gives the address, and is open", async () => {

@@ -54,15 +54,17 @@ export async function texts(s, layout) {
 export async function text(s, layout, slug) {
   const t = shown(s) && (await find(s, slug));
   if (!t) return null;
-  const [chapters, others] = await Promise.all([
+  const [chapters, others, inside] = await Promise.all([
     all(s, "SELECT n, key, title, passages FROM chapters WHERE text = ? ORDER BY n", t.id),
     all(s, `SELECT x.slug, x.title, x.author, x.language, l.partly, 1 original FROM links l JOIN texts x ON x.id = l.original WHERE l.translation = ?1 AND ${cleared(s, "x.")}
       UNION ALL SELECT x.slug, x.title, x.author, x.language, l.partly, 0 FROM links l JOIN texts x ON x.id = l.translation WHERE l.original = ?1 AND ${cleared(s, "x.")}`, t.id),
+    all(s, `SELECT x.slug, x.title book, x.author, c.n, c.key, c.title FROM within w JOIN texts x ON x.id = w.book JOIN chapters c ON c.text = x.id AND c.n = w.n WHERE w.original = ? AND x.withheld = '' AND ${cleared(s, "x.")} ORDER BY x.id, c.n`, t.id),
   ]);
   const list = (rows, head) => rows.length > 0 && html`<h2>${head}</h2><ul class="plain">${rows.map((x) => html`<li><a href="/wisdom/texts/${x.slug}">${x.title}</a> <span class="src">${[x.author, x.language, x.partly === 1 && "only part of it"].filter(Boolean).join(", ")}</span></li>`)}</ul>`;
   return layout(s, t.title, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts">All texts</a></p><h1 class="long">${t.title}</h1>${about(t)}${credit(t)}
 ${t.withheld ? html`<p class="note">${t.withheld}</p>` : html`<p class="src">${NOT_LABELLED}</p><p><a class="btn main" href="/wisdom/texts/${t.slug}/1/read">Start reading</a></p>`}
 ${list(others.filter((x) => x.original === 1), "The original")}${list(others.filter((x) => x.original === 0), "Translations")}
+${inside.length > 0 && html`<h2>Older English translations of this work</h2><p class="src">Each is a chapter of a larger book, and may follow another copy than this one.</p><ul class="plain">${inside.map((x) => html`<li><a href="/wisdom/texts/${x.slug}/${x.n}">${name(x)}</a> <span class="src">${x.book}${x.author && `, ${x.author}`}</span></li>`)}</ul>`}
 ${!t.withheld && html`<h2>${plural(chapters.length, "part")}</h2><ol class="plain parts">${chapters.map((c) => html`<li><a href="/wisdom/texts/${t.slug}/${c.n}">${name(c)}</a> <span class="src">${plural(c.passages, "passage")}</span></li>`)}</ol>`}</div>`);
 }
 

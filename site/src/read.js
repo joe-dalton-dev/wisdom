@@ -10,7 +10,7 @@ import { chapterOf, credit, letters, name } from "./texts.js";
 // The reader: a book read through, one chapter after the other, on one page. It works for every labelled book and every text
 // without labels, and fills itself from the database. The settings are plain form fields that the stylesheet reads, so they work
 // without the script. The script (reader-client.js) adds the next chapter, turns pages and remembers the reader's place.
-const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$/gm).join(""));
+const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$|^:is\(:lang.*$/gm).join(""));
 const LISTED = 400; // more chapters than this are listed on the text's own page only
 const SHORT = 75; // letters: passages shorter than this on average are lines of verse
 const OURS = { ai: "Our own translation, made with AI and not yet checked", checked: "Our own translation, checked" };

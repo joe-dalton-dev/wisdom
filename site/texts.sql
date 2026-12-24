@@ -5,6 +5,7 @@ DROP TABLE IF EXISTS europe;
 DROP TABLE IF EXISTS recordings;
 DROP TABLE IF EXISTS places;
 DROP TABLE IF EXISTS links;
+DROP TABLE IF EXISTS within;
 DROP TABLE IF EXISTS passages;
 DROP TABLE IF EXISTS chapters;
 DROP TABLE IF EXISTS texts;
@@ -29,6 +30,7 @@ CREATE TABLE passages (                         -- one key and no index, because
 );
 CREATE TABLE links (original INTEGER NOT NULL, translation INTEGER NOT NULL, partly INTEGER NOT NULL, PRIMARY KEY (original, translation)) WITHOUT ROWID;
 CREATE INDEX ix_links ON links(translation);
+CREATE TABLE within (original INTEGER NOT NULL, book INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (original, book, n)) WITHOUT ROWID;  -- a translation of `original` that is one chapter of a larger book
 CREATE TABLE places (tradition TEXT NOT NULL, key TEXT NOT NULL, text INTEGER NOT NULL, first INTEGER NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (tradition, key)) WITHOUT ROWID;  -- corpus.tradition, corpus.id, and the chapters it fills
 CREATE TABLE recordings (                       -- a chapter read aloud (pipeline/recordings.py)
   text INTEGER NOT NULL, n INTEGER NOT NULL,    -- as in chapters

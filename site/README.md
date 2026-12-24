@@ -65,6 +65,8 @@ A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`)
 
 `/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.
 
+Visitors who offer help or report a mistake write to `MAIL_FROM`, the address the site also sends from, and never to the one in the Impressum. Without it those buttons lead to GitHub Discussions.
+
 ### A domain of its own
 
 On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off. With `MOVED` set to `on`, the open site sends every other host there, so that it has one address.

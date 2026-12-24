@@ -106,7 +106,7 @@ export default {
     if (closed && path !== "/" && !(["/impressum", "/privacy"].includes(path) && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (reads && path === "/funding") return Response.redirect(new URL(`${base}/get-involved${url.search}`, url).toString(), 301); // its name until 24 December 2026
-    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
+    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), contact: env.MAIL_FROM, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
     if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
     // Testers on the private site see everything. The visitor's view there shows Europe only when asked to.
     let country = null;

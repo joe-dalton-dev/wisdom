@@ -88,7 +88,7 @@ ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only 
 
 /** What people can do today. Only ways that work: everything sent in goes to a person, by email or on GitHub. */
 function ways(s, support) {
-  const { email } = s.imprint ?? {};
+  const email = s.contact; // the site's own address, not the one in the Impressum
   const write = (subject, name) => (email ? html`<a class="btn" href="mailto:${email}?subject=${encodeURIComponent(subject)}">${name}</a>` : html`<a class="btn" href="${REPO}/discussions">Write to us on GitHub</a>`);
   const way = (name, what, button) => html`<div><h2>${name}</h2><p>${what}</p><p>${button}</p></div>`;
   return html`<section class="white"><div class="wrap"><h1>Get involved</h1><p class="lead">You don’t have to be a scholar to help. Pick what suits you, and we check everything people send in before it appears here.</p><p class="read">First Scrolls is the work of one person, so every bit of help counts. <a href="/wisdom/about">Who’s behind First Scrolls</a></p><div class="ways">

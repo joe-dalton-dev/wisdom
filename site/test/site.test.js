@@ -675,8 +675,9 @@ test("Get involved shows the ways to help that work today, and the old address l
   assert.match(bare, /<h2>Fund a book<\/h2><p>Donations are not open yet/);
   assert.match(bare, /wisdom\/discussions">Write to us on GitHub/);
   assert.doesNotMatch(bare, /mailto:/); // no address is set on this copy of the site
-  const mail = await (await worker.fetch(asked("https://example.com/wisdom/get-involved"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", IMPRINT_EMAIL: "hello@example.org" }, {})).text();
+  const mail = await (await worker.fetch(asked("https://example.com/wisdom/get-involved"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", IMPRINT_EMAIL: "private@example.org", MAIL_FROM: "hello@example.org" }, {})).text();
   assert.match(mail, /href="mailto:hello@example\.org\?subject=I%20can%20check%20translations"/);
+  assert.doesNotMatch(mail, /private@/); // that one is for the Impressum
   const old = await get("/funding?open=stoic");
   assert.equal(old.status, 301);
   assert.equal(old.headers.get("location"), "https://example.com/wisdom/get-involved?open=stoic");

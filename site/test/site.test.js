@@ -632,6 +632,11 @@ test("a text names the chapter of a larger book that translates it, but never in
   assert.doesNotMatch(t, /SECRET Closed/);
 });
 
+test("the menu leads to who is behind the site", async () => {
+  assert.match(await page("/john/1"), /<nav aria-label="Main">[\s\S]*?<a href="\/wisdom\/about">About<\/a>/);
+  assert.match(await page("/about"), /<a href="\/wisdom\/about" aria-current="page">About<\/a>/);
+});
+
 test("the page on agents gives the address, and is open", async () => {
   const t = await page("/agents");
   assert.doesNotMatch(t, /not open to readers yet/);

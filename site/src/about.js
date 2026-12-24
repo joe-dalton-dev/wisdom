@@ -9,7 +9,7 @@ const WHY = [
 ];
 const PEOPLE = [{ name: "Joe Dalton", role: "Started First Scrolls and runs it", link: "https://joedalton.us/" }];
 
-export const about = (s) => layout(s, "Who’s behind First Scrolls", null, html`<div class="wrap"><h1>Who’s behind First Scrolls</h1><p class="lead">First Scrolls is the work of one person, Joe Dalton, building it with AI tools.</p>
+export const about = (s) => layout(s, "Who’s behind First Scrolls", "About", html`<div class="wrap"><h1>Who’s behind First Scrolls</h1><p class="lead">First Scrolls is the work of one person, Joe Dalton, building it with AI tools.</p>
 <div class="read"><h2>Why I started this</h2>${WHY.map((x) => html`<p>${x}</p>`)}<p class="src">Joe Dalton</p></div>
 <div class="read"><h2 class="after">Who does what</h2><p>Joe decides which books are read, how they are read, and what the site shows. AI does the reading: it goes through the original texts, marks the ideas in them, and makes the translations we call our own. AI also helps to write the programs behind the site.</p>
 <p>So when this site says “we”, it means one person and a set of AI tools. There is no institute behind it.</p>

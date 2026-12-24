@@ -80,7 +80,7 @@ export const TOOLS = {
     async run(env) {
       const [books, languages, [all], [updated]] = await Promise.all([
         rows(env.DB, `SELECT b.id, b.title, b.language, b.shelf, b.licence, b.unit, COUNT(p.id) passages, MAX(p.chapter) chapters FROM books b JOIN passages p ON p.book = b.id WHERE ${openBooks(env)} GROUP BY b.id ORDER BY b.position`),
-        rows(env.TEXTS, `SELECT language, COUNT(*) texts FROM texts WHERE ${openTexts(env)} GROUP BY language ORDER BY texts DESC LIMIT 40`),
+        rows(env.TEXTS, `SELECT language, COUNT(*) texts FROM texts WHERE ${openTexts(env)} GROUP BY language ORDER BY texts DESC LIMIT 200`),
         rows(env.TEXTS, `SELECT COUNT(*) texts, SUM(passages) passages FROM texts WHERE ${openTexts(env)}`),
         rows(env.DB, "SELECT value FROM meta WHERE key = 'updated'"),
       ]);

@@ -184,9 +184,8 @@ async function me(s) {
   if (!s.person) return go("/wisdom/join");
   const p = s.person, note = NOTES[s.query.get("note")];
   const seen = await named(s, await all(s, "SELECT * FROM visits WHERE person = ? ORDER BY last DESC LIMIT 200", p.id));
-  return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}${p.country && ` from ${country(p)}`}.</p>
+  return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}${["in", "list"].includes(s.query.get("note")) && html` <a href="/wisdom/read">Choose a book to read</a>`}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}${p.country && ` from ${country(p)}`}.</p>
 <p class="read">${KEY}</p>
-<p><a class="btn main" href="/wisdom/read">Read</a></p>
 <h2>Mailing list</h2>${p.list === "yes" ? html`<p>You are on the list since ${day(p.list_confirmed)}.</p><form method="post" action="/wisdom/me/leave"><button class="btn">Leave the list</button></form>` : html`<p>${p.list === "asked" ? "You asked to join, but have not confirmed it yet. Look for our email, or ask for a new one." : "You are not on the list."}</p>
 <form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
 <h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>${p.track ? "None yet." : "We don’t note what you read."}</p>`}

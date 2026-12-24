@@ -1,5 +1,7 @@
 # Team, access and workflows
 
+> **How it works today (December 2026).** The maintainer runs the labelling with Claude, following [architecture.md](architecture.md). Workflows 3 and 4 below are in use. Workflows 1, 2 and 5, and the Google Drive and Argilla access they need, were planned in November for a larger team and are not running yet.
+
 The maintainer approves anything that changes what the system believes: labels, agent cards and accepted results. Everyone else proposes, runs and reviews.
 
 ## Roles and access
@@ -11,7 +13,7 @@ The maintainer approves anything that changes what the system believes: labels, 
 | Tradition reviewer | Triage (issues, discussions) | Viewer on 00, 01, 05 | Annotator, own workspace |
 | Compute runner | Triage | Viewer on 00–02; contributor on `03 Outputs/incoming` only, shared directly | None |
 
-Three folders do not inherit the project folder's sharing and stay private to the maintainer: `02 Corpus/restricted (do not share)`, `03 Outputs (private)` and `04 Reports (private)`. Analysis data is never published. Runners get upload access to `03 Outputs/incoming` only, shared to them directly.
+Three folders do not inherit the project folder's sharing and stay private to the maintainer: `02 Corpus/restricted (do not share)`, `03 Outputs (private)` and `04 Reports (private)`. The data is never published as files. Findings are shown on the website, book by book, once the maintainer opens it. Runners get upload access to `03 Outputs/incoming` only, shared to them directly.
 
 ## The five workflows
 
@@ -34,7 +36,7 @@ Three folders do not inherit the project folder's sharing and stay private to th
 
 1. Open an issue with the "Propose a label" form.
 2. Give the label, a one-line definition, 3 example passages with book and chapter, and the nearest existing label.
-3. The maintainer decides at the next learning cycle.
+3. The theme list was settled on 24 December 2026, so that each book is labelled once. New ideas are kept under `ideas:` in `codebook/versions.yaml`, and the maintainer decides on them together.
 
 ### 4. Change code or an agent card
 
@@ -58,6 +60,8 @@ Three folders do not inherit the project folder's sharing and stay private to th
 | Work items and label proposals | GitHub Issues |
 | Progress | Daily report in Drive `04 Reports` |
 | Anything about access or rights | The maintainer directly |
+
+The respect rule holds everywhere: criticism is about a specific work, its wording, history or translation, never about a faith or the people who hold it. Debates about whose belief is right have no place here.
 
 ## Release naming
 

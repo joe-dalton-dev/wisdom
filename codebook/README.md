@@ -1,4 +1,4 @@
-# Codebook (label registry)
+# Codebook: the ideas the readers look for
 
 One versioned list of every label agents may use. Agents pick only from here; anything else is rejected by the verifier.
 
@@ -23,8 +23,8 @@ Marking a book costs nothing and starts nothing. Reading it again is a separate 
 
 ## How labels change
 
-1. Anyone proposes a label with the GitHub "Propose a label" issue form. Agents propose through S2's proposal slot.
-2. At each learning cycle the maintainer reviews candidates that are seen in at least 20 sentences across 3 books and 2 traditions.
+1. Anyone proposes a label with the GitHub "Propose a label" issue form. The AI readers propose through a slot in their answers. Proposals wait under `ideas:`.
+2. The maintainer decides on them together. The rule is that a label is seen in at least 20 sentences across 3 books and 2 traditions. Every exception so far is recorded with its reason in [decisions.md](../docs/decisions.md).
 3. Approved labels get a version bump here, an entry in `versions.yaml` and a regression test before release.
 4. At most 10 promotions per cycle.
 

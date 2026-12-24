@@ -1,5 +1,7 @@
 # Runner guide
 
+> **Not in use (December 2026).** The books so far were labelled with Claude, not on volunteers' graphics cards. This guide is the November plan, kept in case it is taken up again. There is nothing to download or claim today.
+
 You lend your GPU overnight: download a book, run the pinned agents on it, and submit the results. Everything here is *(planned, phase 3)*; until then you can help test the setup.
 
 ## What you need
@@ -8,7 +10,7 @@ You lend your GPU overnight: download a book, run the pinned agents on it, and s
 | --- | --- |
 | GPU | NVIDIA with 16 GB VRAM for LLM jobs. 8 GB can run embedding and triage jobs only. |
 | Disk | 50 GB free (model files, corpus archives, outputs) |
-| Software | Git, Docker Desktop (on Windows with WSL2), a Google account with access to the Wisdom Graph Drive folder |
+| Software | Git, Docker Desktop (on Windows with WSL2), a Google account with access to the project's Drive folder (still named Wisdom Graph) |
 | Time | About 10 minutes to start a night's run and 5 minutes to submit |
 
 ## One-time setup *(planned)*

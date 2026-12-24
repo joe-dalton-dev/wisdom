@@ -34,7 +34,7 @@ async function frame(s, { title, back, unit, chapters, more, kinds, chosen, extr
 <details class="pop" name="pop"><summary aria-label="Text and page settings">Aa</summary><form class="sheet" id="set">
 ${kinds.length > 1 && choice("v", "Read", [...others, ...kinds.filter(([k]) => k === "or")], chosen)}${two && tick("both", "Original and English together", false)}
 ${choice("size", "Text size", [["1", "A"], ["2", "A"], ["3", "A"], ["4", "A"], ["5", "A"]], "2")}${choice("mode", "Move by", [["scroll", "Scrolling"], ["pages", "Turning pages"]], "scroll")}
-${choice("colour", "Page", [["paper", "Parchment"], ["white", "White"], ["night", "Night"]], "paper")}${choice("gap", "Line spacing", [["1", "Tight"], ["2", "Normal"], ["3", "Wide"]], "2")}${choice("face", "Letters", [["serif", "Book"], ["sans", "Plain"]], "serif")}
+${choice("colour", "Page", [["white", "White"], ["paper", "Parchment"], ["night", "Night"]], "white")}${choice("gap", "Line spacing", [["1", "Tight"], ["2", "Normal"], ["3", "Wide"]], "2")}${choice("face", "Letters", [["serif", "Book"], ["sans", "Plain"]], "serif")}
 ${tick("nums", "Verse and line numbers", true)}${extra}</form></details></header>
 <script src="${SCRIPT_AT}"></script>
 <main id="text"><div class="flow">${article(unit, kinds)}</div></main>
@@ -42,13 +42,19 @@ ${tick("nums", "Verse and line numbers", true)}${extra}</form></details></header
 <dialog id="verse" aria-label="One passage in every version"><form method="dialog"><button aria-label="Close">×</button></form><div></div></dialog></body></html>`;
 }
 
+/** "Chapter 3" is set as a small word over a large number, any other title as it is. */
+function heading(title) {
+  const [, word, n] = /^(\p{L}+) (\d+)$/u.exec(title) || [];
+  return word ? html`<small>${word}</small> ${n}` : title;
+}
+
 /** One stretch: a chapter, or a piece of a very long one. The script adds the next stretch below it. */
 function article(u, kinds) {
   const row = (r) => html`<div class="row"${r.id && html` id="${r.id}"`}>${r.ref && (r.to ? html`<a class="n" href="${r.to}">${r.ref}</a>` : html`<span class="n">${r.ref}</span>`)}${kinds.map(([k]) => r[k] && r[k].length !== 0 && html`<div class="c k-${k}" lang="${u.lang[k][0]}" dir="${u.lang[k][1]}">${r[k]}</div>`)} </div>`;
   return html`<article class="unit" data-n="${u.n}" data-title="${u.title}" aria-label="${u.title}">${u.previous && html`<p class="before"><a rel="prev" href="${u.previous}">Go back a ${u.word}</a></p>`}
-${!u.goesOn && html`<h1>${u.title}</h1>`}
+${!u.goesOn && html`<h1>${heading(u.title)}</h1>`}
 <div class="by">${kinds.map(([k, , line]) => line && html`<p class="c k-${k}">${line}</p>`)}${u.sound}</div>
-<div class="body${u.lines ? " lines" : u.opens && " opens"}">${u.blocks.map((b) => (b.head ? html`<h2 lang="${b.lang}" dir="${b.dir}">${b.head}</h2>` : html`<section class="para ${b.kind}">${b.rows.map(row)}</section>`))}</div>
+<div class="body${u.lines && " lines"}">${u.blocks.map((b) => (b.head ? html`<h2 lang="${b.lang}" dir="${b.dir}">${b.head}</h2>` : html`<section class="para ${b.kind}">${b.rows.map(row)}</section>`))}</div>
 <div class="end">${u.credit}</div>${u.next ? html`<p class="after"><a class="btn" rel="next" href="${u.next}">${u.nextName}</a></p>` : html`<p class="after">The end.</p>`}</article>`;
 }
 
@@ -93,7 +99,7 @@ export async function readBook(s, book, chapter) {
   return frame(s, {
     title: b.short, back: `/wisdom/${book}/${n}`, kinds, chosen: kinds[1]?.[0] ?? "or",
     chapters: chapters.map((c) => ({ n: chapters.indexOf(c) + 1, to: to(c), title: `Chapter ${c.n}`, short: String(c.n) })),
-    unit: { at: to(chapters[at]), n: at + 1, of: chapters.length, title: `Chapter ${n}`, opens: true, word: "chapter", lang, blocks, sound: heard, previous: to(chapters[at - 1]), next: to(chapters[at + 1]), nextName: `Chapter ${chapters[at + 1]?.n}` },
+    unit: { at: to(chapters[at]), n: at + 1, of: chapters.length, title: `Chapter ${n}`, word: "chapter", lang, blocks, sound: heard, previous: to(chapters[at - 1]), next: to(chapters[at + 1]), nextName: `Chapter ${chapters[at + 1]?.n}` },
   });
 }
 
@@ -155,7 +161,7 @@ export async function readText(s, slug, n) {
     title: t.title, back: `/wisdom/texts/${slug}`, kinds, chosen: mine, more: list.length === 0,
     chapters: t.chapters > 1 && list.map((x) => ({ n: x.n, to: here(x.n), title: name(x) })),
     extra: others.length > 1 && html`<fieldset><legend>Beside it</legend><ul>${others.map((x) => html`<li><a href="?book=${x.slug}"${x === pick && css(' aria-current="true"')}>${x.author || x.title}</a></li>`)}</ul></fieldset>`,
-    unit: { at: here(c.n, at), n: c.n, of: t.chapters, title, word: "part", goesOn: at > 1, opens: at === 1 && /^(en|la|grc|de|fr|it|es|nl)$/.test(t.lang), lines, blocks, lang: { [mine]: [t.lang, t.direction], ...(other && { [theirs]: [other.lang, other.direction] }) },
+    unit: { at: here(c.n, at), n: c.n, of: t.chapters, title, word: "part", goesOn: at > 1, lines, blocks, lang: { [mine]: [t.lang, t.direction], ...(other && { [theirs]: [other.lang, other.direction] }) },
       sound: at === 1 && read && listen(sounds.filter((r) => r.text === read.id), title, read.translation ? read.title : `original ${read.language}`),
       credit: html`${credit(t)}${other && credit(other)}`, previous: at > 1 ? here(c.n, at - 1) : c.n > 1 && here(c.n - 1), next, nextName: at < last ? "Read on" : "Next part" },
   });

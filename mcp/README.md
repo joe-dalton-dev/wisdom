@@ -11,7 +11,7 @@ Lets an AI agent search and read the graph and the texts. Its tools only read; t
 | `src/readers.js` | The address for readers: signing in (OAuth), and the Europe block |
 | `src/server.js` | The MCP server both use |
 | `src/tools.js` | The eight tools, and what each kind of visitor may read. `search_texts` turns away words that stand in 500,000 passages or more, because sorting those holds up everyone else |
-| `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC), and 50,000 a day for all readers together |
+| `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC), and 50,000 a day for all readers together. Also how many rows of the databases may be read a day, and how often apps may connect and renew, because no spending limit covers those |
 | `src/indexer.js` | A second Worker, without an address, that keeps the full-text index up to date every hour |
 | `src/fold.js` | Accents, vowel points and Chinese signs in the index and in a question |
 | `search.sql` | The index: database `wisdom-search`. It holds no copy of the words. Also the table `calls` for the limits, with a hash in place of each person |

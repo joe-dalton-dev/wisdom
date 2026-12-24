@@ -12,7 +12,8 @@
   "services": [{ "binding": "READERS", "service": "wisdom", "entrypoint": "Readers" }],
   "ratelimits": [
     { "name": "TRIES", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }, // signing in, per place
-    { "name": "REGISTER", "namespace_id": "1003", "simple": { "limit": 300, "period": 60 } }, // apps introducing themselves, per place
+    { "name": "REGISTER", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }, // apps introducing themselves, per place
+    { "name": "PLACE", "namespace_id": "1005", "simple": { "limit": 600, "period": 60 } }, // everything, per place
     { "name": "REQUESTS", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } } // everything on /mcp, per connection
   ],
   "d1_databases": [

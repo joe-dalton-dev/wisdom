@@ -39,7 +39,7 @@ beforeEach(async () => {
   counted = [];
   site = { live: new Map(), codes: new Map(), asked: [] };
   Object.assign(env, {
-    OAUTH_KV: kv(), ...Object.fromEntries(["TRIES", "REGISTER", "REQUESTS"].map((name) => [name, { limit: async ({ key }) => { counted.push([name, key]); return { success: !full.has(name) }; } }])),
+    OAUTH_KV: kv(), ...Object.fromEntries(["TRIES", "REGISTER", "REQUESTS", "PLACE"].map((name) => [name, { limit: async ({ key }) => { counted.push([name, key]); return { success: !full.has(name) }; } }])),
     READERS: {
       async redeem({ code, request, app }) { const c = site.codes.get(code); site.asked.push(app); if (!c || c.request !== request) return null; site.codes.delete(code); const connection = `c${site.live.size + 1}`; site.live.set(connection, c.reader); return { connection, country: c.reader.country }; },
       async reads(connection) { return site.live.get(connection) ?? null; },
@@ -151,7 +151,7 @@ test("signing in, registering and asking each have a limit of their own", async 
   assert.equal((await ask("/register", { method: "POST" })).status, 429);
   counted = [];
   for (const ip of ["2001:db8::1", "2001:db8:0:0:9:8:7:6", "2001:db8:0:1::1", "::1", "192.0.2.7"]) await from(ip);
-  assert.deepEqual(counted.map(([, key]) => key), ["2001:db8:0:0", "2001:db8:0:0", "2001:db8:0:1", "0:0:0:0", "192.0.2.7"]);
+  assert.deepEqual(counted.filter(([name]) => name === "TRIES").map(([, key]) => key), ["2001:db8:0:0", "2001:db8:0:0", "2001:db8:0:1", "0:0:0:0", "192.0.2.7"]);
 });
 
 test("a reader gets the books and rights the site names, and nothing when it names none", async () => {
@@ -186,5 +186,29 @@ test("two connections of one person share one limit", async () => {
   const a = await agent(), b = await agent();
   await a.use("list_themes"); await b.use("list_themes");
   const { results } = await env.SEARCH.prepare("SELECT of_day FROM calls ORDER BY of_day").all();
-  assert.deepEqual(results.map((r) => r.of_day), [2, 2]); // the person, and all readers together
+  assert.deepEqual(results.map((r) => r.of_day), [1, 1, 2, 2, 2, 6]); // renewals: each connection and all; the person and all readers; the steps of two sign-ins
+});
+
+test("the rows read are counted, and end the day for one reader or for all", async () => {
+  const a = await agent(), b = await agent({ ...READER, who: "bob" });
+  await a.use("search_texts", { query: "enduring" });
+  const { results } = await env.SEARCH.prepare("SELECT rows FROM calls WHERE rows > 0").all();
+  assert.equal(results.length, 2);
+  assert.equal(results[0].rows, results[1].rows);
+  await env.SEARCH.prepare("UPDATE calls SET rows = 25000000 WHERE rows > 0").run();
+  assert.match((await a.use("list_themes")).error, /Today's limit on searching and reading is reached/);
+  assert.ok((await b.use("list_themes")).themes);
+  await env.SEARCH.prepare("UPDATE calls SET rows = 1000000000 WHERE rows > 25000000").run();
+  assert.match((await b.use("list_themes")).error, /for all readers together is reached/);
+  await env.SEARCH.prepare("UPDATE calls SET day = day - 1").run();
+  assert.ok((await b.use("list_themes")).themes);
+});
+
+test("connecting and renewing have a limit for the day too", async () => {
+  const a = await agent(), renew = () => token(a.client, { grant_type: "refresh_token", refresh_token: a.refresh_token });
+  await env.SEARCH.prepare("UPDATE calls SET of_day = 100 WHERE of_day = 1").run();
+  assert.deepEqual([(await renew()).status, (await renew()).error], [429, "temporarily_unavailable"]);
+  await env.SEARCH.prepare("UPDATE calls SET of_day = 40000").run();
+  assert.equal((await ask("/register", { method: "POST" })).status, 503);
+  assert.equal((await raw(a.access_token)).status, 200);
 });

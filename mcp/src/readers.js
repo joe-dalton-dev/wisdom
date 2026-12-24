@@ -6,7 +6,7 @@ import { AuthorizationError, authorizationErrorRedirect, CimdFetchError, OAuthEr
 import { inEurope } from "../../site/src/europe.js";
 import { html } from "../../site/src/html.js";
 import { ICON } from "./icon.js";
-import { EVERYONE, hashed, placeOf, refused } from "./limit.js";
+import { EVERYONE, hashed, placeOf, READER, refused, RENEWAL, RENEWALS, SIGN_INS, spent } from "./limit.js";
 import { answer } from "./server.js";
 
 const HERE = "https://agents.firstscrolls.com";
@@ -103,7 +103,7 @@ async function mcp(request, env, ctx) {
   if (reader?.closed) return new Response("First Scrolls is closed for now. Please try again later.", { status: 503, headers: { "retry-after": "600" } });
   if (!reader) return new Response("This connection has ended. Please connect again.", { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${HERE}/.well-known/oauth-protected-resource/mcp"` } });
   const who = await hashed(`reader:${reader.who}`), everyone = await hashed("everyone");
-  return answer(readerEnv(env, reader), async () => (await refused(env.SEARCH, who)) ?? refused(env.SEARCH, everyone, EVERYONE))(request, env, ctx);
+  return answer(readerEnv(env, reader), async () => (await refused(env.SEARCH, who, READER)) ?? refused(env.SEARCH, everyone, EVERYONE), (rows) => spent(env.SEARCH, [who, everyone], rows), (work) => ctx.waitUntil(work))(request, env, ctx);
 }
 
 const provider = new OAuthProvider({
@@ -116,15 +116,19 @@ const provider = new OAuthProvider({
     const reader = await env.READERS.reads(props.connection);
     if (reader?.closed) throw new OAuthError("temporarily_unavailable", { description: "First Scrolls is closed for now. Please try again later.", statusCode: 503, headers: { "Retry-After": "600" } }); // the app keeps its connection
     if (!reader) throw new OAuthError("invalid_grant", { description: "This connection has ended. Please connect again." });
+    if ((await refused(env.SEARCH, await hashed(`renew:${props.connection}`), RENEWAL)) ?? (await refused(env.SEARCH, await hashed("renewals"), RENEWALS))) throw new OAuthError("temporarily_unavailable", { description: "Too many renewals. Please try again later.", statusCode: 429, headers: { "Retry-After": "3600" } });
   },
 });
 
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    const place = placeOf(request);
+    if (!(await env.PLACE.limit({ key: place })).success) return tooMany();
     if (["/authorize", "/register", "/callback"].includes(pathname)) { // each of these writes something, so nobody may do it without end
       const limit = pathname === "/register" ? env.REGISTER : env.TRIES; // an AI service registers for all its users from a few addresses
-      if (!(await limit.limit({ key: placeOf(request) })).success) return tooMany();
+      if (!(await limit.limit({ key: place })).success) return tooMany();
+      if ((request.method === "POST" || pathname === "/callback") && (await refused(env.SEARCH, await hashed("sign-ins"), SIGN_INS))) return new Response("Too many apps are being connected today. Please try again tomorrow.", { status: 503, headers: { "retry-after": "3600" } });
     }
     return provider.fetch(request, env, ctx);
   },

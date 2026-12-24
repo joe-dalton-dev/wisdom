@@ -16,5 +16,6 @@ CREATE TABLE run (id INTEGER PRIMARY KEY CHECK (id = 1), until INTEGER NOT NULL,
 INSERT INTO run VALUES (1, 0, '');
 CREATE TABLE calls (                            -- src/limit.js: how often each person used the tools; kept when the index is built again
   person TEXT PRIMARY KEY,                      -- a hash, never the address
-  day INTEGER NOT NULL, of_day INTEGER NOT NULL, minute INTEGER NOT NULL, of_minute INTEGER NOT NULL
+  day INTEGER NOT NULL, of_day INTEGER NOT NULL, minute INTEGER NOT NULL, of_minute INTEGER NOT NULL,
+  rows INTEGER NOT NULL DEFAULT 0               -- rows of the databases read that day, for the limit on costs
 ) WITHOUT ROWID;

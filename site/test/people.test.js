@@ -435,7 +435,7 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/get-involved", "/join", "/matthew/1", "/nothing"]) {
     const text = await (await ask(p)).text();
     assert.doesNotMatch(text, /\/wisdom/, p);
-    assert.match(text, /<a class="brand" href="\/"><img src="\/logo-2\.svg" alt="First Scrolls"/);
+    assert.match(text, /<a class="brand" href="\/"><img src="\/logo-3\.svg" alt="First Scrolls"/);
   }
   assert.match(await (await ask("/read")).text(), /href="\/john\/1"/);
   const font = await ask("/fonts/jost-latin-400-normal.woff2");

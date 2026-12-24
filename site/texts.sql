@@ -31,6 +31,8 @@ CREATE TABLE places (tradition TEXT NOT NULL, key TEXT NOT NULL, text INTEGER NO
 CREATE TABLE recordings (                       -- a chapter read aloud (pipeline/recordings.py)
   text INTEGER NOT NULL, n INTEGER NOT NULL,    -- as in chapters
   reader TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL, page TEXT NOT NULL, url TEXT NOT NULL,
-  seconds INTEGER NOT NULL, PRIMARY KEY (text, n)
+  seconds INTEGER NOT NULL,
+  place INTEGER NOT NULL, covers TEXT NOT NULL, -- as in schema.sql
+  PRIMARY KEY (text, n, place)
 ) WITHOUT ROWID;
 CREATE TABLE about (key TEXT PRIMARY KEY, value TEXT NOT NULL);

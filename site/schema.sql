@@ -86,7 +86,10 @@ CREATE TABLE recordings (                       -- a chapter of a translation re
   reader TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL,
   page TEXT NOT NULL,                           -- where the recording comes from
   url TEXT NOT NULL,                            -- the sound file; its host must be in media-src in src/index.js
-  seconds INTEGER NOT NULL, PRIMARY KEY (book, chapter, translator)
+  seconds INTEGER NOT NULL,
+  place INTEGER NOT NULL,                       -- 1, 2 and so on where a chapter has several files
+  covers TEXT NOT NULL,                         -- what the file holds, if that is not exactly the chapter
+  PRIMARY KEY (book, chapter, translator, place)
 ) WITHOUT ROWID;
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic

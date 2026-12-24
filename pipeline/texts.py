@@ -892,13 +892,16 @@ def dump(db: sqlite3.Connection, out: pathlib.Path, limit: int, only: set[int] |
 
 
 def read_aloud(db: sqlite3.Connection, recorded: dict, ids: dict[str, int]) -> None:
-    """Give a text's chapters their recordings, by the chapter's key. Refused if a file has no chapter."""
-    for tid, r in recorded.items():
-        at = dict(db.execute("SELECT key, n FROM chapters WHERE text = ?", (ids.get(tid),)))
-        rows = recordings.read(r)
-        if at and (lost := [x["file"] for x in rows if x["key"] not in at]):
-            raise ValueError(f"{tid} has no chapter for {len(lost)} recordings, such as {lost[0]}")
-        db.executemany("INSERT INTO recordings VALUES (?,?,?,?,?,?,?,?)", ((ids[tid], at[x["key"]], *recordings.credit(r), x["url"], x["seconds"]) for x in rows if at))
+    """Give a text's chapters their recordings, by the chapter's key. Refused if a file has no chapter. A list whose rows name their text can serve many."""
+    for name, r in recorded.items():
+        by: dict[str, list[dict]] = {}
+        for x in recordings.read(r):
+            by.setdefault(x.get("text") or name, []).append(x)
+        for tid, rows in by.items():
+            at = dict(db.execute("SELECT key, n FROM chapters WHERE text = ?", (ids.get(tid),)))
+            if at and (lost := [x["file"] for x in rows if x["key"] not in at]):
+                raise ValueError(f"{tid} has no chapter for {len(lost)} recordings, such as {lost[0]}")
+            db.executemany("INSERT INTO recordings VALUES (?,?,?,?,?,?,?,?,?,?)", ((ids[tid], at[x["key"]], *recordings.sound(r, x)) for x in rows if at))
 
 
 def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:

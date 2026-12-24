@@ -154,7 +154,7 @@ class BuildTest(unittest.TestCase):
         listed(("john", 1), ("genesis", 1))
         site.build(self.cfg, "2026-12-22")
         db = sqlite3.connect(self.tmp / "site/graph.sqlite")
-        self.assertEqual(db.execute("SELECT * FROM recordings").fetchall(), [("john", 1, "john.web", "R", "PD", "u", "p", "https://x/john/1%20One.mp3", 60)])
+        self.assertEqual(db.execute("SELECT * FROM recordings").fetchall(), [("john", 1, "john.web", "R", "PD", "u", "p", "https://x/john/1%20One.mp3", 60, 1, "")])
         db.close()
         listed(("john", 1), ("john", 2))
         with self.assertRaises(SystemExit):

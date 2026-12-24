@@ -89,6 +89,22 @@ class Texts(unittest.TestCase):
         self.assertEqual(len(chapters), 1)
         self.assertEqual([r[4] for r in rows], ["PART ONE", "Chapter", "words", "Last"])
 
+    def test_a_list_of_recordings_can_name_its_texts_and_give_a_chapter_several_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "list.csv"
+            f.write_text("text,key,place,covers,reader,page,file,seconds\na,1,1,Lines 1 to 9,R,p,x/1.mp3,60\na,1,2,Lines 10 to 20,S,q,x/2.mp3,60\nb,1,1,,R,p,x/3.mp3,60\n", encoding="utf-8")
+            db = sqlite3.connect(":memory:")
+            db.executescript(texts.SCHEMA.read_text(encoding="utf-8"))
+            db.execute("INSERT INTO chapters VALUES (5, 1, '1', '', 1)")
+            cfg = {"list": {"list": str(f), "licence": "PD", "licence_url": "u", "folder": "https://x/"}}
+            texts.read_aloud(db, cfg, {"a": 5, "b": 6})
+            self.assertEqual(db.execute("SELECT text, n, reader, page, url, place, covers FROM recordings").fetchall(),
+                             [(5, 1, "R", "p", "https://x/x/1.mp3", 1, "Lines 1 to 9"), (5, 1, "S", "q", "https://x/x/2.mp3", 2, "Lines 10 to 20")])
+            db.execute("UPDATE chapters SET key = '2'")
+            with self.assertRaises(ValueError):
+                texts.read_aloud(db, cfg, {"a": 5})
+            db.close()
+
     def test_a_load_file_rebuilds_the_database_and_can_replace_one_text(self):
         with tempfile.TemporaryDirectory() as t:
             out = pathlib.Path(t)

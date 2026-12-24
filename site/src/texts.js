@@ -82,6 +82,8 @@ export function beside(ours, theirs) {
   return rows;
 }
 
+const OTHER_EDITION = "The reader may follow another edition than the one shown here, and we have not compared the two.";
+
 /** One chapter. The original with a translation beside it, matched by the numbers both carry; without numbers, only this text. */
 export async function part(s, layout, slug, n) {
   const t = shown(s) && (await find(s, slug));
@@ -95,8 +97,9 @@ export async function part(s, layout, slug, n) {
       WHERE (l.original = ?1 OR l.translation = ?1) AND x.withheld = '' ORDER BY x.id LIMIT 8`, t.id, c.key) : [],
   ]);
   // This text read aloud, or else a translation of the same chapter.
-  const near = [{ id: t.id, title: t.title, chapter: c.n }, ...others];
-  const sound = (await all(s, `SELECT * FROM recordings WHERE ${near.map(() => "(text = ? AND n = ?)").join(" OR ")}`, ...near.flatMap((x) => [x.id, x.chapter])))[0];
+  const near = [{ ...t, chapter: c.n }, ...others];
+  const sounds = await all(s, `SELECT * FROM recordings WHERE ${near.map(() => "(text = ? AND n = ?)").join(" OR ")} ORDER BY place`, ...near.flatMap((x) => [x.id, x.chapter]));
+  const read = near.find((x) => sounds.some((r) => r.text === x.id));
   const last = Math.ceil(size.n / ROWS), at = page(s, last);
   const ours = await all(s, `SELECT id, kind, ref, body FROM passages WHERE id BETWEEN ? AND ? ORDER BY id LIMIT ${ROWS} OFFSET ${(at - 1) * ROWS}`, start(t.id, c.n), start(t.id, c.n + 1) - 1);
   const pick = others.find((x) => x.slug === s.query.get("book")) ?? others[0];
@@ -115,7 +118,7 @@ export async function part(s, layout, slug, n) {
   const to = (k) => `/wisdom/texts/${slug}/${c.n}?${pick && s.query.get("book") ? `book=${pick.slug}&` : ""}page=${k}`;
   const line = (ref, body) => html`<article class="verse"><span class="num">${ref}</span><div>${body}</div></article>`;
   return layout(s, `${t.title}, ${name(c)}`, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts/${slug}">${t.title}</a></p><h1 class="long">${name(c)}</h1><p class="src">${NOT_LABELLED}</p>
-${sound && player(sound, name(c), near.find((x) => x.id === sound.text).title)}${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. The two are matched by the numbers in their editions.</p>`}
+${read && player(sounds.filter((r) => r.text === read.id), name(c), read.translation ? read.title : `original ${read.language}`, !read.translation && OTHER_EDITION)}${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. The two are matched by the numbers in their editions.</p>`}
 ${others.length > 1 && html`<p class="src">Beside it: ${others.map((x, i) => html`${i > 0 && ", "}${x === pick ? html`<b>${x.author || x.title}</b>` : html`<a href="?book=${x.slug}">${x.author || x.title}</a>`}`)}</p>`}
 ${rows ? rows.map((r) => line(r.ref, html`<div class="cols"><div>${(original ? r.theirs : r.ours).map((p) => passage(p, left))}</div><div>${(original ? r.ours : r.theirs).map((p) => passage(p, right))}</div></div>`)) : ours.map((p, i) => line(p.ref !== ours[i - 1]?.ref ? p.ref : "", passage(p, t)))}
 ${steps("Pages", at, last, to)}<nav class="step" aria-label="Parts">${c.n > 1 && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n - 1}">Previous part</a>`}${c.n < t.chapters && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n + 1}">Next part</a>`}</nav>${credit(t)}${rows && credit(pick)}</div>`);

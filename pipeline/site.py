@@ -123,9 +123,9 @@ def read_aloud(tables: dict[str, list[tuple]], recorded: list[dict]) -> None:
             tid = f"{book}.{r['translation']}"
             if tid not in translators:
                 sys.exit(f"{tid}: a recording of a translation that is not here.")
-            if sorted(x["chapter"] for x in by[book]) != sorted(chapters[book]):
+            if {x["chapter"] for x in by[book]} != chapters[book] or len({(x["chapter"], x["place"]) for x in by[book]}) != len(by[book]):
                 sys.exit(f"{tid}: {len(by[book])} recordings for {len(chapters[book])} chapters.")
-            tables["recordings"] += [(book, x["chapter"], tid, *recordings.credit(r), x["url"], x["seconds"]) for x in by[book]]
+            tables["recordings"] += [(book, x["chapter"], tid, *recordings.sound(r, x)) for x in by[book]]
     tables["recordings"].sort()
 
 

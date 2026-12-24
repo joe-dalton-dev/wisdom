@@ -83,7 +83,7 @@ A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.p
 
 ## Add a recording
 
-A list such as `config/recordings/henson-web.csv` names one sound file for each chapter, with its length and checksum. `recordings:` in `config/site.yaml` ties it to a translation of the labelled books, and `recordings:` in `config/texts.yaml` to a text without labels. A book that is added later gets its recordings by itself if the list covers it. Every chapter page with a recording then has a player that names the translation being read, and each verse page links to it. The files are played from their publisher's site, and nothing is fetched until someone presses play. Another host has to be added to `media-src` in `src/index.js`.
+A list such as `config/recordings/henson-web.csv` names the sound files for each chapter, with their length and checksum. A chapter with several files has a row for each, numbered in `place`, and `covers` says what a file holds if that is not exactly the chapter. A row can also name its own `text`, `reader` and `page`, so that one list serves many texts, as `config/recordings/librivox-originals.csv` does. `recordings:` in `config/site.yaml` ties it to a translation of the labelled books, and `recordings:` in `config/texts.yaml` to a text without labels. A book that is added later gets its recordings by itself if the list covers it. Every chapter page with a recording then has a player that names the translation being read, and each verse page links to it. The files are played from their publisher's site, and nothing is fetched until someone presses play. Another host has to be added to `media-src` in `src/index.js`.
 
 ## Add older commentary
 

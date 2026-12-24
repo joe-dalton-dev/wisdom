@@ -21,3 +21,8 @@ recordings:                         # text -> the list of its chapters read alou
     licence_url: https://creativecommons.org/publicdomain/mark/1.0/
     page: https://librivox.org/world-english-bible-complete/
     folder: https://ebible.org/eng-web/audio/
+  librivox-originals:               # its rows name their own text, reader and page
+    list: config/recordings/librivox-originals.csv
+    licence: Public Domain Mark 1.0
+    licence_url: https://creativecommons.org/publicdomain/mark/1.0/
+    folder: https://archive.org/download/

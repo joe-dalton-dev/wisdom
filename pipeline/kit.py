@@ -203,7 +203,9 @@ def ask(exe: str, agent: Agent, window: dict, box: pathlib.Path):
             raise Stop(f"Your Claude Code is too old for the kit ({p.stderr.strip()[:100]}). Run `claude update` first.") from None
         raise Stop(f"Claude Code did not answer as expected: {(p.stderr or p.stdout).strip()[:400]}") from None
     if reply.get("is_error"):  # not signed in, a usage limit, or a model that the plan does not have
-        raise Stop(f"Claude Code says: {str(reply.get('result'))[:400]}")
+        said = str(reply.get("result"))[:400]
+        hint = " Sign in again with `claude auth login`." if re.search("authenticat|signed in|log ?in", said, re.I) else ""
+        raise Stop(f"Claude Code says: {said}{hint}")
     used = reply.get("modelUsage") or {}
     main = max(used, key=lambda m: used[m].get("outputTokens", 0), default="")
     if not main.startswith(agent.model):
@@ -241,7 +243,8 @@ def label(ags: dict, wins: list[dict], d: pathlib.Path, only_readers: bool = Fal
     exe, cb = find_claude(), Codebook()
     enums, names = cb.enums(), panel._label_names(cb)
     d.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as t:
+    # Windows can hold on to the folder for a moment after Claude Code has closed. That must not end the run.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         for n, (card, judge) in enumerate(panel.STEPS.items(), 1):
             for k, (model, _) in enumerate(panel.READERS, 1):
                 step(exe, ags[card, model], wins, d / out_name(card, model), pathlib.Path(t), enums, f"Question {n} of 3, reader {k}")

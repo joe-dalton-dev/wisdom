@@ -105,6 +105,11 @@ class Kit(unittest.TestCase):
         with self.assertRaisesRegex(kit.Stop, "claude update"):
             self.sent()
 
+    def test_an_expired_sign_in_is_explained(self):
+        (self.home / "claude").write_text("#!/bin/sh\necho '{\"is_error\": true, \"result\": \"Failed to authenticate. API Error: 401\"}'\nexit 1\n", encoding="utf-8")
+        with self.assertRaisesRegex(kit.Stop, "claude auth login"):
+            self.sent()
+
     def test_another_model_is_refused(self):
         with mock.patch.dict(os.environ, {"FAKE_MODEL": "claude-haiku-5-5"}), self.assertRaisesRegex(kit.Stop, "needs claude-opus-5-6"):
             self.sent()

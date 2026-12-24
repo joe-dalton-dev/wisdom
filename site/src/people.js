@@ -4,7 +4,7 @@ import { layout } from "./pages.js";
 // Free sign-up by a link in an email, the mailing list, and the owner's page about both. The tables are in site/people.sql.
 const HOUR = 3600, DAY = 24 * HOUR;
 const ENTER = HOUR / 2, CONFIRM = 7 * DAY, SESSION = 90 * DAY; // how long a sign-in link, a mailing list link and a sign-in last
-const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 300; // emails to one address in an hour, requests from one place in an hour, emails in a day
+const PER_EMAIL = 5, PER_PLACE = 10, PER_DAY = 180; // emails to one address in an hour, requests from one place in an hour, emails in a day (Cloudflare allows this account 200)
 const PER_PAGE = 100;
 export const WORDING = "Yes, email me when there are new books or findings. I can leave the list at any time.";
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };

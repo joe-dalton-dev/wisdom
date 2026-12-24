@@ -47,7 +47,7 @@ Texts without labels are opened by the column `rights` in `texts.sql`: `free` or
 
 The mailing list is separate: a box that starts empty, then a second email to confirm. Write only to `list = 'yes'`, and put `/wisdom/list/leave?key=<leave_key>` in every email. The owner's page shows who signed up, their last visit, the books they opened and who is on the list. It exists only on the private site, for the address in `OWNER`; that variable is set on the deployed Worker, not here. While the site is private, sign-in links go only to the address the person used for Cloudflare Access, so nobody else gets an email. **See it as a visitor** in the top bar shows the site as it will open.
 
-Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. Limits: 5 emails to one address and 10 requests from one place in an hour, 300 emails in a day. `test/people.test.js` tries the misuse.
+Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. Limits: 5 emails to one address and 10 requests from one place in an hour, 180 emails in a day (Cloudflare allows a new account 200 at first; see `email/sending/limits` in its API). `test/people.test.js` tries the misuse.
 
 `PEOPLE` is a database of its own because a load of the graph replaces its tables. Never load anything else into it.
 

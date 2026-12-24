@@ -7,7 +7,8 @@
   "routes": [{ "pattern": "joedalton.us/wisdom*", "zone_name": "joedalton.us" }, { "pattern": "firstscrolls.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // Sign-in links carry their key in the address, so it is kept out of the logs.
+  "observability": { "enabled": true, "redact_query_string": true, "traces": { "enabled": true } },
   // "private" shows everything, but only to people signed in through Cloudflare Access.
   // "public" shows anyone the books marked published. "soon" shows anyone one "coming soon" page.
   // Anything else answers 403.

@@ -37,6 +37,7 @@ CREATE TABLE recordings (                       -- a chapter read aloud (pipelin
   place INTEGER NOT NULL, covers TEXT NOT NULL, -- as in schema.sql
   PRIMARY KEY (text, n, place)
 ) WITHOUT ROWID;
+CREATE INDEX ix_recordings ON recordings(url);
 CREATE TABLE europe (                           -- what visitors in Europe may read (pipeline/europe.py). What is missing here is blocked for them (src/europe.js)
   kind TEXT NOT NULL,                           -- text (id: texts.source_id) or recording (id: recordings.page)
   id TEXT NOT NULL,

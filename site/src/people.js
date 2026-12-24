@@ -11,7 +11,8 @@ const PER_PAGE = 100;
 export const WORDING = "Yes, send me the newsletter: new books, who sponsored them, and new findings. I can leave the list at any time.";
 const LEVELS = { visitor: "Everyone", member: "Signed up", tester: "Testers only" };
 const TEXTS = { free: "Texts free to publish", noncommercial: "Texts free for non-commercial use" }; // the only texts that can be opened. Unchecked and closed ones stay with the testers.
-const SESSION_COOKIE = "__Secure-wisdom", VIEW_COOKIE = "__Secure-wisdom-view";
+const TRIES = 5; // for one code
+const SESSION_COOKIE = "__Secure-wisdom", ASKED_COOKIE = "__Secure-wisdom-asked", VIEW_COOKIE = "__Secure-wisdom-view";
 const VIEWS = ["visitor", "europe"]; // what a tester can look as: a visitor elsewhere, or one in Europe (europe.js)
 
 export const now = () => Math.floor(Date.now() / 1000);
@@ -72,28 +73,30 @@ export const gate = (s, title) => says(s, "Free to read after you sign up", html
 // ---- Sending -------------------------------------------------------------------------------------------------------------
 
 const KINDS = {
-  enter: { life: ENTER, path: "/enter", subject: "Your link to sign in", line: "Use this link to sign in. It works once, for 30 minutes.", button: "Sign in", none: "If you didn't ask for it, ignore this email and nothing happens." },
+  enter: { life: ENTER, path: "/enter", subject: "Your link and code to sign in", line: "Use this link to sign in. It works once, for 30 minutes.", button: "Sign in", none: "If you didn't ask for it, ignore this email and nothing happens." },
   list: { life: CONFIRM, path: "/list", subject: "Please confirm that you want our emails", line: "You asked for our newsletter about new books, who sponsored them, and new findings. Please confirm it with this link, within 7 days.", button: "Confirm", none: "If you don't confirm, you will not be on the list." },
 };
 
-/** Sends one link. False if there have been too many. */
-async function send(s, purpose, email, wantsList = false) {
+/** Sends one link, with a code if there is one. Gives back the link's hash, or false if there have been too many. */
+async function send(s, purpose, email, wantsList = false, code = "") {
   const k = KINDS[purpose], key = secret(), t = now(), hashed = await hash(key);
   const made = await run(s, `INSERT INTO links SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL
     WHERE (SELECT COUNT(*) FROM links WHERE email = ?3 AND made > ?5 - ${HOUR}) < ${PER_EMAIL} AND (SELECT COUNT(*) FROM links WHERE made > ?5 - ${DAY}) < CASE WHEN EXISTS (SELECT 1 FROM people WHERE email = ?3) THEN ${PER_DAY} ELSE ${FOR_NEW} END`, hashed, purpose, email, wantsList ? 1 : 0, t, t + k.life);
   if (!made) return false;
   const to = `${s.root}${k.path}?key=${key}`;
+  const typed = code && `Or type this code into the page where you asked for it: ${code.slice(0, 4)} ${code.slice(4)}`;
+  const secretly = "Only type it into First Scrolls, and never give it to anyone.";
   try {
     await s.mail.send({
       to: email, from: { email: s.from, name: "First Scrolls" }, subject: k.subject,
-      text: `${k.line}\n\n${to}\n\n${k.none}\n`,
-      html: html`<p>${k.line}</p><p><a href="${to}">${k.button}</a></p><p>Or copy this address into your browser:<br>${to}</p><p>${k.none}</p>`.toString(),
+      text: `${k.line}\n\n${to}\n\n${typed && `${typed}\n${secretly}\n\n`}${k.none}\n`,
+      html: html`<p>${k.line}</p><p><a href="${to}">${k.button}</a></p><p>Or copy this address into your browser:<br>${to}</p>${typed && html`<p>${typed}<br>${secretly}</p>`}<p>${k.none}</p>`.toString(),
     });
   } catch (e) {
     await run(s, "DELETE FROM links WHERE hash = ?", hashed);
     throw e;
   }
-  return true;
+  return hashed;
 }
 
 /** Asks someone who is signed in to confirm that they want the emails. */
@@ -117,6 +120,7 @@ async function tooMany(s, request) {
   await s.people.batch([
     s.people.prepare("DELETE FROM tries WHERE at < ?").bind(t - DAY),
     s.people.prepare("DELETE FROM links WHERE made < ?1 AND expires < ?2").bind(t - DAY, t),
+    s.people.prepare("DELETE FROM codes WHERE link NOT IN (SELECT hash FROM links WHERE expires > ?)").bind(t),
     s.people.prepare("DELETE FROM sessions WHERE expires < ?").bind(t),
     s.people.prepare("INSERT INTO tries SELECT ?1 || ':' || ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM tries WHERE who LIKE ?1 || ':%')").bind(today, secret(), t),
   ]);
@@ -127,7 +131,8 @@ async function tooMany(s, request) {
 // ---- Pages for visitors --------------------------------------------------------------------------------------------------
 
 const KEY = "There is no password here. Your email account is your key, so protect it with a strong password from a password manager and with two-step sign-in.";
-const join = (s, problem = "", email = "") => says(s, problem ? "We did not send a link" : "Sign up free or sign in", html`${problem ? html`<p class="problem" role="alert">${problem}</p>` : html`<p class="lead">Enter your email address and we send you a link. It costs nothing.</p>`}
+const join = (s, problem = "", email = "") => says(s, problem ? "We did not send a link" : s.app ? "Sign in to connect your AI app" : "Sign up free or sign in", html`${problem ? html`<p class="problem" role="alert">${problem}</p>` : s.app ? html`<p class="lead">${s.app.name ? html`An app that calls itself <b>${s.app.name}</b> is waiting.` : "Your AI app is waiting."} Sign in, and we bring you back to connect it.</p>
+<p class="read">Enter your email address and we send you a link and a code. New here? The same form makes your free account.</p>` : html`<p class="lead">Enter your email address and we send you a link. It costs nothing.</p>`}
 <form method="post" action="/wisdom/join" class="stack"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${email}">
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
@@ -140,8 +145,34 @@ async function askJoin(s, request, form) {
   if (!email) return [400, join(s, "That doesn't look like an email address. Please check it.", String(form.get("email") ?? "").slice(0, 254))];
   if (s.onlyTo && email !== (await s.onlyTo()) && !(await s.isOwner())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
   if (!(await isPerson(s.robots, form.get("cf-turnstile-response")))) return [403, join(s, "The check that keeps robots out did not finish. Please wait until it shows a tick, then press the button again.", email)];
-  if ((await tooMany(s, request)) || !(await send(s, "enter", email, form.get("list") === "yes"))) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
-  return says(s, "Look in your inbox", html`<p class="lead">We sent a link to ${email}. It works once, for 30 minutes.</p><p>Nothing there after a few minutes? Look in your spam folder, or <a href="/wisdom/join">try again</a>.</p>`);
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e8).padStart(8, "0"), browser = secret();
+  const link = !(await tooMany(s, request)) && (await send(s, "enter", email, form.get("list") === "yes", code));
+  if (!link) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
+  await run(s, "INSERT INTO codes (browser, link, code, app) VALUES (?, ?, ?, ?)", await hash(browser), link, await hash(`${browser} ${code}`), s.app ? 1 : 0);
+  return go("/wisdom/join/code", [setCookie(ASKED_COOKIE, browser, ENTER)]); // a page that can be loaded again: phones do that after a look at the mail
+}
+
+/** The browser that asked for an email, and what was sent, as long as the link and the code last. */
+async function asked(s, request) {
+  const browser = cookie(request, ASKED_COOKIE);
+  if (!/^[0-9a-f]{64}$/.test(browser ?? "")) return null;
+  const row = await first(s, "SELECT c.*, l.email, l.wants_list, l.used FROM codes c JOIN links l ON l.hash = c.link WHERE c.browser = ? AND c.tries < ? AND l.expires > ?", await hash(browser), TRIES, now());
+  return row && { ...row, cookie: browser };
+}
+
+const inbox = (s, email, problem = "") => says(s, "Look in your inbox", html`${problem && html`<p class="problem" role="alert">${problem}</p>`}<p class="lead">We sent an email to ${email}. Type the code from it here${s.app ? ", and we bring you back to your app" : ", or open the link in it"}.</p>
+<form method="post" action="/wisdom/join/code" class="stack"><label for="code">Code from the email</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20"><button class="btn main">Sign in</button></form>
+<p class="read">${s.app && "Keep this page open while you look. "}The code works for 30 minutes. Nothing there after a few minutes? Look in your spam folder, or <a href="/wisdom/join">ask for a new email</a>.</p>`);
+
+async function askCode(s, request, form) {
+  const sent = await asked(s, request);
+  if (!sent) return [410, says(s, "This code no longer works", html`<p>It was used already, it is too old, or there were too many wrong tries.</p><p><a class="btn main" href="/wisdom/join">Get a new one</a></p>`)];
+  // Each try is counted before the code is looked at, so that many at the same moment don't get more.
+  if (!(await run(s, "UPDATE codes SET tries = tries + 1 WHERE browser = ? AND tries < ?", sent.browser, TRIES))) return [429, join(s, "There were too many wrong tries. Please ask for a new email.")];
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  if (!(await run(s, "DELETE FROM codes WHERE browser = ? AND code = ?", sent.browser, await hash(`${sent.cookie} ${code}`)))) return [403, inbox(s, sent.email, "That is not the code from our latest email. Please check it.")];
+  await run(s, "UPDATE links SET used = ? WHERE hash = ? AND used IS NULL", now(), sent.link);
+  return signIn(s, sent.used ? { ...sent, wants_list: 0 } : sent);
 }
 
 const open = async (s, purpose, key) => (/^[0-9a-f]{64}$/.test(key ?? "") ? first(s, "SELECT * FROM links WHERE hash = ? AND purpose = ? AND used IS NULL AND expires > ?", await hash(key), purpose, now()) : null);
@@ -153,25 +184,32 @@ const press = (action, key, button) => html`<form method="post" action="${action
 async function enter(s, request, form) {
   const link = await used(s, "enter", form.get("key"));
   if (!link) return stale(s);
+  // Opened in another browser than the one where the app waits: the code still works there.
+  const elsewhere = !s.app && (await first(s, "SELECT 1 FROM codes WHERE link = ? AND app = 1", link.hash));
+  return signIn(s, link, elsewhere ? "app" : "in");
+}
+
+/** Signs in whoever could read the email, and makes the account if it is a new address. */
+async function signIn(s, link, note = "in") {
   const t = now(), token = secret();
   await run(s, "INSERT INTO people (email, joined, seen, leave_key, country, region) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT (email) DO UPDATE SET seen = excluded.seen", link.email, t, secret(), ...from(s.cf));
   const person = await first(s, "SELECT * FROM people WHERE email = ?", link.email);
   await run(s, "INSERT INTO sessions VALUES (?, ?, ?)", await hash(token), person.id, t + SESSION);
-  let note = "in";
   if (link.wants_list) {
+    let list = "later";
     try {
-      note = (await askList(s, person)) ? "list" : "later";
+      if (await askList(s, person)) list = "list";
     } catch (e) { // the sign-in itself worked
       console.error(JSON.stringify({ message: "list email failed", error: String(e) }));
-      note = "later";
     }
+    if (note === "in") note = list;
   }
-  const app = waiting(s, request);
-  return go(app?.to ?? `/wisdom/me?note=${note}`, [setCookie(SESSION_COOKIE, token, SESSION), ...(app?.cookies ?? [])]);
+  return go(s.app?.to ?? `/wisdom/me?note=${note}`, [setCookie(SESSION_COOKIE, token, SESSION), setCookie(ASKED_COOKIE, "", 0), ...(s.app?.cookies ?? [])]);
 }
 
 const NOTES = {
   in: "You are signed in.",
+  app: "You are signed in here. To connect your AI app, go back to the page where you asked for this email and type in the code from it.",
   list: "You are signed in. We sent you a second email: please confirm in it that you want to join the mailing list.",
   asked: "We sent you an email. Please confirm in it that you want to join the mailing list.",
   later: "We could not send the email for the mailing list just now. Please ask for it again below, later today.",
@@ -256,7 +294,7 @@ async function saveLevels(s, request, form) {
 const owner = (then) => async (s, ...rest) => ((await s.isOwner()) ? then(s, ...rest) : null);
 
 const GET = {
-  "/join": (s) => (s.person ? go("/wisdom/me") : join(s)),
+  "/join": (s) => (s.person ? go(s.app?.to ?? "/wisdom/me") : join(s)),
   "/enter": async (s) => {
     const key = s.query.get("key"), link = await open(s, "enter", key);
     return link ? says(s, "Sign in", html`<p class="lead">Sign in as ${link.email}?</p>${press("/wisdom/enter", key, "Sign in")}`) : stale(s);
@@ -266,6 +304,7 @@ const GET = {
     return link ? says(s, "Join the mailing list", html`<p class="lead">${link.email}</p><p>${WORDING}</p>${press("/wisdom/list", key, "Confirm")}`) : stale(s);
   },
   "/list/leave": (s) => says(s, "Leave the mailing list", press("/wisdom/list/leave", s.query.get("key") ?? "", "Leave the list")),
+  "/join/code": async (s, request) => { const sent = await asked(s, request); return sent ? inbox(s, sent.email) : go("/wisdom/join"); },
   "/me": me,
   "/connect": connect,
   "/me/delete": signedIn((s) => says(s, "Delete your account?", html`<p class="lead">${s.person.email}</p><p class="read">This deletes your address, the list of books you opened and your place on the mailing list from the site at once. It can’t be undone. Our provider’s backups hold them for up to 30 more days, then they are gone for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn main">Delete everything</button> <a class="btn" href="/wisdom/me">Keep my account</a></form>`)),
@@ -274,6 +313,7 @@ const GET = {
 };
 const POST = {
   "/join": askJoin,
+  "/join/code": askCode,
   "/enter": enter,
   "/list": confirmList,
   "/list/leave": async (s, request, form) => {
@@ -327,6 +367,7 @@ const POST = {
   "/view": (s, request, form) => (s.closed ? go("/wisdom", [VIEWS.includes(form.get("as")) ? setCookie(VIEW_COOKIE, form.get("as"), DAY) : setCookie(VIEW_COOKIE, "", 0)]) : null),
 };
 const erase = (s, person) => s.people.batch([
+  s.people.prepare("DELETE FROM codes WHERE link IN (SELECT hash FROM links WHERE email = ?)").bind(person.email),
   s.people.prepare("DELETE FROM links WHERE email = ?").bind(person.email),
   s.people.prepare("DELETE FROM people WHERE id = ?").bind(person.id), // sessions and visits go with it
 ]);
@@ -347,7 +388,8 @@ async function formOf(request) {
 export async function answer(s, request, path) {
   const table = request.method === "POST" ? POST : GET;
   if (!Object.hasOwn(table, path)) return null;
-  if (request.method !== "POST") return table[path](s);
+  s.app = waiting(s, request);
+  if (request.method !== "POST") return table[path](s, request);
   // A form on another site must not act for our reader. Only a mail program's "unsubscribe" comes without an origin, and it brings a key.
   if (request.headers.get("origin") !== s.origin && path !== "/list/leave") return new Response("This form was sent from another site.", { status: 403, headers: { "cache-control": "no-store" } });
   const form = /^(application\/x-www-form-urlencoded|multipart\/form-data)/.test(request.headers.get("content-type") ?? "") && (await formOf(request));

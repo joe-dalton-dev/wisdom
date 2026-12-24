@@ -9,7 +9,7 @@ const KEPT = [
   ["Your last visit, which books you opened, when you first and last opened each, and how many pages", "To see what people read and decide which books come next", "Until you turn it off or delete your account"],
   ["Your sign-in", "So that you stay signed in", "90 days, or until you sign out"],
   ["The name of each AI app you connect, a random number for it, and if you were in Europe then, the country", "So that you can disconnect it, and to know which texts it may read", "Up to 30 days, or until you disconnect it or delete your account"],
-  ["Your request for a link", "To make each link work only once", "Deleted with the next sign-up request once it has expired and is over a day old"],
+  ["Your request for a link and a code, and whether an AI app was waiting", "To make each one work only once", "Deleted with the next sign-up request once it has expired and is over a day old"],
   ["A scrambled form of your IP address when you ask for a link", "To stop mass requests. We don’t store the address itself", "Deleted with the next sign-up request once it is over a day old"],
 ];
 
@@ -30,7 +30,7 @@ ${!s.audio && html`<p>Recordings are played from eBible.org and the Internet Arc
 <p>The sign-up form uses Cloudflare Turnstile to keep robots out. It loads a script from Cloudflare, which checks technical signs from your browser and your IP address. It runs only on that form.</p>
 <h2>Connecting an AI app</h2><p>You can let an AI app read First Scrolls with your account. We never give it your email address. We count its calls per person, per minute and per day, to keep our costs down. That count is kept under a scrambled number that changes every day, and is deleted shortly after midnight UTC, also if you delete your account during the day. We don’t store its questions or which texts it read.</p>
 <p>Cloudflare keeps the keys of the connection for us, in scrambled form and without your email address. That storage is not limited to the European Union. The maker of the app sees your questions and the passages it reads, and its own privacy rules apply.</p>
-<h2>Cookies</h2><p>We set one cookie when you sign in. It keeps you signed in for up to 90 days and does nothing else. If you sign up while connecting an AI app, a second one remembers that for up to 30 minutes.</p>
+<h2>Cookies</h2><p>We set one cookie when you sign in. It keeps you signed in for up to 90 days and does nothing else. While you sign in, another one remembers for up to 30 minutes that you asked for our email in this browser. If you are connecting an AI app, one more remembers that for up to an hour.</p>
 <h2>Newsletter</h2><p>The newsletter is optional. The box starts empty, and you can use the site without it. If you tick it, we send a second email, and you join only after you confirm there. We then write to you about new books, who sponsored them, and what we found in them.</p>
 <p>We keep the wording you agreed to and the dates you asked, confirmed and left, so that we can prove your consent. You can leave at any time, with the link in every email or on your account page.</p>
 <h2>Who else handles the data</h2><p>Cloudflare hosts the site, stores the account data in a database set to stay inside the European Union, and sends our emails. Cloudflare is a company in the United States.</p>

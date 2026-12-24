@@ -47,7 +47,7 @@ function browser(mode = "public", ctx = {}, ip = "192.0.2.1", cf = US, env = {})
 }
 const keyIn = (mail) => mail.text.match(/key=([0-9a-f]{64})/)[1];
 async function signUp(b, email, list = false) {
-  assert.equal((await b.post("/join", { email, ...(list && { list: "yes" }) })).status, 200);
+  assert.equal((await b.post("/join", { email, ...(list && { list: "yes" }) })).to, "/wisdom/join/code");
   const r = await b.post("/enter", { key: keyIn(mails.at(-1)) });
   assert.equal(r.status, 303);
   return r;
@@ -141,23 +141,23 @@ test("forms from other sites, bad addresses and robots are turned away", async (
 test("nobody can flood an address, and one place cannot ask without end", async () => {
   const from = (i) => browser("public", {}, `198.51.100.${i}`);
   const same = await Promise.all(Array.from({ length: 8 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
-  assert.equal(same.filter((r) => r.status === 200).length, 5);
+  assert.equal(same.filter((r) => r.status === 303).length, 5);
   assert.equal(mails.length, 5);
   const b = from(99), other = [];
   for (let i = 0; i < 12; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
-  assert.deepEqual(other, [...Array(10).fill(200), 429, 429]);
+  assert.deepEqual(other, [...Array(10).fill(303), 429, 429]);
 });
 
 test("changing the end of an IPv6 address does not give more tries, and readers can sign in when new addresses have used up their share", async () => {
   const from = (ip) => browser("public", {}, ip);
   const tries = [];
   for (let i = 0; i < 11; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
-  assert.deepEqual(tries, [...Array(10).fill(200), 429]);
+  assert.deepEqual(tries, [...Array(10).fill(303), 429]);
   await signUp(from("203.0.113.1"), "old@example.com");
   const t = Math.floor(Date.now() / 1000);
   await PEOPLE.batch(Array.from({ length: 140 }, (_, i) => PEOPLE.prepare("INSERT INTO links VALUES (?, 'enter', ?, 0, ?, ?, NULL)").bind(`h${i}`, `n${i}@example.com`, t, t + 60)));
   assert.equal((await from("203.0.113.2").post("/join", { email: "new@example.com" })).status, 429);
-  assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 200);
+  assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 303);
 });
 
 test("the check against robots stands before every email, and only the form may load it", async () => {
@@ -183,7 +183,7 @@ test("the check against robots stands before every email, and only the form may 
     }
     assert.equal(mails.length, 0);
     says = async () => Response.json({ success: true });
-    assert.equal((await b.post("/join", again)).status, 200);
+    assert.equal((await b.post("/join", again)).status, 303);
     assert.equal(mails.length, 1);
     assert.deepEqual(sent.at(-1), ["https://challenges.cloudflare.com/turnstile/v0/siteverify", { secret: "hush", response: "pass" }]);
     const half = browser("public", {}, "192.0.2.1", US, { TURNSTILE_KEY: "site-key" });
@@ -312,7 +312,7 @@ test("a reader connects an AI app once, sees it, and can end it", async () => {
   assert.equal((await browser("public").get(`/connect?request=${request}`)).status, 404); // no agent server, no page
   assert.equal((await b.get("/connect?request=short")).status, 404);
   assert.equal((await b.get(`/connect?request=${request}`)).to, "/wisdom/join");
-  assert.equal((await b.post("/join", { email: "a@example.com" })).status, 200);
+  assert.equal((await b.post("/join", { email: "a@example.com" })).status, 303);
   const back = (await b.post("/enter", { key: keyIn(mails.at(-1)) })).to;
   assert.equal(back, `/wisdom/connect?request=${request}`); // signed up on the way
   const page = await b.get(back.slice("/wisdom".length));
@@ -382,6 +382,62 @@ test("the page to connect an app names it, also after signing up on the way", as
   assert.equal((await b.get(`/connect?request=${request}&app=${encodeURIComponent("😀".repeat(90))}`)).status, 200);
 });
 
+const codeIn = (mail) => mail.text.match(/asked for it: (\d{4} \d{4})/)[1];
+test("the code in the email signs in only the browser that asked, once, with few tries", async () => {
+  const b = browser(), other = browser("public", {}, "192.0.2.2");
+  assert.equal((await b.get("/join/code")).to, "/wisdom/join");
+  await b.post("/join", { email: "a@example.com" });
+  const code = codeIn(mails[0]), cookies = new Map(b.jar);
+  assert.match((await b.get("/join/code")).text, /We sent an email to a@example\.com/);
+  assert.equal(mails[0].html.includes(code), true);
+  assert.equal((await other.post("/join/code", { code })).status, 410);
+  await other.post("/join", { email: "a@example.com" });
+  assert.equal((await other.post("/join/code", { code })).status, 403); // each browser has its own code
+  assert.equal((await b.post("/join/code", { code: "" })).status, 403);
+  assert.equal((await b.post("/join/code", { code: "x" })).status, 403);
+  assert.equal(await person("a@example.com"), null);
+  const r = await b.post("/join/code", { code: ` ${code} ` });
+  assert.equal(r.to, "/wisdom/me?note=in");
+  assert.match((await b.get("/me")).text, /a@example\.com/);
+  for (const [k, v] of cookies) b.jar.set(k, v);
+  assert.equal((await b.post("/join/code", { code })).status, 410); // once
+  assert.equal((await other.post("/enter", { key: keyIn(mails[0]) })).status, 410); // its link is used up too
+
+  const c = browser("public", {}, "192.0.2.3");
+  await c.post("/join", { email: "c@example.com" });
+  const right = codeIn(mails.at(-1)), wrong = right === "0000 0000" ? "1111 1111" : "0000 0000";
+  const tries = await Promise.all(Array.from({ length: 9 }, () => c.post("/join/code", { code: wrong })));
+  assert.equal(tries.filter((x) => x.status === 403).length, 5);
+  assert.equal((await c.post("/join/code", { code: right })).status, 410);
+  assert.equal(await person("c@example.com"), null);
+
+  const late = browser("public", {}, "192.0.2.4");
+  await late.post("/join", { email: "d@example.com" });
+  await PEOPLE.prepare("UPDATE links SET expires = 1 WHERE email = 'd@example.com'").run();
+  assert.equal((await late.post("/join/code", { code: codeIn(mails.at(-1)) })).status, 410);
+});
+
+test("someone who connects an app is told so, and gets back to it even if the email is opened in another browser", async () => {
+  const env = { AGENTS: "https://agents.example/callback" }, request = "b".repeat(64);
+  const b = browser("public", {}, "192.0.2.1", US, env), phone = browser("public", {}, "192.0.2.2", US, env);
+  const start = `/connect?${new URLSearchParams({ request, app: "Cla<ude" })}`;
+  assert.equal((await b.get(start)).to, "/wisdom/join");
+  const page = (await b.get("/join")).text;
+  assert.match(page, /Sign in to connect your AI app/);
+  assert.match(page, /calls itself <b>Cla(&lt;)?ude<\/b> is waiting/);
+  assert.doesNotMatch((await phone.get("/join")).text, /is waiting/);
+  await b.post("/join", { email: "a@example.com" });
+  assert.match((await b.get("/join/code")).text, /bring you back to your app/);
+  const mail = mails.at(-1), elsewhere = await phone.post("/enter", { key: keyIn(mail) });
+  assert.equal(elsewhere.to, "/wisdom/me?note=app");
+  assert.match((await phone.get("/me?note=app")).text, /go back to the page where you asked/);
+  const r = await b.post("/join/code", { code: codeIn(mail) });
+  assert.ok(r.to.startsWith(`/wisdom/connect?request=${request}`), r.to);
+  assert.equal((await b.get(r.to.slice("/wisdom".length))).status, 200);
+  await b.get(start);
+  assert.equal((await b.get("/join")).to, "/wisdom/me"); // nothing waits any more: they are signed in and were asked there
+});
+
 test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {
   assert.equal((await browser("private").get("/john/1")).status, 403); // no Access, no site
   const b = browser("private", access("tester@example.com"));
@@ -392,7 +448,7 @@ test("on the private site testers see everything, can look as a visitor does, an
   assert.match(refused.text, /<h1>We did not send a link<\/h1>.*?role="alert">The site is still closed/s);
   assert.equal(mails.length, 0);
   // The owner may try the sign-up with any address.
-  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 200);
+  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 303);
   assert.equal(mails.length, 1);
   mails.length = 0;
   await b.post("/view", { as: "visitor" });

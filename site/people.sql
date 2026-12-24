@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS connections (                   -- AI apps that reade
 CREATE INDEX IF NOT EXISTS ix_connections ON connections(person);
 CREATE TABLE IF NOT EXISTS tries (who TEXT NOT NULL, at INTEGER NOT NULL);  -- requests for a link, by a hash of the address on the internet that changes daily; kept one day
 CREATE INDEX IF NOT EXISTS ix_tries ON tries(who, at);
+CREATE TABLE IF NOT EXISTS sounds (day INTEGER PRIMARY KEY, n INTEGER NOT NULL);  -- about how often a recording was fetched on each day since 1970, by anyone (src/audio.js). Past the limit they stop until the next day
 -- Who may read what: visitor (everyone), member (signed up) or tester (only the private site). What is not listed is for testers.
 CREATE TABLE IF NOT EXISTS levels (what TEXT PRIMARY KEY, level TEXT NOT NULL CHECK (level IN ('visitor', 'member', 'tester'))) WITHOUT ROWID;
 INSERT OR IGNORE INTO levels VALUES ('book:john', 'visitor'), ('book:enchiridion', 'visitor'),

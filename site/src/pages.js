@@ -3,7 +3,7 @@ import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
-import { player } from "./listen.js";
+import { from, player } from "./listen.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
@@ -149,7 +149,7 @@ ${r?.notes.length > 0 && html`<div class="notes">${r.notes.map((n) => html`<div>
 
 /** "World English Bible", but "translation by T. W. Higginson, 1890". */
 export const spoken = (name) => (/, \d{4}$/.test(name) ? `translation by ${name}` : name);
-export const recordings = (s, book, n) => all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n);
+export const recordings = async (s, book, n) => from(s, await all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n));
 const chapterText = (s, book, n) => first(s, "SELECT c.text whole, r.* FROM chapter_texts c JOIN translators r ON r.id = c.translator WHERE c.book = ? AND c.chapter = ? ORDER BY r.position", book, n);
 
 export const MATCHED = "We cut this English into passages. AI matched each piece to the original by meaning, and no person has checked the matches.";

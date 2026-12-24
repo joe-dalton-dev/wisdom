@@ -22,7 +22,7 @@ export async function privacy(s) {
 <p>The site runs on Cloudflare. When you open a page, Cloudflare processes technical data such as your IP address and browser type, to deliver the page and protect the site from attacks. To limit how many pages one visitor can open in a minute, it counts requests per IP address for that minute. Our own logs hold errors, not visits, and are kept for up to 7 days.</p>
 <p>When you open a page we look at the country your connection comes from, because some texts are not cleared for reading in Europe. We don’t store it with your visit.</p>
 <p>The book reader keeps your settings and the last place you read in your own browser. It doesn’t send them to us.</p>
-<p>Recordings are played from eBible.org and the Internet Archive (archive.org). Only when you press play does your browser connect to them, and they then see your IP address.</p></div>
+${!s.audio && html`<p>Recordings are played from eBible.org and the Internet Archive (archive.org). Only when you press play does your browser connect to them, and they then see your IP address.</p>`}</div>
 <h2 id="account">Signing up</h2><p class="read">Signing up is free. You enter your email address and we send you a link. There is no password. We keep this:</p>
 <div class="scroll"><table class="people"><thead><tr><th>What we keep</th><th>Why</th><th>How long</th></tr></thead><tbody>${KEPT.map((row) => html`<tr>${row.map((x) => html`<td>${x}</td>`)}</tr>`)}</tbody></table></div>
 <div class="read"><p>This is linked to your email address, so we can see which books you, as a person, have opened. Only we can see it. We don’t sell it or pass it on for advertising.</p>

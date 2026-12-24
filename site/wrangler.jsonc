@@ -27,6 +27,9 @@
     { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" },
     // Who signed up and who may read what (people.sql). Without this binding there is no sign-up.
     { "binding": "PEOPLE", "database_name": "wisdom-people", "database_id": "d6cd1b4e-6a34-4dd0-ba03-7c5ae2a45f88" }],
+  // Our own copies of the recordings, a private bucket (copy-audio/, src/audio.js). Without this binding they play from their publishers.
+  // `wrangler dev` starts with an empty bucket, so take the line out to hear something there.
+  "r2_buckets": [{ "binding": "AUDIO", "bucket_name": "wisdom-audio" }],
   "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
   // A stand-in sign-in for `wrangler dev` only. It has no effect on the deployed site.
   "access": { "dev": { "aud": "local", "identity": { "email": "local@example.com" } } }

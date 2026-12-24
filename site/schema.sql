@@ -96,6 +96,7 @@ CREATE TABLE recordings (                       -- a chapter of a translation re
   covers TEXT NOT NULL,                         -- what the file holds, if that is not exactly the chapter
   PRIMARY KEY (book, chapter, translator, place)
 ) WITHOUT ROWID;
+CREATE INDEX ix_recordings ON recordings(url);
 CREATE TABLE labels (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL,      -- theme or topic
   name TEXT NOT NULL, grouping TEXT NOT NULL, definition TEXT NOT NULL

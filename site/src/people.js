@@ -121,12 +121,13 @@ async function tooMany(s, request) {
 
 // ---- Pages for visitors --------------------------------------------------------------------------------------------------
 
-const join = (s, problem = "", email = "") => says(s, problem ? "We did not send a link" : "Sign up free or sign in", html`${problem ? html`<p class="problem" role="alert">${problem}</p>` : html`<p class="lead">Enter your email address and we send you a link. There is no password and no cost.</p>`}
+const KEY = "There is no password here. Your email account is your key, so protect it with a strong password from a password manager and with two-step sign-in.";
+const join = (s, problem = "", email = "") => says(s, problem ? "We did not send a link" : "Sign up free or sign in", html`${problem ? html`<p class="problem" role="alert">${problem}</p>` : html`<p class="lead">Enter your email address and we send you a link. It costs nothing.</p>`}
 <form method="post" action="/wisdom/join" class="stack"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${email}">
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
-${botCheck(s.robots)}<button class="btn main">Send me the link</button></form>
-<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days.${s.robots?.key && " A check by Cloudflare keeps robots out of this form."} <a href="https://joedalton.us/privacy">Privacy</a></p>`);
+${botCheck(s.robots)}<button class="btn main">Send me the link</button><p class="src">${KEY}</p></form>
+<h2>What we keep</h2><p class="read">Your email address, when and from which country you signed up (in the US also the state), when you last visited, and which books you opened. We use it to see what people read. Only we can see it. On your account page you can turn off the record of your visits and books, or delete everything, at any time. Signing in sets one cookie, which keeps you signed in for 90 days.${s.robots?.key && " A check by Cloudflare keeps robots out of this form."} <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Read all of it</a></p>`);
 
 async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
@@ -177,13 +178,14 @@ async function me(s) {
   const p = s.person, note = NOTES[s.query.get("note")];
   const seen = await named(s, await all(s, "SELECT * FROM visits WHERE person = ? ORDER BY last DESC LIMIT 200", p.id));
   return says(s, "Your account", html`${note && html`<p class="note" role="status">${note}</p>`}<p class="lead">${p.email}</p><p class="src">Signed up on ${day(p.joined)}${p.country && ` from ${country(p)}`}.</p>
+<p class="read">${KEY}</p>
 <p><a class="btn main" href="/wisdom/read">Read</a></p>
 <h2>Mailing list</h2>${p.list === "yes" ? html`<p>You are on the list since ${day(p.list_confirmed)}.</p><form method="post" action="/wisdom/me/leave"><button class="btn">Leave the list</button></form>` : html`<p>${p.list === "asked" ? "You asked to join, but have not confirmed it yet. Look for our email, or ask for a new one." : "You are not on the list."}</p>
 <form method="post" action="/wisdom/me/list" class="stack"><label class="tick"><input type="checkbox" name="list" value="yes" required> <span>${WORDING}</span></label><button class="btn">Send me the email to confirm</button></form>`}
 <h2>Books you opened</h2>${seen.length ? html`<ul class="plain">${seen.map((v) => html`<li><a href="${v.to}">${v.name}</a> <span class="src">${plural(v.pages, "page")}, last on ${day(v.last)}</span></li>`)}</ul>` : html`<p>${p.track ? "None yet." : "We don’t note what you read."}</p>`}
 ${p.track ? html`<p class="read">We note these to see what people read. You can turn that off. It also deletes the list, and you can still read everything.</p><form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="off">Don’t note what I read</button></form>` : html`<form method="post" action="/wisdom/me/track"><button class="btn" name="track" value="on">Note the books I open</button></form>`}
 <h2>Leave</h2><form method="post" action="/wisdom/me/out"><button class="btn">Sign out</button></form>
-<details><summary>Delete my account</summary><p>This deletes your address, the list of books you opened and your place on the mailing list from the site at once. Our provider’s backups hold them for up to 30 more days, then they are gone for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn">Delete everything</button></form></details>`);
+<h2>Delete my account</h2><p class="read">You can delete your account and everything we keep about you yourself, at any time.</p><p><a class="btn" href="/wisdom/me/delete">Delete my account</a></p>`);
 }
 
 /** The names of the books in some visits. */
@@ -258,6 +260,8 @@ const GET = {
   },
   "/list/leave": (s) => says(s, "Leave the mailing list", press("/wisdom/list/leave", s.query.get("key") ?? "", "Leave the list")),
   "/me": me,
+  "/me/delete": signedIn((s) => says(s, "Delete your account?", html`<p class="lead">${s.person.email}</p><p class="read">This deletes your address, the list of books you opened and your place on the mailing list from the site at once. It can’t be undone. Our provider’s backups hold them for up to 30 more days, then they are gone for good.</p><form method="post" action="/wisdom/me/delete"><button class="btn main">Delete everything</button> <a class="btn" href="/wisdom/me">Keep my account</a></form>`)),
+  "/me/deleted": (s) => says(s, "Your account is deleted", html`<p class="lead">We no longer have your address or the books you opened, and you are off the mailing list. You can sign up again at any time.</p><p><a class="btn main" href="/wisdom">Go to the site</a></p>`),
   "/people": owner(people),
 };
 const POST = {
@@ -301,7 +305,7 @@ const POST = {
   }),
   "/me/delete": signedIn(async (s) => {
     await erase(s, s.person);
-    return go("/wisdom", [setCookie(SESSION_COOKIE, "", 0)]);
+    return go("/wisdom/me/deleted", [setCookie(SESSION_COOKIE, "", 0)]);
   }),
   "/people/remove": owner(async (s, request, form) => {
     const person = await first(s, "SELECT * FROM people WHERE id = ?", Number(form.get("person")) || 0);

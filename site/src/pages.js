@@ -43,7 +43,7 @@ export async function account(s, here) {
   const act = (to, name, value) => html`<form method="post" action="${to}"><button${value && css(` name="as" value="${value}"`)}>${name}</button></form>`;
   const preview = !s.open || s.closed;
   const entries = [
-    s.people && s.open && s.person && html`<a href="/wisdom/me">Your account</a>`,
+    s.people && s.person && html`<a href="/wisdom/me">Your account</a>`,
     s.people && !s.open && (await s.isOwner()) && html`<a href="/wisdom/people">People</a>`,
     s.people && preview && s.open && act("/wisdom/view", "Back to the full site", "tester"),
     s.people && preview && s.preview !== "visitor" && act("/wisdom/view", "See it as a visitor", "visitor"),
@@ -68,7 +68,7 @@ export async function layout(s, title, here, body, credits) {
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
 <p>We study texts, not people. No judgment of anyone’s faith.</p>
 <p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
-<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
+<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Privacy</a></p></div></footer></body></html>`;
 }
 
 /** Who is responsible for the site. The details are set on the deployed Worker (IMPRINT_*), so that they stay out of this repository. */

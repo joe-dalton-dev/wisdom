@@ -57,7 +57,7 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 ### Impressum
 
-`/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's Impressum.
+`/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.
 
 ### A domain of its own
 

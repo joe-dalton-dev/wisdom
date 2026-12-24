@@ -1,6 +1,7 @@
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
+import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
@@ -27,6 +28,7 @@ const ROUTES = [
   [/^\/writers$/, writer],
   [/^\/credits$/, credits],
   [/^\/impressum$/, impressum],
+  [/^\/privacy$/, privacy],
   [/^\/funding$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
   [/^\/texts$/, library],
@@ -86,7 +88,7 @@ export default {
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
     // Keeps one visitor from running up the bill for the database or slowing the site down. Far above what a person reads.
     if (env.READS && !(await env.READS.limit({ key: placeOf(request) })).success) return new Response("That was a lot of pages in a short time. Please wait a minute and try again.", { status: 429, headers: { "retry-after": "60", "cache-control": "no-store" } });
-    if (closed && path !== "/" && !(path === "/impressum" && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
+    if (closed && path !== "/" && !(["/impressum", "/privacy"].includes(path) && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
     if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });

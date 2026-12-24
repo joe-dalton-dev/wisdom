@@ -290,8 +290,17 @@ test("people can delete themselves and sign out", async () => {
   assert.equal((await b.get("/me")).status, 303);
   assert.equal((await b.post("/me/delete")).to, "/wisdom/join");
   await signUp(b, "a@example.com");
-  await b.post("/me/delete");
+  assert.match((await b.get("/me")).text, /href="\/wisdom\/me\/delete">Delete my account</);
+  assert.match((await b.get("/me/delete")).text, /a@example\.com[\s\S]*Delete everything/);
+  assert.ok(await person("a@example.com")); // opening the page deletes nothing
+  const gone = await b.post("/me/delete");
+  assert.equal(gone.to, "/wisdom/me/deleted");
+  assert.match((await b.get("/me/deleted")).text, /Your account is deleted/);
   assert.equal(await person("a@example.com"), null);
+  assert.equal((await b.get("/me/delete")).to, "/wisdom/join");
+  const tester = browser("private", access("a@example.com"));
+  await signUp(tester, "a@example.com");
+  assert.match((await tester.get("/john/1")).text, /<a href="\/wisdom\/me">Your account/); // also in the full view of the private site
 });
 
 test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {

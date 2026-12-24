@@ -517,6 +517,9 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/impressum"/);
   assert.equal((await get("/impressum")).status, 404); // nothing set: the footer leads to the main website
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
+  for (const mode of ["public", "soon"]) assert.match(await (await ask(mode, {}, "/privacy")).text(), /A &amp; B[\s\S]*hello@example\.org[\s\S]*Deleting your account/);
+  assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/privacy"/);
+  assert.equal((await get("/privacy")).status, 404);
   assert.equal((await get("/impressum", "private")).status, 403);
 });
 

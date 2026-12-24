@@ -67,6 +67,16 @@ Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a lis
 
 `/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 
+## The texts without labels
+
+Every text of the collection can be read on the private site before anyone labels it. The words are in a second D1 database, `wisdom-texts` (binding `TEXTS`, tables in `site/texts.sql`), because they take about fifty times the room of the graph. `places` leads from a row of the graph's `corpus` to its chapters. `site/src/texts.js` fills three pages from it: `/wisdom/texts`, a page for each text, and one for each chapter, with the original and a translation side by side where both carry the same numbers. None of them exist while `SITE_MODE` is `public` or `soon`. A text the index marks "No" or "Check first" is loaded, but the site says so instead of showing its words (`withhold:` in the config).
+
+1. Copy `config/texts.example.yaml` to `config/texts.yaml` and set the paths. Keep the file under `ids:` for good: it gives each text the number its passages are stored under.
+2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.
+3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
+
+When a book gets its labels and pages of its own, add it under `already:`.
+
 ## Add our own translation
 
 A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.py`, with its word-by-word line and its notes on doubtful wording. Every book uses the same page: the original, our translation and the published one side by side, then word by word, notes, findings, commentary and maps. What a passage lacks is left out. The file is refused if it was made from a different original or skips a word. List it after the published translation it is compared with. The status stays `ai` until a named person has checked it.

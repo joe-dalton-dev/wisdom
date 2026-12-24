@@ -54,6 +54,25 @@ class Texts(unittest.TestCase):
         self.assertEqual(units[4].path, ("gen", "2", "2"))
         self.assertEqual(units[4].text, "word 2 2")
 
+    def test_bibles_name_their_chapters_alike(self):
+        units = [Unit(("oba", f"1.{v}"), "word") for v in (1, 2)] + [Unit(("psa", "23", "1"), "word"), Unit(("gen001", "1"), "word")]
+        titles = {("oba",): "Obadiah"}
+        texts.bible(units, titles)
+        chapters, rows, _ = texts.assemble(units, titles)
+        self.assertEqual([(c[1], c[2], c[3]) for c in chapters], [("oba001", "Obadiah 1", 2), ("psa023", "", 1), ("gen001", "", 1)])
+        self.assertEqual([r[3] for r in rows], ["1", "2", "1", "1"])
+
+    def test_addresses_stay_the_same_and_chapters_in_files_of_their_own_say_which(self):
+        row = lambda i, title: {"id": i, "title": title, "author_translator": "A", "language": "Greek"}  # noqa: E731
+        long = "c/" + "word " * 20
+        rows = [row("c/On John/Chapter 1", "On John"), row("c/On John/Chapter 2", "On John"), row("c/é b", "X"), row("c/e-b", "Y"), row(long + "one", "Z"), row(long + "two", "W")]
+        ids = {r["id"]: n for n, r in enumerate(rows, 1)}
+        names = texts.name_all(rows, ids)
+        self.assertEqual(names, texts.name_all(rows[::-1], ids))
+        self.assertEqual([n[2] for n in names.values()], ["On John, Chapter 1", "On John, Chapter 2", "X", "Y", "Z", "W"])
+        self.assertEqual([n[0] for n in names.values()][:4], ["c-on-john-chapter-1", "c-on-john-chapter-2", "c-e-b-3", "c-e-b-4"])
+        self.assertEqual(len({n[0] for n in names.values()}), 6)
+
     def test_numbers_in_prose_are_not_verses(self):
         self.assertEqual(texts.numbered(["12 men went", "", "1914 was a year", "3 more"]), {})
 

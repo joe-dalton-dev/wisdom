@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
-import hashlib
 import html
 import itertools
 import json
@@ -760,10 +759,23 @@ def assemble(units: list[Unit], titles: dict, force: int | None = None) -> tuple
     return order, out, level
 
 
+def bible(units: list[Unit], titles: dict) -> None:
+    """Some Bibles have a page for a book (gen) and others one for a chapter (gen001). One form, so that they stand side by side."""
+    for u in units:
+        chapter, *verse = ".".join(u.path[1:]).split(".")
+        if chapter.isdigit() and re.fullmatch(r"[a-z]{2}[a-z0-9]", u.path[0]):
+            page = f"{u.path[0]}{int(chapter):03}"
+            if u.path[:1] in titles:
+                titles.setdefault((page,), f"{titles[u.path[:1]]} {chapter}")
+            u.path = (page, *verse)
+
+
 def one(args):
     row, root, force = args
     try:
         units, titles, left = read(row, pathlib.Path(root))
+        if row["id"].startswith("bib/"):
+            bible(units, titles)
         chapters, rows, level = assemble(units, titles, force)
         return row["id"], chapters, rows, dict(left), "", level
     except Exception as e:  # noqa: BLE001 - one bad file must not stop thousands; it is reported
@@ -802,6 +814,19 @@ def originals(rows: list[dict], meta: dict) -> list[tuple[str, str, int]]:
         if r["kind"] in corpus.TRANSLATED and where:
             for f in [where] if where in by_file else where.split("; "):
                 out += [(o, r["id"], int(r["have_original"].startswith("Partly"))) for o in by_file.get(f.strip(), []) if o != r["id"] and meta[o]["kind"] not in corpus.TRANSLATED]
+    return out
+
+
+def name_all(rows: list[dict], ids: dict[str, int]) -> dict[str, tuple[str, str, str]]:
+    """id -> (address, id, title). An address two texts would share, or one cut short, ends in the text's number, so that it stays
+    the same in every build. Files that hold a book's chapters all carry the book's title: they get their own name after it."""
+    base = {r["id"]: slug(r["id"]) for r in rows}
+    alike = lambda r: (corpus._title(r), r["author_translator"], r["language"])  # noqa: E731
+    used, titles, out = collections.Counter(base.values()), collections.Counter(map(alike, rows)), {}
+    for r in rows:
+        i, title, last = r["id"], corpus._title(r), r["id"].rsplit("/", 1)[-1]
+        address = base[i] if base[i] and used[base[i]] == 1 and len(base[i]) < 79 else f"{base[i][:70]}-{ids[i]}".strip("-")
+        out[i] = (address, i, f"{title}, {last}" if titles[alike(r)] > 1 and " " in last and last not in title else title)
     return out
 
 
@@ -890,7 +915,7 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
     tmp.unlink(missing_ok=True)
     db = sqlite3.connect(tmp)
     db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + SCHEMA.read_text(encoding="utf-8"))
-    meta, report, slugs, level = {r["id"]: r for r in rows}, [], set(), {}
+    meta, report, names, level = {r["id"]: r for r in rows}, [], name_all(rows, ids), {}
     pairs = originals(rows, meta) + [(o, t, 0) for o, ts in (cfg.get("beside") or {}).items() for t in ts if o in meta and t in meta]
     first = {t: o for o, t, _ in reversed(pairs) if meta[o]["file"].endswith(".xml") and meta[t]["file"].endswith(".xml")}
     longest = lambda ids_: sorted(ids_, key=lambda i: -float(meta[i]["words"] or 0))  # noqa: E731  # keeps every core busy to the end
@@ -907,13 +932,8 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
         if len(chapters) >= TEXT // CHAPTER or max(p[1] for p in passages) >= CHAPTER:
             raise ValueError(f"{tid} is too long for the numbering of passages")
         name, code, way = language(r)
-        base = s = slug(tid) or "text-" + hashlib.sha1(tid.encode()).hexdigest()[:8]
-        k = 2
-        while s in slugs:
-            s, k = f"{base}-{k}", k + 1
-        slugs.add(s)
         i = ids[tid]
-        db.execute("INSERT INTO texts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (i, s, tid, corpus._title(r), r["author_translator"], name, code, way, int(r["kind"] in corpus.TRANSLATED), n, len(chapters),
+        db.execute("INSERT INTO texts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (i, *names[tid], r["author_translator"], name, code, way, int(r["kind"] in corpus.TRANSLATED), n, len(chapters),
                    sum(not p[2] for p in passages), r["credit_line"], r["source"], r["state"] if r["state"] != "No problem found" else "", cfg["withhold"].get(r["can_publish"], "")))
         db.executemany("INSERT INTO chapters VALUES (?,?,?,?,?)", ((i, *c) for c in chapters))
         db.executemany("INSERT INTO passages VALUES (?,?,?,?)", ((i * TEXT + c * CHAPTER + n, kind, ref, t) for c, n, kind, ref, t in passages))

@@ -67,7 +67,10 @@ INSERT INTO texts VALUES (7,'poem','c/poem','SECRET Poem','Poet','Greek','grc','
 INSERT INTO chapters VALUES (7,1,'1','Book one',4),(7,2,'2','',1),(8,1,'1','',2),(9,1,'1','One',1);
 INSERT INTO passages VALUES (70000100001,'h','','Heading'),(70000100002,'','1','SECRET <line> one'),(70000100003,'','2','line two'),(70000100004,'','3','line three'),(70000100005,'','4','line four'),(70000200001,'','1','alone'),
 (80000100001,'','1','prose of one and two'),(80000100002,'','3','prose of three'),(90000100001,'','1','NEVER shown');
-INSERT INTO links VALUES (7,8,0);
+INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,9,1,1,'Credit','','',''),(11,'short-english','c/short-eng','Short','','English','en','ltr',1,9,1,1,'Credit','','','');
+INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
+INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
+INSERT INTO links VALUES (7,8,0),(10,11,0);
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
 let proxy, DB, TEXTS;
@@ -422,7 +425,7 @@ test("texts without labels are on the private site only, and nothing public lead
 });
 
 test("a text is listed, searched and opened, and a book's funding page leads to its words", async () => {
-  assert.match(await page("/texts", ...signedIn), /3 texts/);
+  assert.match(await page("/texts", ...signedIn), /5 texts/);
   const found = await page("/texts?name=poet", ...signedIn);
   assert.match(found, /SECRET Poem/);
   assert.doesNotMatch(found, /SECRET Closed/);
@@ -444,6 +447,7 @@ test("an original stands beside its translation, matched by number", async () =>
     assert.equal(at("prose of three"), at("line three"), p);
     assert.ok(rows[at("line three")].indexOf("line three") < rows[at("line three")].indexOf("prose of three"), "the original comes first");
   }
+  assert.match(await page("/texts/short/1", ...signedIn), /short original[\s\S]*short English/, "texts of one part need no name for it");
   assert.match(await page("/texts/poem/2", ...signedIn), /alone/);
   assert.equal((await get("/texts/poem/3", ...signedIn)).status, 404);
 });

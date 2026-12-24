@@ -49,7 +49,7 @@ export async function text(s, layout, slug) {
       UNION ALL SELECT x.slug, x.title, x.author, x.language, l.partly, 0 FROM links l JOIN texts x ON x.id = l.translation WHERE l.original = ?1`, t.id),
   ]);
   const list = (rows, head) => rows.length > 0 && html`<h2>${head}</h2><ul class="plain">${rows.map((x) => html`<li><a href="/wisdom/texts/${x.slug}">${x.title}</a> <span class="src">${[x.author, x.language, x.partly === 1 && "only part of it"].filter(Boolean).join(", ")}</span></li>`)}</ul>`;
-  return layout(s, t.title, "Read", html`<div class="wrap"><p><a href="/wisdom/texts">All texts</a></p><h1 class="long">${t.title}</h1>${about(t)}${credit(t)}
+  return layout(s, t.title, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts">All texts</a></p><h1 class="long">${t.title}</h1>${about(t)}${credit(t)}
 ${t.withheld ? html`<p class="note">${t.withheld}</p>` : html`<p class="src">${NOT_LABELLED}</p><p><a class="btn main" href="/wisdom/texts/${t.slug}/1">Start reading</a></p>`}
 ${list(others.filter((x) => x.original === 1), "The original")}${list(others.filter((x) => x.original === 0), "Translations")}
 ${!t.withheld && html`<h2>${plural(chapters.length, "part")}</h2><ol class="plain parts">${chapters.map((c) => html`<li><a href="/wisdom/texts/${t.slug}/${c.n}">${name(c)}</a> <span class="src">${plural(c.passages, "passage")}</span></li>`)}</ol>`}</div>`);
@@ -90,7 +90,7 @@ export async function part(s, layout, slug, n) {
   const start = (id, k) => id * TEXT + k * CHAPTER;
   const [[size], others] = await Promise.all([
     all(s, "SELECT COUNT(*) n FROM passages WHERE id BETWEEN ? AND ?", start(t.id, c.n), start(t.id, c.n + 1) - 1),
-    c.key ? all(s, `SELECT x.*, c.n chapter FROM links l JOIN texts x ON x.id = CASE l.original WHEN ?1 THEN l.translation ELSE l.original END JOIN chapters c ON c.text = x.id AND c.key = ?2
+    c.key || t.chapters === 1 ? all(s, `SELECT x.*, c.n chapter FROM links l JOIN texts x ON x.id = CASE l.original WHEN ?1 THEN l.translation ELSE l.original END JOIN chapters c ON c.text = x.id AND c.key = ?2 AND (c.key <> '' OR x.chapters = 1)
       WHERE (l.original = ?1 OR l.translation = ?1) AND x.withheld = '' ORDER BY x.id LIMIT 8`, t.id, c.key) : [],
   ]);
   const last = Math.ceil(size.n / ROWS), at = page(s, last);
@@ -111,7 +111,7 @@ export async function part(s, layout, slug, n) {
   const to = (k) => `/wisdom/texts/${slug}/${c.n}?${pick && s.query.get("book") ? `book=${pick.slug}&` : ""}page=${k}`;
   const line = (ref, body) => html`<article class="verse"><span class="num">${ref}</span><div>${body}</div></article>`;
   return layout(s, `${t.title}, ${name(c)}`, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts/${slug}">${t.title}</a></p><h1 class="long">${name(c)}</h1><p class="src">${NOT_LABELLED}</p>
-${rows && html`<p class="src">${left.language}: ${left.author || left.title}. ${right.language}: ${right.author || right.title}. The two are matched by the numbers in their editions.</p>`}
+${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. The two are matched by the numbers in their editions.</p>`}
 ${others.length > 1 && html`<p class="src">Beside it: ${others.map((x, i) => html`${i > 0 && ", "}${x === pick ? html`<b>${x.author || x.title}</b>` : html`<a href="?book=${x.slug}">${x.author || x.title}</a>`}`)}</p>`}
 ${rows ? rows.map((r) => line(r.ref, html`<div class="cols"><div>${(original ? r.theirs : r.ours).map((p) => passage(p, left))}</div><div>${(original ? r.ours : r.theirs).map((p) => passage(p, right))}</div></div>`)) : ours.map((p, i) => line(p.ref !== ours[i - 1]?.ref ? p.ref : "", passage(p, t)))}
 ${steps("Pages", at, last, to)}<nav class="step" aria-label="Parts">${c.n > 1 && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n - 1}">Previous part</a>`}${c.n < t.chapters && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n + 1}">Next part</a>`}</nav>${credit(t)}${rows && credit(pick)}</div>`);

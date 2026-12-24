@@ -1,6 +1,8 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll } from "./html.js";
+import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, goals } from "./funding.js";
+import { part, text, texts as allTexts } from "./texts.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
@@ -158,7 +160,8 @@ ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
-<section class="white" id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
+<section class="dark" id="collection"><div class="wrap"><h2>What is in the collection</h2>${(await subgenres(s, shelf)) ?? html`<p class="note">There is nothing to draw here yet.</p>`}</div></section>
+<section id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>
 ${(await goals(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
@@ -260,7 +263,7 @@ export async function read(s) {
   const rows = await all(s, `SELECT b.id, b.title, b.edition, b.unit, b.shelf, p.chapter, SUM(p.text <> '') n, SUM(p.labels IN ('draft', 'final')) done
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
-  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${books.size === 0 && html`<p>No book is open to read yet.</p>`}
+  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${s.texts && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}
 ${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
 <div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div>`);
 }
@@ -551,6 +554,9 @@ ${last > 1 && html`<p class="src">Page ${page} of ${last}</p>`}${here.map((id) =
 ${last > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${to(page - 1)}">Previous page</a>`}${page < last && html`<a class="btn" href="${to(page + 1)}">Next page</a>`}</nav>`}</div>`);
 }
 
+export const library = (s) => allTexts(s, layout);
+export const libraryText = (s, ...at) => text(s, layout, ...at);
+export const libraryPart = (s, ...at) => part(s, layout, ...at);
 export const funding = (s) => fundingPage(s, layout);
 export const fund = (s, ...at) => fundPage(s, layout, ...at);
 

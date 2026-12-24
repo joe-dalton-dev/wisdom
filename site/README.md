@@ -9,6 +9,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/pages.js` | The pages |
 | `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
+| `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
 ## Try it on your PC
@@ -50,7 +51,7 @@ Loading replaces every table, so the data on Cloudflare is always exactly what t
 
 ## Load only what changed
 
-Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. New tables are created and dropped ones removed; if an existing table changed its columns, load `graph.sql`.
+Cloudflare's free plan allows 100,000 row writes a day, and `graph.sql` rewrites everything. Keep the `graph.sqlite` of the last load as the live copy, then run `python -m pipeline.changes LIVE.sqlite`. It writes `data/site/changes.sql` with only the rows that differ, says how many writes that is, and checks that the result equals the full graph. Load it once; `data/site/after.sqlite` is then the new live copy. New tables are created and dropped ones removed; a table whose columns changed is dropped and written afresh, unless another table refers to it: then load `graph.sql`.
 
 ## Add a book
 
@@ -58,11 +59,23 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 ## The whole collection and its costs
 
-`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). `/wisdom/funding` opens from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
+`pipeline/corpus.py` puts every text we hold into the `corpus` table, from the index of the collection and `config/corpus.yaml` (see `config/corpus-costs.example.yaml`; the real one holds costs and is never committed). On `/wisdom/funding` the core list opens to its parts and books, and the whole collection from tradition to author to book, and `/wisdom/funding/<tradition>/<book>` is the page to share when asking for one book's funding. The first page shows the core list.
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 
+Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/funding` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
+
 `/wisdom/funding` reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
+
+## The texts without labels
+
+Every text of the collection can be read on the private site before anyone labels it. The words are in a second D1 database, `wisdom-texts` (binding `TEXTS`, tables in `site/texts.sql`), because they take about fifty times the room of the graph. `places` leads from a row of the graph's `corpus` to its chapters. `site/src/texts.js` fills three pages from it: `/wisdom/texts`, a page for each text, and one for each chapter, with the original and a translation side by side where both carry the same numbers. None of them exist while `SITE_MODE` is `public` or `soon`. A text the index marks "No" or "Check first" is loaded, but the site says so instead of showing its words (`withhold:` in the config).
+
+1. Copy `config/texts.example.yaml` to `config/texts.yaml` and set the paths. Keep the file under `ids:` for good: it gives each text the number its passages are stored under.
+2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.
+3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
+
+When a book gets its labels and pages of its own, add it under `already:`.
 
 ## Add our own translation
 

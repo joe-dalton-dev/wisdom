@@ -13,6 +13,7 @@ config/*.yaml
 !config/*.example.yaml
 !config/commentary.yaml
 !config/commentary-enchiridion.yaml
+!config/commentary-new-testament.yaml
 .env
 *.key
 

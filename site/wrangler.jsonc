@@ -12,7 +12,9 @@
   // "public" shows anyone the books marked published. "soon" shows anyone one "coming soon" page.
   // Anything else answers 403.
   "vars": { "SITE_MODE": "private" },
-  "d1_databases": [{ "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" },
+    // The words of the texts nobody has labelled yet (texts.sql). Used only while SITE_MODE is "private".
+    { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" }],
   "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
   // A stand-in sign-in for `wrangler dev` only. It has no effect on the deployed site.
   "access": { "dev": { "aud": "local", "identity": { "email": "local@example.com" } } }

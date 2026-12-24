@@ -1,8 +1,8 @@
-import { home, soon, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, notFound } from "./pages.js";
+import { home, soon, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
 };
@@ -21,11 +21,14 @@ const ROUTES = [
   [/^\/credits$/, credits],
   [/^\/funding$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
+  [/^\/texts$/, library],
+  [/^\/texts\/([a-z0-9][a-z0-9-]*)$/, libraryText],
+  [/^\/texts\/([a-z0-9][a-z0-9-]*)\/(\d{1,5})$/, libraryPart],
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})$/, chapter],
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open"]; // what the pages read from an address
+const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
 /** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
 function plain(url, path, mode) {
@@ -48,7 +51,7 @@ export default {
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
     if (closed && path !== "/") return Response.redirect(new URL("/wisdom", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL("/wisdom", url).toString(), 302);
-    const site = { db: env.DB, open, query: url.searchParams };
+    const site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams };
     // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
     const cache = open ? globalThis.caches?.default : undefined;
     const key = cache && plain(url, path, env.SITE_MODE);

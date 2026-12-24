@@ -15,6 +15,9 @@ words: {}                             # id: length in English, where the program
 books: {}                             # id: {status: done, cents: 100, book: john, note: ""}. cents without done is a closer estimate
 traditions:
   - {id: greek, name: Greek, shelf: philosophical, labels: [Greek and Roman, Stoic]}
+subgenres:                            # tradition: {name: patterns for the collection, label, title or id}; the first that fits counts
+  greek: {Stoics: [Stoic], Philosophers: ["*"]}   # every text must fit one; without this, a tradition's collections are used
+funded_note: ""                       # who paid for the finished books; shown under the funding map
 core:                                 # the suggested goal, in order
   - {name: Plato, shelf: philosophical, texts: [greek/plato/apology]}
 extra: []                             # texts the index holds only as part of a larger file, such as single books of the Bible

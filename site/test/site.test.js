@@ -49,10 +49,11 @@ INSERT INTO credits VALUES (0,'gen','Hebrew','Edition','https://example.com','PD
 INSERT INTO traditions VALUES ('bible',0,'The Bible','religious'),('stoic',1,'Stoic','philosophical');
 INSERT INTO goals VALUES (1,'Genesis part','religious'),(2,'Stoics part','philosophical');
 INSERT INTO holdings VALUES (0,'Library A','https://example.com/a',1200,'CC BY 4.0.'),(1,'Other or unknown','',3,'Unknown');
-INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebrew',1000,1,'done',123,'gen','','Ed','https://example.com/g','PD'),('bible','john','New Testament','John','','Greek',50000,1,'running',NULL,'john','','','x','PD'),
-('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','');
+INSERT INTO subgenres VALUES ('bible','old-testament',0,'Old Testament'),('bible','new-testament',1,'New Testament'),('stoic','seneca',0,'Seneca <x>'),('stoic','verse',1,'Verse');
+INSERT INTO corpus VALUES ('bible','genesis','Old Testament','Genesis','','Hebrew',1000,1,'done',123,'gen','','Ed','https://example.com/g','PD','old-testament'),('bible','john','New Testament','John','','Greek',50000,1,'running',NULL,'john','','','x','PD','new-testament'),
+('stoic','letters','Seneca','Letters <i>','Seneca','Latin',100000,2,'',NULL,NULL,'','Reynolds 1965','https://example.com/s','PD','seneca'),('stoic','couplets','Other works','Couplets','','Latin',100,0,'next',2600,NULL,'','','','','verse');
 INSERT INTO history VALUES ('2026-12-22','gen',1,1,0),('2026-12-22','john',1,1,1);
-INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7');
+INSERT INTO meta VALUES ('updated','2026-12-22'),('support_url',''),('cost_low','60'),('cost_high','80'),('cost_note','Basis.'),('left_out:copy','7'),('funded_note','Paid by <us>.');
 INSERT INTO tag_versions VALUES ('0.1.0',0,'2026-11-22','Start.'),('0.2.0',1,'2026-12-22','More.');
 INSERT INTO tag_changes VALUES ('0.2.0','T0301','Ultimate reality','wider','Now covers <more>.'),('0.2.0','T0207','Joy','new','');
 INSERT INTO tag_ideas VALUES (0,'HIDDEN idea','HIDDEN book');
@@ -60,15 +61,30 @@ INSERT INTO book_versions VALUES ('gen','0.1.0','Two models','2026-12-22'),('joh
 INSERT INTO book_checks VALUES ('gen','T0301','0.2.0',0),('gen','T0207','0.2.0',0),('john','T0207','0.2.0',1);
 INSERT INTO featured VALUES ('john.001.001','T0302'),('ench.002.001','T0301');`;
 
-let proxy, DB;
-const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, SITE_MODE }, ctx);
+const TEXTS_ROWS = `
+INSERT INTO texts VALUES (7,'poem','c/poem','SECRET Poem','Poet','Greek','grc','ltr',0,9,2,5,'SECRET credit','https://example.com/p','Partial',''),(8,'poem-english','c/poem-eng','Poem','Translated by <X>','English','en','ltr',1,9,2,2,'Credit','','',''),
+(9,'closed','c/closed','SECRET Closed','','English','en','ltr',0,9,1,1,'Credit','','','Rights not checked.');
+INSERT INTO chapters VALUES (7,1,'1','Book one',4),(7,2,'2','',1),(8,1,'1','',2),(9,1,'1','One',1);
+INSERT INTO passages VALUES (70000100001,'h','','Heading'),(70000100002,'','1','SECRET <line> one'),(70000100003,'','2','line two'),(70000100004,'','3','line three'),(70000100005,'','4','line four'),(70000200001,'','1','alone'),
+(80000100001,'','1','prose of one and two'),(80000100002,'','3','prose of three'),(90000100001,'','1','NEVER shown');
+INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,9,1,1,'Credit','','',''),(11,'short-english','c/short-eng','Short','','English','en','ltr',1,9,1,1,'Credit','','','');
+INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
+INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
+INSERT INTO links VALUES (7,8,0),(10,11,0);
+INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
+
+let proxy, DB, TEXTS;
+const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE }, ctx);
 const page = async (...a) => (await get(...a)).text();
 
 before(async () => {
   proxy = await getPlatformProxy({ configPath: new URL("../wrangler.jsonc", import.meta.url).pathname, persist: false });
   DB = proxy.env.DB;
   const sql = readFileSync(new URL("../schema.sql", import.meta.url), "utf8").replace(/--.*$/gm, "") + ROWS;
-  await DB.batch(sql.split(/;\s*\n|;$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
+  const load = (db, text) => db.batch(text.split(/;\s*\n|;$/).filter((x) => x.trim()).map((x) => db.prepare(x)));
+  await load(DB, sql);
+  TEXTS = proxy.env.TEXTS;
+  await load(TEXTS, readFileSync(new URL("../texts.sql", import.meta.url), "utf8").replace(/--.*$/gm, "") + TEXTS_ROWS);
 });
 after(() => proxy.dispose());
 
@@ -334,17 +350,42 @@ test("every book gets the same page, without the parts it lacks", async () => {
   assert.ok(chapter.indexOf("the Word was</p>") < chapter.indexOf("the Word &lt;was&gt;</p>"), "both translations, ours first");
 });
 
+test("the first page draws the subgenres, and the funding page which texts are funded", async () => {
+  const front = await page("");
+  assert.match(front, /4 texts in 4 subgenres/);
+  assert.match(front, /href="\/wisdom\/funding\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
+  assert.doesNotMatch(await page("/?texts=religious"), /Seneca/);
+  const map = await page("/funding");
+  assert.match(map, /2 of 4 texts are funded/); // one done, one being labelled
+  assert.equal(map.match(/class="lit"/g).length, 2);
+  assert.equal(map.match(/h0/g).length, 2); // and a dim dot for each of the others
+  assert.match(front, /aria-label="Seneca &lt;x&gt;, Stoic\. 1 text"/);
+  assert.match(map, /Paid by &lt;us&gt;/);
+  assert.match(map, /<a href="\/wisdom\/funding\/bible\/genesis" aria-label="Genesis, funded">/);
+  assert.match(map, /Old Testament<\/a><i><span style="width:100%"><\/span><\/i><span>1 of 1, \$1\.23 so far/);
+  const one = await page("/funding?open=stoic&genre=seneca");
+  assert.match(one, /Only Seneca &lt;x&gt;, 1 text/);
+  assert.match(one, /stoic\/letters/);
+  assert.doesNotMatch(one, /stoic\/couplets/);
+  assert.match(await page("/funding?open=stoic&genre=nothing"), /stoic\/couplets/);
+});
+
 test("the funding pages work out every cost from the database, down to a single book", async () => {
   const closed = await page("/funding");
   assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
   assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
   assert.match(closed, /7 second copies/);
-  assert.doesNotMatch(closed, /Letters/);
+  // Both lists open: the core list to its books at once, the collection to its traditions, whose books come when one is asked for.
+  assert.match(closed, /<details class="list"><summary><span class="name">Core list.*?Stoics part.*?Letters.*?<details class="list"><summary><span class="name">Whole collection/s);
+  assert.match(closed, /href="\/wisdom\/funding\?open=stoic#stoic" aria-expanded="false"/);
+  assert.doesNotMatch(closed, /Couplets/);
   const open = await page("/funding?open=stoic");
+  assert.match(open, /<details class="list" open><summary><span class="name">Whole collection.*?Couplets/s);
+  assert.match(open, /href="\/wisdom\/funding\?open=all#stoic" aria-expanded="true"/);
   assert.match(open, /Letters &lt;i&gt;/);
   assert.match(open, /about \$26/);
   assert.match(open, /href="\/wisdom\/funding\/stoic\/letters"/);
-  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Letters/);
+  assert.doesNotMatch(await page("/funding?open=%27%20OR%201"), /Couplets/);
   const book = await page("/funding/stoic/letters");
   assert.match(book, /\$60 to \$80/);
   assert.match(book, /Donations are not open yet/);
@@ -374,4 +415,53 @@ test("a passage says which themes came after it was labelled, and the list says 
   assert.match(tags, /Ench<\/a><br><span class=\"src\">version 0\.2\.0<\/span><\/td><td>Up to date/);
   assert.match(tags, /Now covers &lt;more&gt;/);
   assert.match(await page("/progress/tags", "private", { access: { aud: "x" } }), /HIDDEN idea.*HIDDEN book/s);
+});
+
+const signedIn = [ "private", { access: { aud: "x" } } ];
+
+test("texts without labels are on the private site only, and nothing public leads to them", async () => {
+  for (const p of ["/texts", "/texts/poem", "/texts/poem/1", "/texts/closed"]) {
+    assert.equal((await get(p, "private")).status, 403, "not signed in");
+    assert.equal((await get(p, "public")).status, 404);
+    assert.equal((await get(p, "soon")).status, 302);
+  }
+  for (const p of ["", "/read", "/funding", "/funding/stoic/letters"]) assert.doesNotMatch(await page(p), /SECRET|\/wisdom\/texts/, p);
+  assert.match(await page("/read", ...signedIn), /href="\/wisdom\/texts"/);
+});
+
+test("a text is listed, searched and opened, and a book's funding page leads to its words", async () => {
+  assert.match(await page("/texts", ...signedIn), /5 texts/);
+  const found = await page("/texts?name=poet", ...signedIn);
+  assert.match(found, /SECRET Poem/);
+  assert.doesNotMatch(found, /SECRET Closed/);
+  assert.match(await page("/texts?name=%25", ...signedIn), /0 texts/);
+  const t = await page("/texts/poem", ...signedIn);
+  assert.match(t, /Known problem with this copy: partial/);
+  assert.match(t, /Translated by &lt;X&gt;/);
+  assert.match(t, />Part 2<\/a>/);
+  assert.match(await page("/funding/stoic/letters", ...signedIn), /href="\/wisdom\/texts\/poem\/2">Read the text/);
+});
+
+test("an original stands beside its translation, matched by number", async () => {
+  for (const p of ["/texts/poem/1", "/texts/poem-english/1"]) {
+    const t = await page(p, ...signedIn);
+    assert.match(t, /SECRET &lt;line&gt; one/);
+    const rows = t.split('<article class="verse">').slice(1);
+    const at = (words) => rows.findIndex((r) => r.includes(words));
+    assert.equal(at("one and two"), at("line&gt; one"), p);
+    assert.equal(at("prose of three"), at("line three"), p);
+    assert.ok(rows[at("line three")].indexOf("line three") < rows[at("line three")].indexOf("prose of three"), "the original comes first");
+  }
+  assert.match(await page("/texts/short/1", ...signedIn), /short original[\s\S]*short English/, "texts of one part need no name for it");
+  assert.match(await page("/texts/poem/2", ...signedIn), /alone/);
+  assert.equal((await get("/texts/poem/3", ...signedIn)).status, 404);
+});
+
+test("a text whose rights are not cleared never shows its words", async () => {
+  for (const p of ["/texts/closed", "/texts/closed/1"]) {
+    const t = await page(p, ...signedIn);
+    assert.match(t, /Rights not checked/);
+    assert.doesNotMatch(t, /NEVER shown/);
+  }
+  assert.match(await page("/funding/stoic/couplets", ...signedIn), /About the copy we hold/);
 });

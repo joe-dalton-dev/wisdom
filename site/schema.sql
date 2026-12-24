@@ -126,6 +126,7 @@ CREATE TABLE ties (book TEXT NOT NULL REFERENCES books(id), writer TEXT NOT NULL
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);
 -- The whole collection and what it costs to label (pipeline/corpus.py). Costs are worked out from `words` and the rates in meta.
 CREATE TABLE traditions (id TEXT PRIMARY KEY, position INTEGER NOT NULL, name TEXT NOT NULL, shelf TEXT NOT NULL);
+CREATE TABLE subgenres (tradition TEXT NOT NULL REFERENCES traditions(id), id TEXT NOT NULL, position INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (tradition, id)) WITHOUT ROWID;
 CREATE TABLE goals (id INTEGER PRIMARY KEY, name TEXT NOT NULL, shelf TEXT NOT NULL);  -- the parts of the core list, in order
 CREATE TABLE holdings (position INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, texts INTEGER NOT NULL, terms TEXT NOT NULL);  -- where the collection came from, for the credits
 CREATE TABLE corpus (
@@ -139,7 +140,8 @@ CREATE TABLE corpus (
   book TEXT,                                    -- books.id where it can be read on this site
   note TEXT NOT NULL, edition TEXT NOT NULL,  -- author, editor or translator in full
   source TEXT NOT NULL, rights TEXT NOT NULL,
-  PRIMARY KEY (tradition, id)
+  genre TEXT NOT NULL,                          -- subgenres.id
+  PRIMARY KEY (tradition, id), FOREIGN KEY (tradition, genre) REFERENCES subgenres(tradition, id)
 ) WITHOUT ROWID;
 CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab

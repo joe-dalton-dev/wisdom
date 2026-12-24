@@ -125,6 +125,11 @@ def _collection(row: dict, names: dict, main: str) -> str:
     return author or (OTHER if row["tradition"] == main else row["tradition"])
 
 
+def _genre(patterns: dict | None, *names: str) -> str | None:
+    """The subgenre of a text: the first one with a pattern that fits its collection, its label in the index, its title or its id."""
+    return next((g for g, ps in (patterns or {}).items() if any(fnmatch.fnmatchcase(n, p) for p in ps for n in names)), None)
+
+
 def _holdings(index: list[dict], sources: list[dict]) -> list[tuple]:
     """How many texts came from each place. A `match` is "collection|" or "|part of the address". What fits none is counted last."""
     n = collections.Counter()
@@ -138,7 +143,8 @@ def _holdings(index: list[dict], sources: list[dict]) -> list[tuple]:
     return rows + ([(len(sources), "Other or unknown", "", n[len(sources)], "Unknown, or different for each text.")] if n[len(sources)] else [])
 
 
-def read(path) -> tuple[dict[str, list[tuple]], dict]:
+def read(path, keys: dict | None = None) -> tuple[dict[str, list[tuple]], dict]:
+    """The tables of the collection, and facts for `meta`. `keys` is filled with where each text of the index went: {its id: (tradition, id in corpus)}."""
     cfg = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
     with open(cfg["index"], encoding="utf-8-sig", newline="") as f:
         index = [r for r in csv.DictReader(f) if r["kind"] != "Not a text"]
@@ -178,19 +184,28 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
     parts = {g["name"]: k for k, g in enumerate(cfg["core"], start=1)}
     titles, notes = cfg.get("titles") or {}, cfg.get("books") or {}
     nobody = set(cfg.get("not_authors") or [])  # folders named after a body of texts, not a person
+    genres = cfg.get("subgenres") or {}  # tradition: {name: patterns}; a tradition without any uses its collections
+    strange = [t for t in genres if t not in main]
+    if strange:
+        raise ValueError(f"Subgenres for unknown traditions: {', '.join(strange)}")
     used: set[tuple[str, str]] = set()
-    rows = []
+    rows, seen = [], {}
 
-    def row(tradition, collection, title, by, language, n, core: int, x, edition, source, rights):
+    def row(tradition, collection, title, by, language, n, core: int, x, edition, source, rights, *names):
         if x.get("status", "") not in STATUS:
             raise ValueError(f"{title}: unknown status {x['status']!r}")
+        genre = _genre(genres[tradition], collection, title, *names) if tradition in genres else collection
+        if genre is None:
+            raise ValueError(f"No subgenre of {tradition!r} fits {title!r} (collection {collection!r}, {', '.join(names)})")
         base = key = slug(title) or "text"
         k = 2
         while (tradition, key) in used:
             key, k = f"{base}-{k}", k + 1
         used.add((tradition, key))
         rows.append((tradition, key, collection, title, by, language, max(1, n), core, x.get("status", ""),
-                     x.get("cents"), x.get("book"), x.get("note", ""), edition, source, rights))
+                     x.get("cents"), x.get("book"), x.get("note", ""), edition, source, rights, slug(genre)))
+        seen.setdefault((tradition, slug(genre)), genre)
+        return tradition, key
 
     for b in cfg.get("extra") or []:
         row(b["tradition"], b["collection"], b["title"], b.get("by", ""), b["language"], b["words"], parts[b["core"]] if b.get("core") else 0, b, b.get("edition", ""), b["source"], b["rights"])
@@ -206,7 +221,9 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
         if r["kind"] in TRANSLATED:
             language = "English translation"
         by, title = "" if _maker(r) in nobody else _by(r), titles.get(r["id"]) or _title(r)
-        row(tradition, _collection(r, cfg.get("collections") or {}, main[tradition]), title, by, language, words[r["id"]], goal.get(r["id"], 0), notes.get(r["id"], {}), _edition(r), r["source"], r["rights"])
+        at = row(tradition, _collection(r, cfg.get("collections") or {}, main[tradition]), title, by, language, words[r["id"]], goal.get(r["id"], 0), notes.get(r["id"], {}), _edition(r), r["source"], r["rights"], r["tradition"], r["id"])
+        if keys is not None:
+            keys[r["id"]] = at
 
     counted = {r["id"] for r in kept} - second
     lost = [i for i in [*goal, *titles, *notes, *fixed] if i not in counted]
@@ -215,7 +232,11 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
     empty = [p for ps in cfg["leave_out"].values() for p in ps if not any(fnmatch.fnmatchcase(i, p) for i in ids)]
     if empty:
         raise ValueError(f"These leave_out patterns fit nothing: {', '.join(empty)}")
-    tables = {"traditions": [(t["id"], i, t["name"], t["shelf"]) for i, t in enumerate(cfg["traditions"])], "holdings": _holdings(index, cfg.get("holdings") or []), "goals": [(k, g["name"], g["shelf"]) for k, g in enumerate(cfg["core"], start=1)],
+    unused = [f"{t}: {g}" for t, gs in genres.items() for g in gs if (t, slug(g)) not in seen]
+    if unused:
+        raise ValueError(f"No text fits these subgenres: {', '.join(unused)}")
+    order = {(t, slug(g)): i for t, gs in genres.items() for i, g in enumerate(gs)}
+    tables = {"traditions": [(t["id"], i, t["name"], t["shelf"]) for i, t in enumerate(cfg["traditions"])], "subgenres": sorted((t, g, order.get((t, g), 0), name) for (t, g), name in seen.items()), "holdings": _holdings(index, cfg.get("holdings") or []), "goals": [(k, g["name"], g["shelf"]) for k, g in enumerate(cfg["core"], start=1)],
               "corpus": sorted(rows, key=lambda r: r[:2])}
-    meta = {"cost_low": cfg["cents_per_1000_words"]["low"], "cost_high": cfg["cents_per_1000_words"]["high"], "cost_note": cfg["cost_note"]}
+    meta = {"cost_low": cfg["cents_per_1000_words"]["low"], "cost_high": cfg["cents_per_1000_words"]["high"], "cost_note": cfg["cost_note"], "funded_note": cfg.get("funded_note") or ""}
     return tables, meta | {f"left_out:{k}": v for k, v in sorted(left.items())}

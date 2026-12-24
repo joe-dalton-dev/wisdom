@@ -91,7 +91,7 @@ export default {
         Object.assign(site, who, {
           people: env.PEOPLE, library: env.TEXTS, texts: env.TEXTS, closed: !open, open: who.books !== null,
           origin: url.origin, root: `${url.origin}${base}`, mail: env.EMAIL, from: env.MAIL_FROM,
-          onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks
+          onlyTo: open ? undefined : identity, // until the opening, links go only to the person who asks; the owner may try any address
           isOwner: async () => !open && Boolean(env.OWNER) && (await identity()) === env.OWNER.toLowerCase(),
         });
         // The reader's own browser must ask again after signing in. Only what everyone sees goes into the shared cache.

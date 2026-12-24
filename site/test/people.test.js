@@ -240,8 +240,14 @@ test("on the private site testers see everything, can look as a visitor does, an
   const b = browser("private", access("tester@example.com"));
   assert.match((await b.get("/newbook/1")).text, /WORDS-newbook/);
   assert.match((await b.get("/texts/unchecked/1")).text, /WORDS-unchecked/);
-  assert.equal((await b.post("/join", { email: "someone@example.com" })).status, 403);
+  const refused = await b.post("/join", { email: "someone@example.com" });
+  assert.equal(refused.status, 403);
+  assert.match(refused.text, /<h1>We did not send a link<\/h1>.*?role="alert">The site is still closed/s);
   assert.equal(mails.length, 0);
+  // The owner may try the sign-up with any address.
+  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 200);
+  assert.equal(mails.length, 1);
+  mails.length = 0;
   await b.post("/view", { as: "visitor" });
   assert.equal((await b.get("/newbook/1")).status, 404);
   const r = await b.get("/matthew/1");

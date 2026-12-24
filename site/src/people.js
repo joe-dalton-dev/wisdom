@@ -109,8 +109,7 @@ async function tooMany(s, request) {
 
 // ---- Pages for visitors --------------------------------------------------------------------------------------------------
 
-const join = (s, problem = "", email = "") => says(s, "Sign up free or sign in", html`<p class="lead">Enter your email address and we send you a link. There is no password and no cost.</p>
-${problem && html`<p class="note" role="alert">${problem}</p>`}
+const join = (s, problem = "", email = "") => says(s, problem ? "We did not send a link" : "Sign up free or sign in", html`${problem ? html`<p class="problem" role="alert">${problem}</p>` : html`<p class="lead">Enter your email address and we send you a link. There is no password and no cost.</p>`}
 <form method="post" action="/wisdom/join" class="stack"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${email}">
 <label class="tick"><input type="checkbox" name="list" value="yes"> <span>${WORDING} (Optional)</span></label>
 <p class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
@@ -121,7 +120,7 @@ async function askJoin(s, request, form) {
   if (form.get("website")) return says(s, "Look in your inbox", html`<p>The link is on its way.</p>`); // only a program fills in the hidden field
   const email = address(form.get("email"));
   if (!email) return [400, join(s, "That doesn't look like an email address. Please check it.", String(form.get("email") ?? "").slice(0, 254))];
-  if (s.onlyTo && email !== (await s.onlyTo())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
+  if (s.onlyTo && email !== (await s.onlyTo()) && !(await s.isOwner())) return [403, join(s, "The site is still closed, so you can only try this with the address you signed in to the private site with.", email)];
   if ((await tooMany(s, request)) || !(await send(s, "enter", email, form.get("list") === "yes"))) return [429, join(s, "There were too many requests. Please try again in an hour.", email)];
   return says(s, "Look in your inbox", html`<p class="lead">We sent a link to ${email}. It works once, for 30 minutes.</p><p>Nothing there after a few minutes? Look in your spam folder, or <a href="/wisdom/join">try again</a>.</p>`);
 }

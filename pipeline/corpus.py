@@ -143,7 +143,8 @@ def _holdings(index: list[dict], sources: list[dict]) -> list[tuple]:
     return rows + ([(len(sources), "Other or unknown", "", n[len(sources)], "Unknown, or different for each text.")] if n[len(sources)] else [])
 
 
-def read(path) -> tuple[dict[str, list[tuple]], dict]:
+def read(path, keys: dict | None = None) -> tuple[dict[str, list[tuple]], dict]:
+    """The tables of the collection, and facts for `meta`. `keys` is filled with where each text of the index went: {its id: (tradition, id in corpus)}."""
     cfg = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
     with open(cfg["index"], encoding="utf-8-sig", newline="") as f:
         index = [r for r in csv.DictReader(f) if r["kind"] != "Not a text"]
@@ -204,6 +205,7 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
         rows.append((tradition, key, collection, title, by, language, max(1, n), core, x.get("status", ""),
                      x.get("cents"), x.get("book"), x.get("note", ""), edition, source, rights, slug(genre)))
         seen.setdefault((tradition, slug(genre)), genre)
+        return tradition, key
 
     for b in cfg.get("extra") or []:
         row(b["tradition"], b["collection"], b["title"], b.get("by", ""), b["language"], b["words"], parts[b["core"]] if b.get("core") else 0, b, b.get("edition", ""), b["source"], b["rights"])
@@ -219,7 +221,9 @@ def read(path) -> tuple[dict[str, list[tuple]], dict]:
         if r["kind"] in TRANSLATED:
             language = "English translation"
         by, title = "" if _maker(r) in nobody else _by(r), titles.get(r["id"]) or _title(r)
-        row(tradition, _collection(r, cfg.get("collections") or {}, main[tradition]), title, by, language, words[r["id"]], goal.get(r["id"], 0), notes.get(r["id"], {}), _edition(r), r["source"], r["rights"], r["tradition"], r["id"])
+        at = row(tradition, _collection(r, cfg.get("collections") or {}, main[tradition]), title, by, language, words[r["id"]], goal.get(r["id"], 0), notes.get(r["id"], {}), _edition(r), r["source"], r["rights"], r["tradition"], r["id"])
+        if keys is not None:
+            keys[r["id"]] = at
 
     counted = {r["id"] for r in kept} - second
     lost = [i for i in [*goal, *titles, *notes, *fixed] if i not in counted]

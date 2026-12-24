@@ -11,10 +11,18 @@ const STATUS = { done: "Labelled", running: "Being labelled", next: "Prepared", 
 // Cents. A closer estimate for one book, where we have one, takes the place of the one from its length.
 const cost = (key) => `COALESCE(c.cents, c.words * (SELECT value FROM meta WHERE key = '${key}') / 1000.0)`;
 const LOW = cost("cost_low"), HIGH = cost("cost_high");
+const RAISED = "COALESCE((SELECT r.cents FROM raised r WHERE r.tradition = c.tradition AND r.id = c.id), 0)";
+/** Books that cost at least this many cents can be paid for in parts, so they show how much is raised. */
+const LARGE = 2500, SHOWN = 12;
 // An empty row still gives sums, so COALESCE keeps them numbers.
 const SUMS = `COUNT(*) texts, SUM(c.words) words, COALESCE(SUM(CASE WHEN c.status IN ('done', 'running') THEN c.words END), 0) funded_words, SUM(c.status = 'done') done, SUM(c.status = 'running') running, COALESCE(SUM(CASE WHEN c.status = 'done' THEN c.cents END), 0) spent,
   COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${LOW} END), 0) running_low, COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${HIGH} END), 0) running_high,
   COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${LOW} END), 0) open_low, COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${HIGH} END), 0) open_high`;
+
+/** The rule for everyone who pays for a book: on the funding page, the first page and the page of every book. */
+export const RULE = "Funders get credit, but no say in the findings. We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.";
+/** Where anyone can check the work: the public repository. */
+const WORK = html`<p class="read">You can check how we work. The programs, the instructions for the AI readers and the list of ideas they look for are public, in <a href="https://github.com/joe-dalton-dev/wisdom">our GitHub repository</a>.</p>`;
 
 const facts = async (s) => Object.fromEntries((await all(s, "SELECT key, value FROM meta")).map((r) => [r.key, r.value]));
 const bill = (cents) => `$${(cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -29,7 +37,15 @@ const tag = (status) => html`<span class="status s-${status || "open"}">${STATUS
 const price = (c) => (c.status === "done" ? bill(c.cents) : range(c.low, c.high));
 const length = (n) => `${number(n < 1000 ? n : n < 100_000 ? Math.round(n / 100) * 100 : Math.round(n / 1000) * 1000)} words`;
 
-const book = (c) => html`<details class="text"><summary><span>${c.title}</span>${tag(c.status)}<b>${price(c)}</b></summary>
+/** How much of a larger book is paid for, against the upper end of its estimate. Smaller books show it once something is raised. */
+const tracker = (c) => {
+  if (["done", "running"].includes(c.status) || !(c.raised > 0 || c.high >= LARGE)) return null;
+  const goal = round(c.high / 100) * 100, left = goal - c.raised;
+  const paid = c.raised % 100 ? bill(c.raised) : `$${number(c.raised / 100)}`;
+  return html`<span class="raised"><i aria-hidden="true"><i style="--share:${Math.min(100, (100 * c.raised) / goal).toFixed(1)}%"></i></i><span>${paid} raised of about $${number(goal / 100)}</span> <span>${left > 0 ? `$${number(Math.ceil(left / 100))} to go` : "Fully funded"}</span></span>`;
+};
+
+const book = (c) => html`<details class="text"><summary><span>${c.title}</span>${tag(c.status)}<b>${price(c)}</b>${tracker(c)}</summary>
 <p>${c.author && c.author !== c.collection && `${c.author}. `}${c.language}, about ${length(c.words)} in English. <a href="/wisdom/funding/${c.tradition}/${c.id}">Page for this book</a></p></details>`;
 
 const sumLine = (g) => {
@@ -41,7 +57,7 @@ const sumLine = (g) => {
  *  Only the open tradition brings its books along; `href(id)` is the address that opens another. ?genre= shows one of its subgenres. */
 async function lists(s, { shelf = "", href, unfolded = false }) {
   const open = s.query.get("open") ?? "", asked = s.query.get("genre") ?? "";
-  const COLUMNS = `c.tradition, c.id, c.collection, c.title, c.author, c.language, c.words, c.status, c.cents, c.genre, ${LOW} low, ${HIGH} high`;
+  const COLUMNS = `c.tradition, c.id, c.collection, c.title, c.author, c.language, c.words, c.status, c.cents, c.genre, ${LOW} low, ${HIGH} high, ${RAISED} raised`;
   const [traditions, books, [core], picked, [only]] = await Promise.all([
     all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id WHERE ?1 = '' OR t.shelf = ?1 GROUP BY t.id ORDER BY t.position`, shelf),
     all(s, `SELECT ${COLUMNS} FROM corpus c WHERE c.tradition = ? ORDER BY c.collection = 'Other works', c.collection, c.title`, open),
@@ -73,23 +89,29 @@ ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only 
 export async function costs(s, shelf) {
   const tree = await lists(s, { shelf, unfolded: true, href: (id) => `/wisdom?${shelf && `texts=${shelf}&`}open=${id}` });
   return tree && html`${tree}<p class="src">Estimates, from what the finished books cost. The core list is our suggestion of where to start.</p>
+${WORK}
 <p><a class="btn main" href="/wisdom/funding">How we work out the costs</a></p>`;
 }
 
 /** The funding page. ?open= names a tradition to open in the collection ("all" for none of them), ?genre= one of its subgenres. */
 export async function funding(s, layout) {
-  const [m, tree, traditions, groups, funded] = await Promise.all([
+  const [m, tree, traditions, groups, funded, large] = await Promise.all([
     facts(s),
     lists(s, { href: (id) => `/wisdom/funding?open=${id}` }),
     all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id GROUP BY t.id ORDER BY t.position`),
     all(s, `SELECT c.tradition, c.genre, g.name, ${SUMS} FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre GROUP BY c.tradition, c.genre ORDER BY g.position`),
     all(s, "SELECT c.tradition, c.id, c.title FROM corpus c JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre WHERE c.status IN ('done', 'running') ORDER BY g.position, c.title"),
+    all(s, `SELECT c.tradition, c.id, c.title, c.status, ${HIGH} high, ${RAISED} raised FROM corpus c WHERE c.status IN ('next', '') AND ((c.goal > 0 AND ${HIGH} >= ${LARGE}) OR ${RAISED} > 0) ORDER BY 1.0 * ${RAISED} / ${HIGH} DESC, ${HIGH} DESC LIMIT ${SHOWN}`),
   ]);
   if (!tree) return null;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
   return layout(s, "What each book costs", "Funding", html`<div class="wrap"><h1>What each book costs</h1><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
+<div class="panel rule"><h2>What funding can’t buy</h2><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p>${WORK}</div>
 ${tree}
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>
+${large.length > 0 && html`<h2>Larger books, funded in parts</h2><p class="read">A long book doesn’t need one funder. Each bar shows what has been raised for it, and a book can be labelled once it is paid for.${!m.support_url && " Donations are not open yet, so nothing can be given today."}</p>
+<div class="trackers">${large.map((c) => html`<a href="/wisdom/funding/${c.tradition}/${c.id}"><b>${c.title}</b>${tracker(c)}</a>`)}</div>
+<p class="src">These are from the core list. Every other book that costs $${LARGE / 100} or more has a bar too, in the lists above.</p>`}
 ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}
 <h2>Where the figures come from</h2><p class="read">${m.cost_note} We use ${bill(m.cost_low)} to ${bill(m.cost_high)}, and count every text by its length in English, because a word of Chinese and a word of Greek are not the same amount of reading. Lengths come from a program, not a person, so a single book can be off by a third or more. Only Greek has been tried so far.</p>
 <p class="read">We left out ${number(left("translation"))} translations whose original we hold, since we read the original, ${number(left("copy"))} second copies, ${number(left("broken"))} files that are damaged, cut short or hold the wrong book, and ${number(left("reference"))} reference works. Where we hold only a translation, that is what would be read, until we find the original.</p></div>`);
@@ -97,7 +119,7 @@ ${fundedMap({ traditions, groups, funded, note: m.funded_note, bill, range })}
 
 /** One book: what it is, what it costs and where it stands. The address to share when asking for its funding. */
 export async function fund(s, layout, tradition, id) {
-  const [m, where, [c]] = await Promise.all([facts(s), place(s, tradition, id), all(s, `SELECT c.*, ${LOW} low, ${HIGH} high, t.name place, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
+  const [m, where, [c]] = await Promise.all([facts(s), place(s, tradition, id), all(s, `SELECT c.*, ${LOW} low, ${HIGH} high, ${RAISED} raised, t.name place, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
     FROM corpus c JOIN traditions t ON t.id = c.tradition LEFT JOIN books b ON b.id = c.book WHERE c.tradition = ? AND c.id = ?`, tradition, id)]);
   if (!c) return null;
   const readable = c.chapter != null && (s.books ? s.books.includes(c.book) : !s.open || c.published === 1);
@@ -105,11 +127,11 @@ export async function fund(s, layout, tradition, id) {
   const link = /^https:\/\//.test(c.source);
   return layout(s, c.title, "Funding", html`<div class="wrap"><p><a href="/wisdom/funding?open=${c.tradition}#${c.tradition}">${c.place}</a></p><h1 class="long">${c.title}</h1>
 <p class="lead">${c.author || c.collection}</p><div class="two"><div class="panel"><p>${tag(c.status)}</p><p class="big">${price(c)}</p>
-<p>${c.status === "done" ? "What it cost to label." : "What it would cost to label. This is an estimate."}</p>${c.note && html`<p class="src">${c.note}</p>`}
+<p>${c.status === "done" ? "What it cost to label." : "What it would cost to label. This is an estimate."}</p>${tracker(c)}${c.note && html`<p class="src">${c.note}</p>`}
 ${readable && html`<p><a class="btn main" href="/wisdom/${c.book}/${c.chapter}">Read it here</a></p>`}
 ${!readable && where && html`<p>${where.withheld ? html`<a href="/wisdom/texts/${where.slug}">About the copy we hold</a>` : html`<a class="btn main" href="/wisdom/texts/${where.slug}${where.first > 1 && `/${where.first}`}">Read the text</a>`}</p>`}
 ${wanted && (m.support_url ? html`<p><a class="btn main" href="${m.support_url}">Fund this book</a></p>` : html`<p class="note">Donations are not open yet.</p>`)}</div>
 <div><h2>About this text</h2><dl class="refs"><dt>Read in</dt><dd>${c.language}</dd><dt>Length</dt><dd>About ${length(c.words)} in English</dd><dt>Collection</dt><dd>${c.collection}</dd>
 ${c.edition && html`<dt>Edition</dt><dd>${c.edition}</dd>`}<dt>Copy from</dt><dd>${link ? html`<a href="${c.source}">${new URL(c.source).hostname}</a>` : c.source || "Not known"}</dd><dt>Rights</dt><dd>${c.rights || "Not known"}</dd></dl></div></div>
-<h2 class="after">What the money pays for</h2><p class="read">Two AI readers go through the text on their own, and a third settles where they differ. Every finding shows the words it rests on. Supporters don’t choose, change or preview the findings.</p></div>`);
+<h2 class="after">What the money pays for</h2><p class="read">Two AI readers go through the text on their own, and a third settles where they differ. Every finding shows the words it rests on.</p><p class="read">${RULE}</p></div>`);
 }

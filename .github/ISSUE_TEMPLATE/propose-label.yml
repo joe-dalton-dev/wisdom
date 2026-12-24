@@ -3,6 +3,10 @@ description: Suggest a new theme, topic or tradition term for the codebook
 title: "[label] "
 labels: ["label-proposal"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        The theme list is settled for now, so that each book is labelled once. Your idea joins a waiting list, and the ideas are decided together.
   - type: dropdown
     id: kind
     attributes:
@@ -24,7 +28,7 @@ body:
     id: examples
     attributes:
       label: Three example passages
-      description: Book, chapter and the sentence for each.
+      description: Book, chapter and the sentence for each. The original wording helps, if you can read it.
     validations: {required: true}
   - type: input
     id: nearest

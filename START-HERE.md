@@ -1,41 +1,40 @@
 # Start here
 
-Wisdom Graph reads about 1,900 public-domain religious and philosophical books, one sentence at a time, to map where traditions agree and where they differ. Every sentence, chapter and book gets metadata from a set of small, single-purpose AI agents running on local GPUs, checked against human-reviewed examples.
+First Scrolls reads religious and philosophical texts in their original languages, marks the ideas in each passage, and shows the words behind every finding. The [README](README.md) says what the project is for. This page says how to find your way and how to help.
 
-**Status: phase 0 (setup).** The pipeline code doesn't exist yet. The guides describe the planned workflow; steps that aren't available yet are marked *(planned)*.
+## 1. How it works, in one minute
 
-## 1. Pick your role
+1. A program cuts the original text into verses or short passages. AI never does the cutting.
+2. Two AI readers label every passage without seeing each other's answers. A third settles where they differ.
+3. A program checks each answer: the label must exist, and the quoted words must really be in the text.
+4. We compare the result with earlier scholars and indexes.
+5. The website shows the original, the translations and the findings side by side.
 
-| Role | What you do | Time | Guide |
-| --- | --- | --- | --- |
-| Tradition reviewer | Check AI labels for a tradition you know; propose themes and tradition terms | 1–3 h per review round | [Reviewer guide](docs/guide-reviewer.md) |
-| Compute runner | Run batches of books on your own NVIDIA GPU overnight and submit the results | 10 min setup per night | [Runner guide](docs/guide-runner.md) |
-| Developer | Build pipeline pieces from the plan, through pull requests | As available | [Developer guide](docs/guide-developer.md) |
-| Maintainer | Approve labels, agent cards and results; run review cycles | Joseph | [Maintainer guide](docs/guide-maintainer.md) |
+The longer version is in [docs/architecture.md](docs/architecture.md).
 
 ## 2. Where everything lives
 
 | What | Where |
 | --- | --- |
-| Code, agent cards, codebook, schemas, these guides, [decisions](docs/decisions.md) | GitHub repo [joe-dalton-dev/wisdom](https://github.com/joe-dalton-dev/wisdom) (public; anyone can read it, contributors work through pull requests) |
-| Questions and discussion | GitHub Discussions in the repo |
-| Proposing a new theme, topic or tradition term | GitHub issue → "Propose a label" form |
-| Corpus texts (one file per book) | Google Drive → Wisdom Graph → 02 Corpus → public-domain |
-| Submitting results | Google Drive → 03 Outputs → incoming, plus a GitHub issue "Submit results" |
-| Daily progress reports | Google Drive → 04 Reports |
-| Project checklist | Google Drive → 00 Start here → Project checklist (also `CHECKLIST.md` here) |
-| The full plan | "Wisdom Corpus — Multi-Level Semantic Analysis Plan" (ask Joseph for the link); summary in [docs/architecture.md](docs/architecture.md) |
+| Programs, reader instructions, codebook, guides, [decisions](docs/decisions.md) | This repository. Anyone can read it. |
+| Questions and discussion about the method | [GitHub Discussions](https://github.com/joe-dalton-dev/wisdom/discussions) |
+| Ideas for a new theme, topic or tradition term | GitHub issue, "Propose a label" form |
+| Texts, labels and results | Kept privately by the maintainer, never in this repository |
+| The website | firstscrolls.com, not open to the public yet |
 
-## 3. Five rules for everyone
+## 3. Ways to help
 
-1. **Don't change an agent card or the codebook to fix a result.** Open an issue instead. Cards change only through the review cycle, so every run stays comparable.
-2. **Run only tagged releases with the pinned model file.** A different model or quantization gives different results, and those results will be rejected.
-3. **Never share anything from the restricted corpus folder.** Only texts marked public domain leave the project.
-4. **Every result carries its fingerprints** (prompt hash, card version, model hash). Results without them are discarded.
-5. **Ask in GitHub Discussions, not private messages,** so the answer helps the next person.
+| Role | What you do | Today | Guide |
+| --- | --- | --- | --- |
+| Reviewer | Check translations and labels in a language or tradition you know | Say what you could cover, and comment on the definitions | [Reviewer guide](docs/guide-reviewer.md) |
+| Developer | Improve the programs through pull requests | Open | [Developer guide](docs/guide-developer.md) |
+| Compute runner | Run books on your own graphics card | Not in use: the books so far were labelled with Claude | [Runner guide](docs/guide-runner.md) |
+| Maintainer | Approves labels, instructions, spending and results | Joe | [Maintainer guide](docs/guide-maintainer.md) |
 
-## 4. Your first hour
+## 4. Rules for everyone
 
-1. Read [docs/architecture.md](docs/architecture.md) (10 minutes).
-2. Read your role's guide.
-3. Introduce yourself in GitHub Discussions → "Introductions": your role, and for reviewers the traditions you know.
+1. **Respect every tradition.** Talk about the wording, history or translation of a work, not about the people who live by it. This is no place to debate whose faith is right.
+2. **Don't change the reader instructions or the codebook to fix one result.** Open an issue instead. Every book has to be read by rules that can be compared.
+3. **Never post texts whose rights are unclear, and never commit texts, results or keys.**
+4. **Name your source.** If a scholar or an older index supports your point, say which, with the place.
+5. **Say what is uncertain.** Doubt is shown here, not hidden.

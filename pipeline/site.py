@@ -7,6 +7,7 @@ licence is share-alike, and so do translations that are not listed.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime
 import json
 import pathlib
@@ -23,6 +24,7 @@ from .verify import _norm
 from .versions import Versions
 
 SCHEMA = ROOT / "site" / "schema.sql"
+PARAGRAPHS = ROOT / "config" / "paragraphs"
 PANEL = "two readers and a judge"
 RULES = {"obligation": "Must", "prohibition": "Must not", "permission": "May", "recommendation": "Should", "exemption": "Need not"}
 SCOPES = {"general": "Meant for everyone", "occasion": "For that moment in the story"}
@@ -127,6 +129,25 @@ def read_aloud(tables: dict[str, list[tuple]], recorded: list[dict]) -> None:
                 sys.exit(f"{tid}: {len(by[book])} recordings for {len(chapters[book])} chapters.")
             tables["recordings"] += [(book, x["chapter"], tid, *recordings.sound(r, x)) for x in by[book]]
     tables["recordings"].sort()
+
+
+def paragraphs(tables: dict[str, list[tuple]]) -> list[tuple]:
+    """Passages that start a paragraph, for the reader: from the printed layout of a translation that has one, or from the lists in config/paragraphs."""
+    place = {(p[1], p[3], p[4]): p[0] for p in tables["passages"]}
+    out = {}
+    for path in sorted(PARAGRAPHS.glob("*.csv")):
+        for r in csv.DictReader(path.open(encoding="utf-8")):
+            if (key := (r["book"], int(r["chapter"]), int(r["verse"]))) in place:
+                out[place[key]] = r["kind"]
+    squash = lambda s: re.sub(r"\s+", " ", s).strip()  # noqa: E731
+    english = {(t[1], t[0]): squash(t[2]) for t in tables["translations"]}
+    for book, chapter, translator, text in tables["chapter_texts"]:
+        starts = [x for x in map(squash, text.split("\n")) if x]
+        for p in tables["passages"]:
+            words = english.get((translator, p[0])) if (p[1], p[3]) == (book, chapter) else None
+            if words and any(x.startswith(words[:40]) or words.startswith(x) for x in starts):
+                out[p[0]] = "prose"
+    return sorted(out.items())
 
 
 def read_book(book: dict, position: int, defs: dict[str, str]) -> dict[str, list[tuple]]:
@@ -280,6 +301,7 @@ def build(cfg: dict, today: str | None = None, public: bool = False) -> dict:
         for t, rows in read_book(b, k, defs).items():
             tables.setdefault(t, []).extend(rows)
     read_aloud(tables, cfg.get("recordings") or [])
+    tables["breaks"] = paragraphs(tables)
     for c in cfg.get("commentary") or []:
         notes = yaml.safe_load(pathlib.Path(c["config"]).read_text(encoding="utf-8"))
         for b in cfg["books"]:

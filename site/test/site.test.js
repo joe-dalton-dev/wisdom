@@ -76,7 +76,9 @@ INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','htt
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
 let proxy, DB, TEXTS;
-const get = (path, SITE_MODE = "public", ctx = {}) => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE }, ctx);
+const US = { country: "US", continent: "NA", regionCode: "OH" };
+const asked = (url, init, cf = US) => Object.defineProperty(new Request(url, init), "cf", { value: cf });
+const get = (path, SITE_MODE = "public", ctx = {}, cf = US) => worker.fetch(asked(`https://example.com/wisdom${path}`, {}, cf), { DB, TEXTS, SITE_MODE }, ctx);
 const page = async (...a) => (await get(...a)).text();
 
 before(async () => {
@@ -389,6 +391,7 @@ test("the first page draws the subgenres, and the funding page which texts are f
 
 test("the funding pages work out every cost from the database, down to a single book", async () => {
   const closed = await page("/funding");
+  for (const x of [closed, await page("")]) assert.match(x, /<a href="https:\/\/github\.com\/joe-dalton-dev\/wisdom">our GitHub repository<\/a>/);
   assert.match(closed, /Whole collection.*?1, for \$1\.23/s);
   assert.match(closed, /\$86 to \$110/); // 100,000 words at 60 to 80 cents a thousand, and the closer estimate of $26
   assert.match(closed, /7 second copies/);
@@ -407,6 +410,15 @@ test("the funding pages work out every cost from the database, down to a single 
   assert.match(book, /\$60 to \$80/);
   assert.match(book, /Donations are not open yet/);
   assert.match(book, /Reynolds 1965/);
+  // A larger book shows what is raised against the upper end of its estimate, and only real amounts from the database.
+  assert.match(book, /--share:0\.0%.*?\$0 raised of about \$80<.*?\$80 to go/s);
+  assert.match(closed, /Larger books, funded in parts.*?Donations are not open yet.*?funding\/stoic\/letters/s);
+  assert.doesNotMatch(await page("/funding/bible/genesis"), /class="raised"/);
+  await DB.prepare("INSERT INTO raised VALUES ('stoic', 'letters', 2050)").run();
+  assert.match(await page("/funding/stoic/letters"), /--share:25\.6%.*?\$20\.50 raised of about \$80<.*?\$60 to go/s);
+  await DB.prepare("UPDATE raised SET cents = 9000").run();
+  assert.match(await page("/funding"), /--share:100\.0%.*?Fully funded/s);
+  await DB.prepare("UPDATE raised SET cents = 0").run();
   assert.match(await page("/credits"), /We hold 1,203 texts.*?Library A<\/a><\/td><td>1,200<\/td><td><a href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/"/s);
   assert.equal((await get("/funding/stoic/nothing")).status, 404);
   // A labelled book links to its pages, but on the public site only if it is published.
@@ -495,7 +507,7 @@ test("a text whose rights are not cleared never shows its words", async () => {
 });
 
 test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {
-  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(new Request(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
+  const ask = (mode, more = {}, path = "/impressum") => worker.fetch(asked(`https://example.com/wisdom${path}`), { DB, TEXTS, SITE_MODE: mode, IMPRINT_NAME: "A & B", IMPRINT_EMAIL: "hello@example.org", ...more }, {});
   for (const mode of ["public", "soon"]) {
     const r = await ask(mode), t = await r.text();
     assert.equal(r.status, 200);
@@ -505,6 +517,9 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/impressum"/);
   assert.equal((await get("/impressum")).status, 404); // nothing set: the footer leads to the main website
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
+  for (const mode of ["public", "soon"]) assert.match(await (await ask(mode, {}, "/privacy")).text(), /A &amp; B[\s\S]*hello@example\.org[\s\S]*Deleting your account/);
+  assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/privacy"/);
+  assert.equal((await get("/privacy")).status, 404);
   assert.equal((await get("/impressum", "private")).status, 403);
 });
 
@@ -532,5 +547,69 @@ test("the first page opens its costs down to single books, like the funding page
 test("the first page opens with what the project is for", async () => {
   const front = await page("");
   assert.match(front, /<h1>Read what was actually written<\/h1><div class="mission">/);
+  assert.match(front, /We don’t judge anyone’s beliefs or criticize anyone’s faith/);
+  assert.match(await page("/funding"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
   assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
+});
+
+test("the reader runs a labelled book on from chapter to chapter, in every version, filled from the database", async () => {
+  await DB.prepare("INSERT INTO breaks VALUES ('gen.001.001','prose'),('gen.001.003','verse')").run();
+  const r = await get("/read/gen");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-security-policy"), /default-src 'none';.*; script-src 'self'; connect-src 'self'$/);
+  const t = await r.text();
+  assert.match(t, /<link rel="canonical" href="\/wisdom\/read\/gen\/1">/);
+  assert.equal(t.match(/<section class="para /g).length, 2);
+  assert.match(t, /<section class="para verse"><div class="row" id="p1\.3"><a class="n" href="\/wisdom\/gen\/1\/3">3<\/a><div class="c k-or" lang="he" dir="rtl">/);
+  assert.match(t, /class="c k-ours" lang="en" dir="ltr">&lt;script&gt;alert/);
+  assert.match(t, /class="c k-pub" lang="en" dir="ltr">the Word &lt;was&gt;/);
+  assert.match(t, /<i lang="en" dir="ltr">Not here<\/i>/); // a verse this edition leaves out
+  assert.match(t, /id="v-ours" value="ours" checked/);
+  assert.match(t, /made with AI and not yet checked/);
+  assert.match(t, /<details class="hear">.*<audio controls preload="none"/s);
+  assert.match(t, /The end\./);
+  const one = await page("/read/ench/1");
+  assert.match(one, /rel="next" href="\/wisdom\/read\/ench\/2"/);
+  assert.match(one, /class="c k-pub" lang="en" dir="ltr">Within &lt;our&gt; power/); // an English that is not cut into passages
+  assert.match(await page("/read/ench/2"), /rel="prev" href="\/wisdom\/read\/ench\/1"/);
+  for (const p of ["/read/john", "/read/john/1", "/read/gen/9", "/read/nothing", "/texts/poem/1/read"]) assert.equal((await get(p)).status, 404, p);
+  assert.match(await page("/gen/1"), /href="\/wisdom\/read\/gen\/1">Read it through/);
+  await DB.prepare("DELETE FROM breaks").run();
+});
+
+test("the reader's script is our own file, and only the reader and the list of books have one", async () => {
+  const at = (await page("/read/gen/1")).match(/<script src="(\/wisdom(\/reader\.js\?v=[a-z0-9]+))"><\/script>/);
+  const script = await get(at[2]);
+  assert.match(script.headers.get("content-type"), /text\/javascript/);
+  assert.match(script.headers.get("cache-control"), /immutable/);
+  new Function(await script.text()); // it parses
+  assert.equal((await get("/reader.js", "private")).status, 403);
+  assert.ok((await page("/read")).includes(at[1]));
+  for (const p of ["", "/gen/1", "/gen/1/1", "/ideas"]) {
+    const r = await get(p);
+    assert.doesNotMatch(await r.text(), /<script/);
+    assert.doesNotMatch(r.headers.get("content-security-policy"), /script-src/);
+  }
+});
+
+test("the reader shows a text of the collection, with its translation where the numbers match", async () => {
+  const signedIn = (p) => page(p, "private", { access: { aud: "x" } });
+  const t = await signedIn("/texts/poem/1/read");
+  assert.match(t, /class="c k-or" lang="grc" dir="ltr"><span class="l">SECRET &lt;line&gt; one/);
+  assert.match(t, /class="c k-pub" lang="en" dir="ltr"><span class="l">prose of one and two/);
+  assert.match(t, /SECRET credit/);
+  assert.match(t, /rel="next" href="\/wisdom\/texts\/poem\/2\/read"/);
+  assert.match(await signedIn("/texts/poem"), /href="\/wisdom\/texts\/poem\/1\/read">Start reading/);
+  assert.equal((await get("/texts/closed/1/read", "private", { access: { aud: "x" } })).status, 404);
+  assert.equal((await get("/texts/poem/9/read", "private", { access: { aud: "x" } })).status, 404);
+});
+
+test("lone quotation marks join the line they belong to", async () => {
+  const { tidy } = await import("../src/read.js");
+  const p = (body) => ({ kind: "", ref: "", body });
+  assert.deepEqual(tidy([p("one"), p("“"), p("two"), p("three"), p("”")]).map((x) => x.body), ["one", "“two", "three”"]);
+});
+
+test("the pitch says that funders have no say in the findings", async () => {
+  for (const path of ["", "/funding", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
 });

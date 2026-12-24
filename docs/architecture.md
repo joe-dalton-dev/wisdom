@@ -1,58 +1,69 @@
-# Architecture in brief
+# How a book is read
 
-Code does the counting; small AI agents do the interpreting; every output is checked before it is stored. This page summarizes the full plan document.
+Programs do the cutting, counting and checking. AI does the reading. Every answer is checked before it is stored.
 
-## The four levels
+## The steps
 
-| Level | Unit | What gets recorded |
+| Step | What happens | Where |
 | --- | --- | --- |
-| 1 · Sentence | One sentence (a verse is never split) | Speech act, speaker, force, up to 3 themes and 3 topics, social categories, norms (what is required, forbidden or allowed), entities |
-| 2 · Chapter | A chapter or equivalent division | Computed theme and topic distributions, plus a short synthesis whose every claim cites sentence IDs |
-| 3 · Book | A whole book | The book's position on each theme, and a treatment profile per social category |
-| 4 · Cross-tradition | Pairs and clusters across traditions | Parallels, contrasts and claim clusters, with copying and translation filtered out |
+| 1. Find the original | The text in the language it was written in, from an edition whose rights are known. The copy is pinned by hash, so it can't change unnoticed. | `config/*.example.yaml` |
+| 2. Cut it | A program cuts the text into verses, or into passages that keep their scholarly reference. | `pipeline/greek.py`, `pipeline/edition.py` |
+| 3. Read it twice | Claude Opus and Claude Sonnet label every passage, without seeing each other's answers. | `pipeline/panel.py`, cards `R2`, `R3`, `R5` |
+| 4. Settle differences | Where the two differ, Claude Fable reads the passage and both answers, not knowing whose is whose, and decides. | Cards `J2`, `J3`, `J5` |
+| 5. Check every answer | Labels must be in the codebook, and quoted words must stand in the text. Anything else is refused. | `pipeline/verify.py` |
+| 6. Compare with scholars | The labels are held against earlier work on the same text, such as Nave's and Torrey's topic indexes for the Bible. Where they differ, we ask whether our label or our rule is wrong. | [decisions.md](decisions.md) |
+| 7. Correct | Corrections are kept apart from the readers' answers, each with who, when and why. | `corrections.jsonl`, private |
+| 8. Show it | The website fills the same page for every book from a database. | [`site/`](../site/README.md) |
 
-## Focus windows
+## What is recorded for each passage
 
-Each level 1 call labels 5 target sentences and shows the 4 sentences before and 2 after as read-only context. Every sentence is labelled exactly once. Windows stop at chapter boundaries.
-
-## Agents ("specialists")
-
-Each agent has one job, one output schema and one agent card (see [agents/README.md](../agents/README.md)).
-
-| ID | Job | Level |
+| Kind | Example | Card |
 | --- | --- | --- |
-| T1 | Embeddings | 1 |
-| T2 | Triage: candidate themes, normative flag, social-category mentions | 1 |
-| S1 | Discourse: speech act, speaker, addressee, force | 1 |
-| S2 | Theme and topic tagger | 1 |
-| S3 | Norm extractor | 1 |
-| S4 | Entity and pronoun resolver | 1 |
-| V1 | Verifier (code): schema, IDs, verbatim spans, allowed labels | all |
-| V2 | Second-opinion judge on a sample | all |
-| A1 | Adjudicator for disagreements (Claude, maintainer only) | all |
-| C1 | Chapter synthesizer | 2 |
-| B1 | Book synthesizer | 3 |
-| X1 | Cross-tradition comparator | 4 |
-| X2 | Theme discoverer (new label candidates) | 4 |
+| Themes: what it means | Compassion, Cosmic order | `R2`, `J2` |
+| Topics: what it is literally about | Fasting, Marriage | `R2`, `J2` |
+| Rules: what it requires, forbids or allows | "Love one another" | `R3`, `J3` |
+| Voice: how it is said, and which social groups it names | A command, a teaching, a story; rulers, priests | `R5`, `J5` |
 
-## The label registry
+In the New Testament, speakers and people come from published data (see [sources.md](sources.md)), not from AI.
 
-One versioned list of themes, topics and facets lives in [codebook/](../codebook/). Agents pick only from it. New labels arrive as candidates (from S2's "none fit" proposals, C1 and X2) and become core only after maintainer review.
+## Confidence
 
-## How the system improves
-
-Between tiers of books there is a learning cycle: collect signals → propose changes → maintainer review → regression test on a frozen test set → apply to the next chunks. Finished chunks are never reprocessed mid-run; changes for them wait for one catch-up pass at the end.
-
-## Running in chunks
-
-Work is tracked in a ledger, one row per job, keyed by input hash plus card version. A chunk is one book. Runs can stop and resume at any time; finished jobs are never redone.
-
-## Storage
-
-| What | Where |
+| Level | Means |
 | --- | --- |
-| Raw model replies | JSONL |
-| Records | Parquet, queried with DuckDB |
-| Graph and vectors (later) | Neo4j and LanceDB, loaded from Parquet |
-| Corpus and shared outputs | Google Drive |
-| Code and configuration | GitHub |
+| High | Both readers gave the label |
+| Medium | One reader gave it, and the judge kept it |
+| Low | The judge found that the text supports two readings about equally well |
+
+Confidence measures agreement between AI models from one company. It is not scholarly truth, and models that share a blind spot will agree on a mistake. That is why step 6 exists, and why every finding shows its words.
+
+## The page every book gets
+
+1. The original.
+2. Our own close translation, marked as made by AI until a named person has checked it. Where there is none yet, a published word-for-word English stands in if one exists, marked as not ours.
+3. A published translation.
+4. Below: word by word, notes on doubtful wording, the findings, older commentary, linked passages and maps.
+
+A part that a book lacks is left out. A new book needs data and settings, not a page of its own.
+
+## The theme list and its versions
+
+The themes, topics and other lists live in [`codebook/`](../codebook/README.md). The list has a version, and every book records the version it was read with. When a theme is added, older books are marked by themselves as needing another look. Marking costs nothing; reading a book again is a separate decision. The list was settled on 24 December 2026, so that each book is labelled once.
+
+## Passages in context
+
+The readers see neighbouring sentences or verses around the ones they label, but label only the targets. These windows stop at chapter boundaries, and every passage is labelled exactly once.
+
+## Not built yet
+
+The plan has four levels. Only the first is in use.
+
+| Level | Unit | Status |
+| --- | --- | --- |
+| 1 | Verse, sentence or passage | In use |
+| 2 | Chapter: a short summary whose every claim cites passages | Planned |
+| 3 | Book: its position on each theme | Planned |
+| 4 | Across traditions: parallels and contrasts, with copying and translation filtered out | Planned. The website already compares how often each theme appears in each book. |
+
+## Earlier setups
+
+The first pilot (November 2026) labelled six books sentence by sentence with Claude Haiku and the cards `S1` to `S4`. Local models were tried on John through Ollama. Both still run and are described in [`pipeline/README.md`](../pipeline/README.md). The labels on the website come from the two readers and the judge.

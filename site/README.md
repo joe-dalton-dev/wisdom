@@ -1,6 +1,6 @@
 # Website
 
-A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 database and serves plain HTML, with no JavaScript in the browser. The master copy of the data stays on the PC; the database can be rebuilt at any time.
+A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 database and serves plain HTML. Only the reader and the list of books use JavaScript in the browser, and both work without it. The master copy of the data stays on the PC; the database can be rebuilt at any time.
 
 | File | Does |
 | --- | --- |
@@ -10,6 +10,8 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/funding.js` | What is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
 | `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
+| `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
+| `src/robots.js` | The check against robots on the sign-up form |
 | `src/people.js`, `people.sql` | Free sign-up, the mailing list, the owner's page, and who may read what |
 | `src/html.js` | Escapes every value; marks the words behind a finding |
 
@@ -45,6 +47,8 @@ With the `PEOPLE` binding (database `wisdom-people`, tables in `people.sql`, kep
 
 Texts without labels are opened by the column `rights` in `texts.sql`: `free` or `noncommercial`. Those marked `check` or `no` can't be opened by any setting.
 
+The form has a check against robots, Cloudflare Turnstile (`src/robots.js`, free). It runs when the Worker has `TURNSTILE_KEY` and the secret `TURNSTILE_SECRET`; with only the key, nobody gets through. To try it locally, put Cloudflare's [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) in `site/.dev.vars`. Besides that there are limits per address, per place and per day (top of `src/people.js`), and `READS` in `wrangler.jsonc` limits how many pages one visitor opens in a minute.
+
 The mailing list is separate: a box that starts empty, then a second email to confirm. Write only to `list = 'yes'`, and put `/wisdom/list/leave?key=<leave_key>` in every email. The owner's page shows who signed up, their last visit, the books they opened and who is on the list. It exists only on the private site, for the address in `OWNER`; that variable is set on the deployed Worker, not here. While the site is private, sign-in links go only to the address the person used for Cloudflare Access, so nobody else gets an email. **See it as a visitor** in the top bar shows the site as it will open.
 
 Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. Limits: 5 emails to one address and 10 requests from one place in an hour, 180 emails in a day (Cloudflare allows a new account 200 at first; see `email/sending/limits` in its API). `test/people.test.js` tries the misuse.
@@ -53,7 +57,7 @@ Links work once, for 30 minutes, and only after a button is pressed, because mai
 
 ### Impressum
 
-`/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's Impressum.
+`/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.
 
 ### A domain of its own
 
@@ -102,6 +106,12 @@ Every text of the collection can be read on the private site before anyone label
 
 When a book gets its labels and pages of its own, add it under `already:`.
 
+## The reader
+
+`/wisdom/read/<book>/<chapter>` and `/wisdom/texts/<text>/<part>/read` show a book to be read through. They fill themselves from the database and follow the same rules on who may read what as every other page. The settings (version, original and English together, text size, colours, scrolling or turning pages) are form fields the stylesheet reads, so they work without a script. The script adds the next chapter, turns pages, opens one passage in every version, and keeps the settings and the last place in the browser's own storage (`fs-reader`, `fs-places`); neither is sent to us. These pages and `/wisdom/read` allow scripts from this site only (`withScript` in `index.js`).
+
+Paragraphs come from the table `breaks`: for the New Testament from `config/paragraphs/web-new-testament.csv`, which is the World English Bible's own layout (public domain), and for books with a translation by chapter from that translation's paragraphs. Another book numbered in verses needs a file like it, with `book,chapter,verse,kind` (`prose` or `verse`). Without one a chapter is one paragraph. A paragraph that starts inside a verse is not shown.
+
 ## Add our own translation
 
 A translation with `file:` in `config/site.yaml` is read by `pipeline/readings.py`, with its word-by-word line and its notes on doubtful wording. Every book uses the same page: the original, our translation and the published one side by side, then word by word, notes, findings, commentary and maps. What a passage lacks is left out. The file is refused if it was made from a different original or skips a word. List it after the published translation it is compared with. The status stays `ai` until a named person has checked it.
@@ -127,3 +137,19 @@ The first page has three tabs, all texts, religious and philosophical, with the 
 Books with the same `part_of:` (such as New Testament) share one bar in the charts and one entry on the progress page, and each stays listed on its own below. `cited_as:` is the short name used in references (Matt, 1 Cor), so that a reference in a commentary opens the verse here once that book is loaded.
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.
+
+## Money raised for a book
+
+The table `raised` holds what has been given for a book that is not paid for yet, in cents. Only real amounts belong there. Enter them in the live database; the build leaves the table empty and `pipeline.changes` never touches its rows:
+
+```sql
+INSERT INTO raised VALUES ('<tradition>', '<id in corpus>', 4000) ON CONFLICT DO UPDATE SET cents = excluded.cents;
+```
+
+Books that cost $25 or more always show a bar (`LARGE` in `src/funding.js`), smaller ones once something is raised. The goal is the upper end of the estimate. A full load of `graph.sql` starts from an empty database, so copy this table first.
+
+## Visitors in Europe
+
+Visitors in Europe read only what is known to be cleared there (`src/europe.js`). Every other text, translation, commentary or recording stays listed, with a note in place of its words. What is cleared stands in the table `europe` of each database. What is missing from it is blocked. `python -m pipeline.europe TEXTS.csv BOOKS.csv` writes the rows from the rights check; load `data/site/europe-graph.sql` and `europe-texts.sql` into the two databases. The build leaves the table empty and `pipeline.changes` never touches it, so load it again after a full load.
+
+The place comes from Cloudflare (`request.cf`), at each visit. An unknown place counts as Europe. Testers on the private site see everything, and can choose "See it as a visitor in Europe". A new table that holds words of others must be added to `tables()` in `src/europe.js`.

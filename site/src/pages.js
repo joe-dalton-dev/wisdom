@@ -1,9 +1,10 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { subgenres } from "./collection.js";
-import { fund as fundPage, funding as fundingPage, costs } from "./funding.js";
+import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { player } from "./listen.js";
+import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
@@ -27,7 +28,7 @@ const LABELS = { "": "Not labelled yet", partly: "Partly labelled", draft: "Draf
 // Every query that touches a book goes through this. With sign-up, `s.books` lists what this reader may see (people.js).
 // Without it, the public site leaves out books that are not published.
 const among = (column, ids) => `${column} IN (${ids.filter((x) => /^[a-z0-9_]+$/.test(x)).map((x) => `'${x}'`)})`;
-const visible = (s) => (s.books ? among("b.id", s.books) : s.open ? "b.published = 1" : "1 = 1");
+export const visible = (s) => (s.books ? among("b.id", s.books) : s.open ? "b.published = 1" : "1 = 1");
 const visibleSource = (s) => (s.books ? among("s.book", s.books) : s.open ? "s.published = 1" : "1 = 1");
 const all = async (s, sql, ...args) => (await s.db.prepare(sql).bind(...args).all()).results;
 const first = (s, sql, ...args) => s.db.prepare(sql).bind(...args).first();
@@ -36,20 +37,38 @@ const pct = (n, of) => (of ? Math.round((100 * n) / of) : 0);
 const level = (c) => (c && c !== "none" ? `${c} confidence` : "");
 const at = (p) => `/wisdom/${p.book}/${p.chapter}/${p.verse}`;
 
+/** The last entry of the main menu, for anyone who is signed in. It opens without a script. On the private site it also switches between
+ *  the full site and what a visitor sees, and leads the owner to the People page. */
+export async function account(s, here) {
+  const act = (to, name, value) => html`<form method="post" action="${to}"><button${value && css(` name="as" value="${value}"`)}>${name}</button></form>`;
+  const preview = !s.open || s.closed;
+  const entries = [
+    s.people && s.person && html`<a href="/wisdom/me">Your account</a>`,
+    s.people && !s.open && (await s.isOwner()) && html`<a href="/wisdom/people">People</a>`,
+    s.people && preview && s.open && act("/wisdom/view", "Back to the full site", "tester"),
+    s.people && preview && s.preview !== "visitor" && act("/wisdom/view", "See it as a visitor", "visitor"),
+    s.people && preview && s.preview !== "europe" && act("/wisdom/view", "See it as a visitor in Europe", "europe"),
+    s.people && s.open && s.person && act("/wisdom/me/out", "Sign out"),
+    s.people && !s.open && act("/wisdom/out", "Sign out"),
+  ].filter(Boolean);
+  if (!entries.length) return null;
+  return html`<details class="account"><summary${["Your account", "People"].includes(here) && css(' aria-current="page"')}>${preview && s.open ? "Visitor view" : "Account"}</summary><div>${preview && html`<p>${s.europe ? "You are seeing the site as a visitor in Europe would." : s.open ? "You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>`}${entries}</div></details>`;
+}
+
 /** `credits` takes the place of the link to the credits on the one page that stands alone, which has no menu either. */
 export async function layout(s, title, here, body, credits) {
   const nav = [["/wisdom", "Home"], ["/wisdom/read", "Read"], ["/wisdom/ideas", "Ideas"], ["/wisdom/sources", "Sources"], ["/wisdom/progress", "Progress"], ["/wisdom/funding", "Funding"]];
-  if (s.people && s.open) nav.push(s.person ? ["/wisdom/me", "Your account"] : ["/wisdom/join", "Sign up free"]);
+  if (s.people && s.open && !s.person) nav.push(["/wisdom/join", "Sign up free"]);
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | First Scrolls</title><style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-${(!s.open || s.closed) && html`<div class="private"><p>${s.open ? "Private preview. You are seeing the site as a visitor would." : "Private preview. Only people you let sign in can see this."}</p>${s.people && html`<form method="post" action="/wisdom/view"><button name="as" value="${s.open ? "tester" : "visitor"}">${s.open ? "Back to the full site" : "See it as a visitor"}</button></form>`}${s.people && !s.open && html`<a href="/wisdom/people">People</a><form method="post" action="/wisdom/out"><button>Sign out</button></form>`}</div>`}
-<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${s.people && s.open && s.person && html`<form method="post" action="/wisdom/me/out"><button>Sign out</button></form>`}</nav>`}</header>
+<header class="top">${credits ? html`<span class="brand">First Scrolls</span>` : html`<a class="brand" href="/wisdom">First Scrolls</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
+<p>We study texts, not people. No judgment of anyone’s faith.</p>
 <p>First Scrolls is a project by <a href="https://joedalton.us/">Joe Dalton</a>.</p>
-<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="https://joedalton.us/privacy">Privacy</a></p></div></footer></body></html>`;
+<p><a href="${s.imprint?.name ? "/wisdom/impressum" : "https://joedalton.us/impressum"}">Impressum</a> <a href="${s.imprint?.name ? "/wisdom/privacy" : "https://joedalton.us/privacy"}">Privacy</a></p></div></footer></body></html>`;
 }
 
 /** Who is responsible for the site. The details are set on the deployed Worker (IMPRINT_*), so that they stay out of this repository. */
@@ -106,7 +125,7 @@ async function reference(s, p) {
 /** The published English of each word, strung together in the order of the original, with its punctuation. */
 const strung = (words) => words.map(([w, gloss]) => `${gloss && ` ${gloss}`}${{ "·": ";", ";": "?", ",": ",", ".": "." }[w.at(-1)] ?? ""}`).join("").trim();
 
-const own = (t) => t.status !== "published";
+export const own = (t) => t.status !== "published";
 const oursFirst = (trs) => [...trs].sort((a, b) => own(b) - own(a));
 
 /** The standard page for every book: the original, our translation and the published ones side by side, then word by word and notes. What a passage lacks is left out. */
@@ -127,11 +146,11 @@ ${r?.notes.length > 0 && html`<div class="notes">${r.notes.map((n) => html`<div>
 }
 
 /** "World English Bible", but "translation by T. W. Higginson, 1890". */
-const spoken = (name) => (/, \d{4}$/.test(name) ? `translation by ${name}` : name);
-const recordings = (s, book, n) => all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n);
+export const spoken = (name) => (/, \d{4}$/.test(name) ? `translation by ${name}` : name);
+export const recordings = (s, book, n) => all(s, "SELECT a.*, r.name FROM recordings a JOIN translators r ON r.id = a.translator WHERE a.book = ? AND a.chapter = ? ORDER BY r.position, a.place", book, n);
 const chapterText = (s, book, n) => first(s, "SELECT c.text whole, r.* FROM chapter_texts c JOIN translators r ON r.id = c.translator WHERE c.book = ? AND c.chapter = ? ORDER BY r.position", book, n);
 
-const MATCHED = "We cut this English into passages. AI matched each piece to the original by meaning, and no person has checked the matches.";
+export const MATCHED = "We cut this English into passages. AI matched each piece to the original by meaning, and no person has checked the matches.";
 
 /** Everything older sources say about one verse. */
 async function around(s, p, { textual: differ, crossrefs: cross, index: heads }) {
@@ -153,6 +172,10 @@ ${cross.length > 0 && html`<h2 id="linked">Passages linked to this ${p.unit}</h2
 ${heads.length > 0 && html`<h2 id="topics">Where older indexes file this ${p.unit}</h2>${heads.map((h) => html`<p><a href="/wisdom/sources/${h.source}">${h.author}</a>: ${h.entries.join("; ")}</p>`)}`}</div></section>`,
   };
 }
+
+/** Where we stand on the beliefs in these texts. In full on the first page and the page before the opening; the footer has it in one line. */
+const RESPECT = html`<section id="respect"><div class="wrap"><h2>Respect for every tradition</h2><div class="mission"><p>First Scrolls studies texts, not people. We don’t judge anyone’s beliefs or criticize anyone’s faith. Where we are critical, it is about a specific work: its wording, its history or its translation.</p>
+<p>We do this to help people understand one another and see what they share. Traditions differ, and some practices conflict. Unless a practice is illegal, we ask everyone here to treat it with respect.</p></div></div></section>`;
 
 /** What the project is for, at the top of the first page and of the page before the opening. The wording is agreed; the number of books comes from the list of texts. */
 async function mission(s) {
@@ -182,6 +205,7 @@ ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-
 <div class="wrap two"><div>${await mission(s)}
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
+${RESPECT}
 <section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="dark" id="collection"><div class="wrap"><h2>What is in the collection</h2>${(await subgenres(s, shelf)) ?? html`<p class="note">There is nothing to draw here yet.</p>`}</div></section>
@@ -189,7 +213,7 @@ ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.te
 ${(await costs(s, shelf)) ?? html`<p class="note">There is no list of costs here yet.</p>`}
 ${meta.support_url && html`<p><a class="btn main" href="${meta.support_url}">Support the next book</a></p>`}</div></section>
 <section class="wrap three"><div><h3>What your money pays for</h3><p>The cost of having AI read the next book, twice over, and settle the differences.</p></div>
-<div><h3>What it can’t buy</h3><p>Supporters don’t choose, change or preview the findings. Every tradition gets the same method.</p></div>
+<div><h3>What it can’t buy</h3><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p></div>
 <div><h3>How far to trust it</h3><p>AI makes the labels, and they can be wrong. Confidence shows how far the AI readers agreed, not whether scholars would. Every finding shows the words it rests on, so you can judge for yourself.</p></div></section>`);
 }
 
@@ -219,6 +243,7 @@ export async function soon(s) {
   return layout(s, "Coming soon", null, html`<div class="hero">${WAVES}
 <div class="wrap two"><div><p><span class="tag smoothed">Coming soon</span></p>${await mission(s)}<p>The ${both(books.map((b) => bare(b.title)))} ${books.length > 1 ? "open" : "opens"} first.</p></div>
 <div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name}</p>`}<p class="src">${p.short} ${p.ref}${f && `. The highlight shows the words behind one finding: ${f.name}`}</p></div></div></div>
+${RESPECT}
 <section class="white"><div class="wrap"><h2>What you will find here</h2><div class="three">
 ${books.map((b) => part(`The whole ${bare(b.title)}`, `All ${number(b.n)} ${b.unit}s in ${b.chapters} chapters, the original beside a published translation.${b.ours > 0 ? ` ${b.ours === b.n ? "Beside them stands" : `For ${number(b.ours)} of them there is also`} our own close translation, with notes on what is uncertain. It is made with AI and not yet checked by a scholar.` : ""}`))}
 ${part("Ideas you can follow", "Pick an idea and see every passage that carries it, with the words it rests on.")}
@@ -288,9 +313,9 @@ export async function read(s) {
     FROM books b JOIN passages p ON p.book = b.id WHERE ${visible(s)} GROUP BY b.id, p.chapter ORDER BY b.position, p.chapter`);
   const books = Map.groupBy(rows, (r) => r.id);
   const more = s.locked?.length ? await all(s, `SELECT b.title FROM books b WHERE ${among("b.id", s.locked)} ORDER BY b.position`) : [];
-  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1>${s.texts && (!s.open || s.rights?.length > 0) && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}${more.length > 0 && html`<div class="note"><p><b>${plural(more.length, "more book")} open when you sign up.</b> It is free.</p><p>${more.map((b) => b.title).join(", ")}${s.lockedTexts && ", and thousands of other texts that are not labelled yet"}.</p><p><a class="btn main" href="/wisdom/join">Sign up free</a></p></div>`}
-${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
-<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div>`);
+  return layout(s, "Read", "Read", html`<div class="wrap"><h1>Read</h1><div id="carry-on" hidden><h2>Carry on reading</h2><ul class="plain"></ul></div>${s.texts && (!s.open || s.rights?.length > 0) && html`<p class="read">These books are labelled. <a href="/wisdom/texts">See all other texts</a>, which are not labelled yet.</p>`}${books.size === 0 && html`<p>No book is open to read yet.</p>`}${more.length > 0 && html`<div class="note"><p><b>${plural(more.length, "more book")} open when you sign up.</b> It is free.</p><p>${more.map((b) => b.title).join(", ")}${s.lockedTexts && ", and thousands of other texts that are not labelled yet"}.</p><p><a class="btn main" href="/wisdom/join">Sign up free</a></p></div>`}
+${Object.entries(SHELVES).map(([k, x]) => [x.name, [...books.values()].filter((cs) => cs[0].shelf === k)]).filter(([, of]) => of.length).map(([name, of]) => html`<section class="shelf"><h2>${name}</h2>${of.map((cs) => html`${of.length > MANY ? html`<details><summary>${cs[0].title} <span class="src">${plural(cs.length, "chapter")}</span></summary>` : html`<h3>${cs[0].title}</h3>`}<p><a class="btn main" href="/wisdom/read/${cs[0].id}">Read it through</a></p><p class="src">${cs[0].edition}. Darker chapters are labelled.</p>
+<div class="chapters">${cs.map((c) => html`<a class="${c.done === c.n ? "full" : c.done ? "part" : ""}" href="/wisdom/${c.id}/${c.chapter}" aria-label="Chapter ${c.chapter}, ${c.done} of ${c.n} ${c.unit}s labelled">${c.chapter}</a>`)}</div>${of.length > MANY && html`</details>`}`)}</section>`)}</div><script src="${SCRIPT_AT}" defer></script>`);
 }
 
 export async function chapter(s, book, n) {
@@ -321,7 +346,7 @@ export async function chapter(s, book, n) {
   const split = whole && trs.some((t) => t.id === whole.id);
   const step = html`<nav class="step" aria-label="Chapters">${+n > 1 && html`<a class="btn" href="/wisdom/${book}/${+n - 1}">Chapter ${+n - 1}</a>`}${+n < last.n && html`<a class="btn" href="/wisdom/${book}/${+n + 1}">Chapter ${+n + 1}</a>`}</nav>`;
   return layout(s, `${b.short} ${+n}`, "Read", html`<div class="wrap"><h1>${b.short} ${+n}</h1>
-<p class="src">${b.edition}.</p>${trs.length > 0 && html`<p class="src">English: ${oursFirst(trs).map((t) => html`${t.name} ${badge(t)} `)}</p>`}${[...Map.groupBy(sound, (r) => r.translator).values()].map((r) => player(r, `${b.short} ${+n}`, spoken(r[0].name), trs.some(own) && "It is not our own translation, so its words differ from ours."))}
+<p><a class="btn main" href="/wisdom/read/${book}/${+n}">Read it through</a></p><p class="src">${b.edition}.</p>${trs.length > 0 && html`<p class="src">English: ${oursFirst(trs).map((t) => html`${t.name} ${badge(t)} `)}</p>`}${[...Map.groupBy(sound, (r) => r.translator).values()].map((r) => player(r, `${b.short} ${+n}`, spoken(r[0].name), trs.some(own) && "It is not our own translation, so its words differ from ours."))}
 ${whole && !split && html`<section class="panel whole"><h2>In English</h2>${paragraphs(whole.whole)}<p class="src">${whole.name}</p>${badge(whole)}</section><h2>The original, passage by passage</h2>`}${split && html`<p class="src">${whole.name}: ${MATCHED}</p><details class="whole"><summary>The whole chapter as printed</summary>${paragraphs(whole.whole)}</details>`}${chapterMap(data, b, +n, verses)}<div id="verses"></div>
 ${verses.map((v) => html`<article class="verse"><a class="num" href="${at(v)}" aria-label="${b.short} ${v.ref}">${b.unit === "verse" ? v.verse : v.ref}</a><div><div class="cols"><div>${original({ ...v, ...b }, null, "or small")}</div>${!(english.get(v.id) ?? []).some(own) && wordFor.has(v.id) && html`<div><p class="tr">${wordFor.get(v.id)}</p><p class="src">Word for word</p></div>`}${(english.get(v.id) ?? []).map((t) => html`<div><p class="tr">${t.text}</p>${(trs.length > 1 || wordFor.size > 0) && html`<p class="src">${t.name}</p>`}${t.note && html`<p class="src">${t.note}</p>`}</div>`)}</div>${parts.has(v.id) && html`<p class="src"><a href="${at(v)}">${parts.get(v.id)}</a></p>`}
 ${by.has(v.id) && html`<p class="chips">${by.get(v.id).map((f) => html`<a href="${at(v)}?finding=${f.id}">${f.name}</a>`)}</p>`}${notes.has(v.id) && html`<p class="src"><a href="${at(v)}#commentary">${plural(notes.get(v.id), "older comment")}</a></p>`}</div></article>`)}${step}</div>`);

@@ -21,12 +21,14 @@ DROP TABLE IF EXISTS sources;
 DROP TABLE IF EXISTS findings;
 DROP TABLE IF EXISTS labels;
 DROP TABLE IF EXISTS recordings;
+DROP TABLE IF EXISTS breaks;
 DROP TABLE IF EXISTS chapter_texts;
 DROP TABLE IF EXISTS translation_notes;
 DROP TABLE IF EXISTS translations;
 DROP TABLE IF EXISTS translators;
 DROP TABLE IF EXISTS passages;
 DROP TABLE IF EXISTS books;
+DROP TABLE IF EXISTS europe;
 DROP TABLE IF EXISTS credits;
 DROP TABLE IF EXISTS plan;
 DROP TABLE IF EXISTS history;
@@ -80,6 +82,9 @@ CREATE TABLE reading_notes (passage TEXT NOT NULL REFERENCES passages(id), posit
 CREATE TABLE chapter_texts (                    -- a translation that its publisher divides into chapters
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id), text TEXT NOT NULL,
   PRIMARY KEY (book, chapter, translator)
+) WITHOUT ROWID;
+CREATE TABLE breaks (                           -- passages that start a paragraph when a chapter is read through (pipeline/site.py, paragraphs)
+  passage TEXT PRIMARY KEY REFERENCES passages(id), kind TEXT NOT NULL CHECK (kind IN ('prose', 'verse'))
 ) WITHOUT ROWID;
 CREATE TABLE recordings (                       -- a chapter of a translation read aloud (pipeline/recordings.py)
   book TEXT NOT NULL REFERENCES books(id), chapter INTEGER NOT NULL, translator TEXT NOT NULL REFERENCES translators(id),
@@ -155,6 +160,14 @@ CREATE TABLE corpus (
   PRIMARY KEY (tradition, id), FOREIGN KEY (tradition, genre) REFERENCES subgenres(tradition, id)
 ) WITHOUT ROWID;
 CREATE INDEX ix_corpus_goal ON corpus(goal) WHERE goal > 0;
+-- Money received for a book that is not paid for yet, in cents. Real amounts only, entered in the live database: the build leaves this table empty, and pipeline.changes never touches its rows.
+CREATE TABLE europe (                           -- what visitors in Europe may read (pipeline/europe.py). What is missing here is blocked for them (src/europe.js)
+  kind TEXT NOT NULL,                           -- book (its original), translation, source, or recording (id: recordings.page)
+  id TEXT NOT NULL,
+  not_in TEXT NOT NULL,                         -- codes of the countries in Europe where it is still blocked
+  PRIMARY KEY (kind, id)
+) WITHOUT ROWID;
+CREATE TABLE raised (tradition TEXT NOT NULL, id TEXT NOT NULL, cents INTEGER NOT NULL CHECK (cents >= 0), PRIMARY KEY (tradition, id)) WITHOUT ROWID;
 CREATE TABLE featured (passage TEXT PRIMARY KEY REFERENCES passages(id), label TEXT NOT NULL);  -- the passage worked through on each tab
 CREATE TABLE history (day TEXT NOT NULL, book TEXT NOT NULL, passages INTEGER NOT NULL, labelled INTEGER NOT NULL, review INTEGER NOT NULL, PRIMARY KEY (day, book));
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

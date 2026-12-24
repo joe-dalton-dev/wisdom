@@ -1,5 +1,20 @@
 # Maintainer guide
 
+> **What applies today (December 2026).** The rules in the next section are in use. The routines, Drive folders and review tool after it were planned in November for a larger team, and most are not running yet.
+
+## Before and after each book
+
+1. **Original first.** Find the text in its own language, from an edition whose rights are known. Keep the source, link, licence and hash.
+2. **Settle the theme list first.** Each book is labelled once. New ideas wait in `codebook/versions.yaml`.
+3. **Look for earlier work.** Find scholars, critics or indexes that already analysed the text, and prepare the comparison before the run.
+4. **Estimate, then decide.** Run the free `estimate`. Each new batch of labelling needs the maintainer's yes, with a spending cap.
+5. **Record it.** Add the book to `codebook/labelled.yaml` with the theme list version, method and date. The website refuses a labelled book that is missing there.
+6. **Compare and correct.** Score the labels against the earlier work. Corrections go in `corrections.jsonl`, with who, when and why.
+7. **Credit it.** Give every text, translation and data set its maker, licence and link, or mark them unknown.
+8. **Open it separately.** A new book starts out visible to testers only.
+
+Funders get credit, but no say in the findings. They don't choose, change or preview what we find.
+
 The maintainer (Joseph) is the final approver for labels, agent cards, releases and accepted results, and the only person holding the Claude API key.
 
 ## Routines
@@ -30,7 +45,7 @@ A bundle is accepted when CI passes (schema, hashes, verbatim spans), its card v
 1. Upload `SacredTexts/corpus-books` public-domain files to `02 Corpus/public-domain`, one folder per tradition, using the Google Drive desktop app.
 2. Put non-public-domain editions in `02 Corpus/restricted (do not share)`.
 3. Build the manifest on your PC and upload it to `02 Corpus/manifests`:
-   `python tools/make_manifest.py build "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/corpus-books" books_manifest.csv`
+   `python tools/make_manifest.py build <folder with the texts> books_manifest.csv`
    Runners check their download with `python tools/make_manifest.py check <their copy> books_manifest.csv`.
 4. Later, add one zip per tier so runners download one file instead of hundreds.
 
@@ -70,4 +85,4 @@ Export every dataset weekly to Drive `03 Outputs (private)/argilla-backups/` wit
 
 ## Access
 
-Share the Wisdom Graph folder per the table in [team.md](team.md). Never share `restricted (do not share)`. Remove access when someone leaves.
+Share the Drive folder (still named Wisdom Graph) per the table in [team.md](team.md). Never share `restricted (do not share)`. Remove access when someone leaves.

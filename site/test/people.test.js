@@ -81,7 +81,7 @@ test("a visitor reads John, and is told that the rest opens with the free sign-u
   }
   assert.equal((await b.get("/newbook/1")).status, 404); // no level set: only testers know of it
   assert.equal((await b.get("/texts/free/1")).status, 403);
-  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/progress", "/progress/tags", "/sources", "/writers?name=Writer%20matthew", "/notes/src-matthew.1", "/sources/src-matthew", "/credits", "/funding", "/ideas/T0301?book=matthew"]) {
+  for (const p of ["", "/read", "/ideas", "/ideas/T0301", "/progress", "/progress/tags", "/sources", "/writers?name=Writer%20matthew", "/notes/src-matthew.1", "/sources/src-matthew", "/credits", "/get-involved", "/ideas/T0301?book=matthew"]) {
     assert.doesNotMatch((await b.get(p)).text, /WORDS-(?!john)|COMMENT-(?!john)|Writer (?!john)|newbook/, p);
   }
   assert.match((await b.get("/read")).text, /1 more book open when you sign up.*Book matthew/s);
@@ -409,7 +409,7 @@ test("a signed-up reader's pages never reach the shared cache or another reader"
 test("on its own domain the site starts at the root, with sign-up, fonts and links to match", async () => {
   const waits = [], env = { DB, TEXTS, PEOPLE, EMAIL, SITE_MODE: "public", MAIL_FROM: "hello@example.org", OWNER, ROOT_HOST: "scrolls.example" };
   const ask = (path, init) => worker.fetch(asked(`https://scrolls.example${path}`, init), env, { waitUntil: (p) => waits.push(p) });
-  for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/funding", "/join", "/matthew/1", "/nothing"]) {
+  for (const p of ["/", "/read", "/john/1", "/john/1/1", "/ideas", "/sources", "/writers?name=Writer%20john", "/progress", "/credits", "/get-involved", "/join", "/matthew/1", "/nothing"]) {
     const text = await (await ask(p)).text();
     assert.doesNotMatch(text, /\/wisdom/, p);
     assert.match(text, /<a class="brand" href="\/"><img src="\/logo-2\.svg" alt="First Scrolls"/);

@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.7.0
+version: 0.8.0
 status: draft
 
 domains:
@@ -31,7 +31,7 @@ themes:
     label: "Self-discipline"
     definition: "Governing appetite, impulse and the senses."
     include: "Restraint of food, drink, sex, anger or speech by choice; control of the senses."
-    exclude: "Prescribed fasts or food laws (topics P01, P02); renouncing the world altogether (T1101); handling emotions as such (T0203)."
+    exclude: "Prescribed fasts or food laws (topics P01, P02); renouncing the world altogether (T1101); handling emotions as such (T0203); being satisfied with enough, or keeping the right measure (T0107)."
     terms: [sōphrosynē, dama]
   - id: T0103
     domain: D01
@@ -61,6 +61,27 @@ themes:
     include: "Reputation, shame and disgrace, the warrior's code, keeping face, dying rather than being dishonored."
     exclude: "Keeping promises in general (T0103) or formal oaths (T1205); rank as a social fact (T0602); why praise, fame or the crowd's view should not guide us (T0208)."
     terms: [meiyo, timē]
+  - id: T0107
+    domain: D01
+    label: "Contentment & moderation"
+    definition: "Knowing what is enough, and keeping to the right measure."
+    include: "Being satisfied with little or with what one has; neither too much nor too little; the mean; excess and luxury as harm."
+    exclude: "Holding back an impulse by force of will (T0102); opposites balanced in the world or the body (T0806); acting without forcing (T1006); craving itself (T0202); wanting more than one's share, or what others have (T0209)."
+    terms: [autarkeia, mesotēs, santuṭṭhi, zhizu]
+  - id: T0108
+    domain: D01
+    label: "Virtue & the highest good"
+    definition: "What goodness or virtue itself is, and what it is worth."
+    include: "What virtue is; whether it can be taught, is one or many, is its own reward or is enough by itself; the highest good; living by virtue praised in general."
+    exclude: "One named virtue such as courage or patience (its own theme); growing in virtue step by step (T1105); outward things called neither good nor bad (T0407); what happiness is (T0908)."
+    terms: [aretē, summum bonum, de, aṟam]
+  - id: T0109
+    domain: D01
+    label: "Human nature"
+    definition: "What people are like by birth or by nature."
+    include: "People as naturally good, bad, both or neither; what all humans share or what sets them apart from animals; whether character is born or made."
+    exclude: "The parts of a person, soul and body (T0210); what the self is (T0205); all people belonging together (T1206); the nature of men and women (T0703); a complaint about how most people behave, when nothing is said about their nature (no theme)."
+    terms: [xing, physis]
   - id: T0201
     domain: D02
     label: "Attention & mindfulness"
@@ -72,8 +93,8 @@ themes:
     domain: D02
     label: "Desire & attachment"
     definition: "Craving and clinging treated as a problem."
-    include: "Thirst, lust, greed and attachment as a cause of bondage; letting go of desire."
-    exclude: "Sexual desire discussed for its own sake (T0704); wealth as a social issue (T0604)."
+    include: "Thirst, lust and attachment as a cause of bondage; letting go of desire."
+    exclude: "Sexual desire discussed for its own sake (T0704); wealth as a social issue (T0604); envy, avarice and coveting (T0209); what pleasure is worth (T0211)."
     terms: [taṇhā, nafs]
   - id: T0203
     domain: D02
@@ -86,15 +107,15 @@ themes:
     domain: D02
     label: "Knowledge & ignorance"
     definition: "Seeing truly versus being deluded."
-    include: "Ignorance as bondage, illusion, discernment, insight into how things are."
-    exclude: "Practical wisdom and good judgement (T1001); revealed truth (T1003); ordinary knowing or not knowing a fact (\"I do not know\"), which is no theme; study and book learning (T1008)."
+    include: "Ignorance as bondage, being deluded, discernment, a person's insight into how things are."
+    exclude: "Practical wisdom and good judgement (T1001); revealed truth (T1003); ordinary knowing or not knowing a fact (\"I do not know\"), which is no theme; study and book learning (T1008); the world as mere appearance (T1013); whether anything can be known (T1012)."
     terms: [avidyā, gnōsis]
   - id: T0205
     domain: D02
     label: "Self & ego"
     definition: "What the self is, or is not."
-    include: "Soul, ātman, no-self, ego, the true self beyond the body or mind."
-    exclude: "Pride (T0104); the fate of the soul after death (T0902)."
+    include: "Ātman, no-self, ego, the true self beyond the body or mind."
+    exclude: "Pride (T0104); the fate of the soul after death (T0902); what the soul is and how it is joined to the body (T0210)."
     terms: [ātman, anattā]
   - id: T0206
     domain: D02
@@ -108,7 +129,7 @@ themes:
     label: "Joy"
     definition: "Gladness as a gift, a duty or the fruit of a right life."
     include: "Rejoicing commanded, promised or explained; joy in suffering, in God or in another's good; joy that is complete or that no one takes away."
-    exclude: "A narrated event in which someone is merely glad (no theme); untroubled calm (T0206); praise addressed to God (T0304)."
+    exclude: "A narrated event in which someone is merely glad (no theme); untroubled calm (T0206); praise addressed to God (T0304); what makes a life happy (T0908)."
     terms: [chara, simḥah, ānanda]
   - id: T0208
     domain: D02
@@ -117,6 +138,27 @@ themes:
     include: "Following the crowd; praise, blame and fame as worthless or unreliable; wanting to be seen or admired; keeping one's own judgment against the majority."
     exclude: "Living up to one's name as a good (T0106); hypocrisy as dishonesty (T0103); status and wealth in general as neither good nor bad (T0407); hatred or persecution by others (T0904)."
     terms: [doxa, fama, opinio vulgi]
+  - id: T0209
+    domain: D02
+    label: "Envy & greed"
+    definition: "Pain at another's good, and wanting more than one's share."
+    include: "Envy, jealousy of another's success, coveting what belongs to others, avarice and hoarding, never having enough."
+    exclude: "Craving and clinging in general (T0202); a lover's jealousy (T0707); the moral weight of riches in society (T0604); being satisfied with enough (T0107)."
+    terms: [phthonos, pleonexia, lobha, aḻukkāṟu]
+  - id: T0210
+    domain: D02
+    label: "Soul, mind & body"
+    definition: "What the soul or mind is, and how it is joined to the body."
+    include: "The soul's nature and parts; soul and body as two things or one; body as prison, tool or temple of the soul; mind as ruler of the body; whether the soul can die, when the reason lies in what it is."
+    exclude: "What \"I\" am or am not, ego, no-self (T0205); where the soul goes after death (T0902); \"soul\", \"heart\" or \"flesh\" used only as a word for a person or for feeling (no theme)."
+    terms: [psychē, nephesh, hun and po]
+  - id: T0211
+    domain: D02
+    label: "Pleasure & pain"
+    definition: "What pleasure and pain are worth, and how far to follow them."
+    include: "Pleasure as the good, as a danger or as neither; kinds of pleasure weighed against each other; pain feared, avoided or accepted for a greater good."
+    exclude: "Holding back from a pleasure, when its worth is not discussed (T0102); craving (T0202); why there is suffering in life (T0904); sexual pleasure (T0704); happiness as a whole (T0908)."
+    terms: [hēdonē, voluptas, sukha]
   - id: T0301
     domain: D03
     label: "Ultimate reality"
@@ -164,7 +206,7 @@ themes:
     label: "Divine love"
     definition: "Love that God gives, or that is shared within God."
     include: "God's or Christ's love for people or the world; the Father's love for the Son; being loved by God or remaining in that love."
-    exclude: "People's love for one another (T0401); love or praise that people address to God (T0304); unearned favor as such (T0303); becoming one with God (T0305)."
+    exclude: "People's love for one another (T0410); love or praise that people address to God (T0304); unearned favor as such (T0303); becoming one with God (T0305)."
     terms: [agapē, maḥabba]
   - id: T0308
     domain: D03
@@ -187,12 +229,26 @@ themes:
     include: "What hope rests on, what it is for, how it grows or sustains people; hope commanded or explained."
     exclude: "An everyday wish or plan (no theme); trust in God as such (T0303); endurance itself (T0105); the afterlife that is hoped for (T0902)."
     terms: [elpis, tiqvah]
+  - id: T0311
+    domain: D03
+    label: "Spirits, angels & demons"
+    definition: "Beings between gods and humans, or powers without a body."
+    include: "Angels, demons, jinn, ghosts, nature spirits: what they are, what they do, how people should deal with them; possession and driving spirits out, also when it is told as an event."
+    exclude: "Gods and the highest divine (T0301); God's own spirit; calling or binding spirits by rite (T1106); duties to dead forebears (T0705); temptation, when no spirit is named (T0409); a spirit named only in passing (no theme)."
+    terms: [daimōn, malʾakh, jinn, guishen]
+  - id: T0312
+    domain: D03
+    label: "Miracles, omens & prophecy"
+    definition: "Signs and wonders, and things foretold."
+    include: "Acts beyond the ordinary course of nature, also when they are told as events; omens and dreams with a meaning; the future foretold, or a prediction said to be fulfilled; whether signs can be trusted."
+    exclude: "The authority of a messenger or scripture (T1003); God steering events, with no sign or prediction (T0306); wonders forced by spells, or divination as a rite (T1106); the last days in general (T0905)."
+    terms: [sēmeion, prodigium, nevuʾah]
   - id: T0401
     domain: D04
     label: "Compassion & mercy"
     definition: "Care for, and relief of, others' suffering."
-    include: "Mercy, pity, kindness, love of neighbor, tender treatment of the weak."
-    exclude: "Giving goods or money (T0403); not harming (T0402); pardoning a wrong (T0405); God's own love (T0307)."
+    include: "Mercy, pity, kindness to those in need, tender treatment of the weak."
+    exclude: "Giving goods or money (T0403); not harming (T0402); pardoning a wrong (T0405); God's own love (T0307); love of neighbor or of all, when nobody's suffering is in view (T0410)."
     terms: [karuṇā, raḥma, ren]
   - id: T0402
     domain: D04
@@ -234,7 +290,7 @@ themes:
     label: "Externals are indifferent"
     definition: "Wealth, health, status, loss and even death are neither good nor bad in themselves."
     include: "Outward things called nothing to us; good and bad found only in one's own choices or character; no one is better for being richer, or harmed by losing what is outside them."
-    exclude: "Craving for such things (T0202); giving them up as a way of life (T1101); the moral weight of riches in society (T0604); what one can or cannot control, when nothing is said about its worth (T0907)."
+    exclude: "Craving for such things (T0202); giving them up as a way of life (T1101); the moral weight of riches in society (T0604); what one can or cannot control, when nothing is said about its worth (T0907); virtue as the only good, when outward things are not named (T0108)."
     terms: [adiaphora, indifferentia]
   - id: T0408
     domain: D04
@@ -243,6 +299,20 @@ themes:
     include: "Thankfulness taught, commanded or explained; remembering a kindness; what is owed for help that cannot be repaid; ingratitude condemned."
     exclude: "Thanks or praise spoken to God as prayer (T0304); returning like for like, or treating others as oneself (T0404); a narrated or polite \"thank you\" with nothing said about it (no theme)."
     terms: [eucharistia, shukr, kataññutā, naṉṟi]
+  - id: T0409
+    domain: D04
+    label: "Evil & temptation"
+    definition: "Where evil comes from, and what draws people into it."
+    include: "The origin or nature of evil; being tempted, lured or tested toward wrong; how a person slides into wrongdoing; bad company or the tempter as a pull; resisting temptation."
+    exclude: "The sin itself, or lists of sins (T0504); whether people are good or bad by nature (T0109); the punishment (T0505); why the innocent suffer (T0904); craving as such, when no wrong is named (T0202)."
+    terms: [yetzer ha-ra, peirasmos, Māra]
+  - id: T0410
+    domain: D04
+    label: "Love of others"
+    definition: "Good will toward other people, simply as people."
+    include: "Love your neighbor; love one another; love of enemies; universal or impartial love; what such love is and does."
+    exclude: "Pity or relief for someone who suffers (T0401); God's love (T0307); being in love (T0707); a bond between friends (T1204); treating others as oneself given as a rule of fairness (T0404); all people as one family, when love is not named (T1206)."
+    terms: [agapē, ren, jian ai, mettā, aṉpu]
   - id: T0501
     domain: D05
     label: "Divine command"
@@ -269,7 +339,7 @@ themes:
     label: "Sin & transgression"
     definition: "Breaking divine or cosmic law."
     include: "Sin, transgression, evil deeds, guilt, lists of sins."
-    exclude: "The punishment that follows (T0505); turning back (T0506)."
+    exclude: "The punishment that follows (T0505); turning back (T0506); being drawn toward wrong, when no wrong is said to be done (T0409)."
     terms: [ḥeṭ, pāpa, hamartia]
   - id: T0505
     domain: D05
@@ -310,8 +380,8 @@ themes:
     domain: D06
     label: "Wealth & poverty"
     definition: "The moral weight of having and lacking."
-    include: "Riches as danger or blessing, the poor favored, greed in society."
-    exclude: "Giving to the poor (T0403); personal craving (T0202); property rules (topic P18)."
+    include: "Riches as danger or blessing, the poor favored, what wealth does to a society."
+    exclude: "Giving to the poor (T0403); personal craving (T0202); greed as a fault of character (T0209); property rules (topic P18)."
     terms: [artha]
   - id: T0605
     domain: D06
@@ -381,7 +451,7 @@ themes:
     label: "Romantic love & longing"
     definition: "Being in love: its joy, its ache and the wish to be together."
     include: "Falling in love, courtship, the beloved's beauty as the lover sees it, separation, jealousy, lovers' quarrels and making up; love poems, also where the lover speaks to a friend or to their own heart."
-    exclude: "Sexual desire or conduct as such (T0704); the bond and duties of marriage (T0701); craving treated as a problem (T0202); love of neighbor (T0401); longing for God (T0304), unless the passage tells it as a human love story."
+    exclude: "Sexual desire or conduct as such (T0704); the bond and duties of marriage (T0701); craving treated as a problem (T0202); love of neighbor (T0410); longing for God (T0304), unless the passage tells it as a human love story."
     terms: [erōs, viraha, kāmam]
   - id: T0801
     domain: D08
@@ -422,8 +492,8 @@ themes:
     domain: D08
     label: "Balance & harmony"
     definition: "Opposites held in proportion."
-    include: "Yin and yang, the middle way, harmony, moderation as balance."
-    exclude: "Self-restraint (T0102); cosmic law (T0802)."
+    include: "Yin and yang, harmony, each thing checked by its opposite."
+    exclude: "Self-restraint (T0102); keeping to enough or to the mean in one's own life (T0107); cosmic law (T0802)."
     terms: [yin-yang, he]
   - id: T0901
     domain: D09
@@ -451,7 +521,7 @@ themes:
     label: "Suffering"
     definition: "Suffering: its cause, purpose or end."
     include: "Why the good suffer, dukkha, suffering as test or teacher, a stated reason for persecution, theodicy."
-    exclude: "Enduring hardship (T0105); grief as an emotion to manage (T0203)."
+    exclude: "Enduring hardship (T0105); grief as an emotion to manage (T0203); whether pain is bad or to be avoided (T0211)."
     terms: [dukkha, theodicy]
   - id: T0905
     domain: D09
@@ -464,8 +534,8 @@ themes:
     domain: D09
     label: "Purpose of life"
     definition: "What a human life is for."
-    include: "The goals of life, telos, what makes a life good or worthwhile."
-    exclude: "Final liberation as the goal (T0302) when the passage is only about liberation."
+    include: "The goal or task of human life, telos, what we were made for."
+    exclude: "Final liberation as the goal (T0302) when the passage is only about liberation; what happiness is or the best kind of life (T0908)."
     terms: [puruṣārtha, telos]
   - id: T0907
     domain: D09
@@ -474,12 +544,19 @@ themes:
     include: "One's own judgment, choice and desire as free, and body, property and reputation as not ours to command; seeking good and harm in oneself, not in events or other people; no one can compel or harm the will."
     exclude: "Whether events are fated or choice is free as such (T0903); outward things called neither good nor bad (T0407); accepting what God sends (T0306)."
     terms: [eph' hemin, prohairesis]
+  - id: T0908
+    domain: D09
+    label: "Happiness & the good life"
+    definition: "What it is to live well, and what makes a person happy."
+    include: "What happiness is and what it rests on; who is called happy or blessed, and why; the best kind of life; what makes a life worth living."
+    exclude: "What life is for, its goal or task (T0906); joy as a feeling (T0207); an untroubled mind (T0206); virtue or the highest good, when happiness is not named (T0108); pleasure weighed (T0211)."
+    terms: [eudaimonia, vita beata, makarios, ashrei]
   - id: T1001
     domain: D10
     label: "Wisdom"
     definition: "Practical and deep understanding of how to live."
     include: "Praise of wisdom, the wise and the foolish, sayings on prudence."
-    exclude: "Insight into ultimate truth versus illusion (T0204); revealed truth (T1003); study and being taught (T1008); choosing the means, time or place for a particular aim (T1009)."
+    exclude: "Insight into ultimate truth versus illusion (T0204); revealed truth (T1003); study and being taught (T1008); choosing the means, time or place for a particular aim (T1009); reasoning and proof as such (T1011)."
     terms: [prajñā, sophia, ḥokhmah]
   - id: T1002
     domain: D10
@@ -493,14 +570,14 @@ themes:
     label: "Revelation & scripture"
     definition: "Truth given from beyond."
     include: "Revelation, inspiration, the authority or origin of scripture, prophets as messengers."
-    exclude: "Divine commands themselves (T0501); predictions of the future (no theme unless the source of the prophecy is the point)."
+    exclude: "Divine commands themselves (T0501); predictions and signs (T0312), unless the source of the message is the point."
     terms: [śruti, waḥy]
   - id: T1004
     domain: D10
     label: "Paradox & the ineffable"
     definition: "What words cannot hold."
     include: "The ineffable, negative theology, paradox, 'the Tao that can be told'."
-    exclude: "Silence as conduct (T1005); mystical union (T0305)."
+    exclude: "Silence as conduct (T1005); mystical union (T0305); what cannot be known (T1012)."
     terms: [apophasis]
   - id: T1005
     domain: D10
@@ -513,8 +590,8 @@ themes:
     domain: D10
     label: "Simplicity & non-striving"
     definition: "Acting without forcing; the plain and uncarved."
-    include: "Wu wei, simplicity, contentment with little, yielding like water."
-    exclude: "Leaving the world (T1101); humility (T0104)."
+    include: "Wu wei, simplicity, plain living, yielding like water."
+    exclude: "Leaving the world (T1101); humility (T0104); knowing what is enough (T0107)."
     terms: [pu, wu wei]
   - id: T1007
     domain: D10
@@ -544,6 +621,27 @@ themes:
     include: "Wasting or guarding one's time; empty busyness and true leisure; putting off living; the present as the only time one has; life made long or short by how it is used."
     exclude: "That one will die, when the use of time is not the point (T0901); all things passing (T0803); world ages (T0905); the right moment for a plan (T1009); fixed holy times (topic P31)."
     terms: [otium, kairos]
+  - id: T1011
+    domain: D10
+    label: "Reason & argument"
+    definition: "Reason as a guide, and how to think and argue soundly."
+    include: "Reason or logic praised, trusted or limited; testing a claim, definition or proof; good and bad arguments; following the argument where it leads."
+    exclude: "An argument that a passage merely makes (no theme); wisdom about how to live (T1001); reason as the law of the universe (T0802); what cannot be known (T1012); fine or careful speech (T1005)."
+    terms: [logos, ratio, pramāṇa, bian]
+  - id: T1012
+    domain: D10
+    label: "Doubt & the limits of knowledge"
+    definition: "What can be known at all, and what cannot."
+    include: "Knowing that one does not know; doubting the senses, opinion or tradition; holding back judgment; whether certainty is possible."
+    exclude: "Being deluded about how things are, and waking from it (T0204); what no words can hold (T1004); doubt or trust toward God (T0303); not knowing one fact (no theme)."
+    terms: [aporia, epochē, skepsis]
+  - id: T1013
+    domain: D10
+    label: "Appearance & reality"
+    definition: "Whether things are as they seem."
+    include: "The visible world as shadow, copy, dream or illusion; emptiness; a true world behind this one; things as mere names; how perception shapes what we take to be real."
+    exclude: "A person's ignorance or insight, when nothing is said about the world itself (T0204); what God or the absolute is (T0301); all things passing away (T0803); a person who pretends (T0103); what we can know (T1012)."
+    terms: [māyā, śūnyatā, phainomena, eidos]
   - id: T1101
     domain: D11
     label: "Renunciation"
@@ -577,14 +675,14 @@ themes:
     label: "Self-cultivation"
     definition: "Gradual shaping of one's character."
     include: "Self-improvement, cultivating virtue step by step, moral training."
-    exclude: "Meditation technique (T1102); teacher and disciple (T1002)."
+    exclude: "Meditation technique (T1102); teacher and disciple (T1002); what virtue itself is (T0108)."
     terms: [xiushen]
   - id: T1106
     domain: D11
     label: "Magic & invocation"
     definition: "Compelling or calling powers by rite."
     include: "Spells, invocation of spirits, theurgy, charms, divination by ritual."
-    exclude: "Prayer as petition (T0304); worship rites (T1103)."
+    exclude: "Prayer as petition (T0304); worship rites (T1103); what spirits are and do (T0311); omens and dreams that come unasked (T0312)."
     terms: [theurgy, goetia]
   - id: T1201
     domain: D12
@@ -626,5 +724,5 @@ themes:
     label: "Human fellowship"
     definition: "All people belong together, by nature or by common origin."
     include: "Humanity as one family, body or city; the world citizen; people made for each other's sake; working for the common good because all are kin."
-    exclude: "The community of believers (T1201); kindness to someone when no common bond is named (T0401); how foreigners are regarded (T0606); the order of the universe as such (T0802)."
+    exclude: "The community of believers (T1201); kindness to someone when no common bond is named (T0401); love of others as such (T0410); how foreigners are regarded (T0606); the order of the universe as such (T0802)."
     terms: [koinōnia, kosmopolitēs, societas generis humani]

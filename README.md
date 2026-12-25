@@ -16,7 +16,7 @@ This repository holds the method: the programs, the instructions for the AI read
 | --- | --- |
 | The **programs** that prepare the texts, run the readers and build the website | [`pipeline/`](pipeline/README.md) and [`site/`](site/README.md) |
 | The **instructions for the AI readers**, word for word | [`agents/`](agents/README.md) |
-| The **list of ideas** they look for: 87 themes and 46 topics, each with its definition | [`codebook/`](codebook/README.md) |
+| The **list of ideas** they look for: 101 themes and 46 topics, each with its definition | [`codebook/`](codebook/README.md) |
 | How a book is read, step by step | [docs/architecture.md](docs/architecture.md) |
 | Whose texts and data we build on, and their licences | [docs/sources.md](docs/sources.md) |
 | Every decision, with its date and reason | [docs/decisions.md](docs/decisions.md) |

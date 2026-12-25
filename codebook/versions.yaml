@@ -44,8 +44,23 @@ versions:
     date: 2026-12-24
     note: "Two themes from Seneca, before the Meditations."
     adds: [T0208, T1010]
+  - version: 0.8.0
+    date: 2026-12-25
+    note: "Fourteen themes: the main questions of philosophy, and ideas shared by most traditions."
+    adds: [T0107, T0108, T0109, T0209, T0210, T0211, T0311, T0312, T0409, T0410, T0908, T1011, T1012, T1013]
+    changes:
+      - {id: T0202, how: narrower, what: "Envy, avarice and coveting moved to Envy & greed."}
+      - {id: T0204, how: narrower, what: "The world as mere appearance moved to Appearance & reality."}
+      - {id: T0205, how: narrower, what: "What the soul is, and how it is joined to the body, moved to Soul, mind & body."}
+      - {id: T0401, how: narrower, what: "Love of neighbor, when nobody's suffering is in view, moved to Love of others."}
+      - {id: T0604, how: narrower, what: "Greed as a fault of character moved to Envy & greed."}
+      - {id: T0806, how: narrower, what: "Moderation and the mean in one's own life moved to Contentment & moderation."}
+      - {id: T0906, how: narrower, what: "What makes a life happy or good moved to Happiness & the good life."}
+      - {id: T1006, how: narrower, what: "Contentment with little moved to Contentment & moderation."}
 
 # Suggested, not decided. An idea leaves this list when it joins themes.yaml with a new version, or is turned down.
 # The list was settled on 2026-12-24, so that each book is labelled once: new ideas wait here.
 ideas:
   - {label: "Voluntary death", from: "On Providence: suggested 11 times by the readers"}
+  - {label: "Secrecy & hidden knowledge", from: "Suggested by Claude on 2026-12-25 for the Hermetica and the secret society texts"}
+  - {label: "Heroes & the quest", from: "Suggested by Claude on 2026-12-25 for myths and epics"}

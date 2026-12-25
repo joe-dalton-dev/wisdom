@@ -27,5 +27,6 @@ books:
       - ["\u0ba7 ", "\u0bbf"]
       - ["\u0ba7", "\u0bbf"]
       - ["க்குப் க்குப்", "க்குப்"]
+      - ["\u0ba6வ்ருஉம்", "வெரூஉம்"]                # couplet 599, found while labelling and put right afterwards
     edition: Tiruvalluvar/Tirukkural.txt
     sha256: c720ba2aae60560cb6d539d69707e7442a7fe1dafaa4f785f099991ec6982caa

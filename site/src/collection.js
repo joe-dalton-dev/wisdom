@@ -1,12 +1,17 @@
 // Two pictures of the whole collection, drawn on the server with plain links and no script: which subgenres it holds
 // (a ray for each around a wheel), and how much of it is funded (a disc with a dot for every text).
+import { BLOCKED, MARK } from "./europe.js";
 import { css, html } from "./html.js";
+import { cleared } from "./texts.js";
 
 const cut = (n) => Math.round(n * 10) / 10;
 const sum = (xs, f) => xs.reduce((a, x) => a + f(x), 0);
 const number = (n) => Number(n).toLocaleString("en");
 const texts = (n) => `${number(n)} text${n === 1 ? "" : "s"}`;
 export const section = (tradition, genre) => `/wisdom/get-involved?open=${tradition}${genre ? `&genre=${genre}` : ""}#${tradition}`;
+
+/** The books of a tradition, or of one of its subgenres, to read. `section` leads to what they cost. */
+const shelfAt = (tradition, genre) => `/wisdom/collection/${tradition}${genre ? `/${genre}` : ""}`;
 
 const SHELF = { religious: "Religious", philosophical: "Philosophical" };
 
@@ -43,10 +48,10 @@ function wheel(traditions, all, most) {
       const a = (at + i + 0.5) * step, end = R + Math.max(3, LONG * Math.sqrt(g.n / most));
       const shape = (to) => `M${[polar(R, a - half), polar(to, a - half * 0.9), polar(to, a + half * 0.9), polar(R, a + half)].map((p) => p.join(" ")).join("L")}Z`;
       const filled = R + Math.min(end - R, Math.max(4, ((end - R) * g.paid) / g.n));
-      return html`<a class="ray" href="${section(t.id, g.genre)}" aria-label="${g.genre_name}, ${t.name}. ${spoken(g.n, g.paid)}"><title>${g.genre_name}: ${spoken(g.n, g.paid)}</title><path d="${shape(end)}"/>${g.paid > 0 && html`<path class="paid" d="${shape(filled)}"/>`}${spoke(end + 7, a, html`${g.genre_name} <tspan class="n">${count(g.n, g.paid)}</tspan>`, g.paid ? "lab paid" : "lab")}</a>`;
+      return html`<a class="ray" href="${shelfAt(t.id, g.genre)}" aria-label="${g.genre_name}, ${t.name}. ${spoken(g.n, g.paid)}"><title>${g.genre_name}: ${spoken(g.n, g.paid)}</title><path d="${shape(end)}"/>${g.paid > 0 && html`<path class="paid" d="${shape(filled)}"/>`}${spoke(end + 7, a, html`${g.genre_name} <tspan class="n">${count(g.n, g.paid)}</tspan>`, g.paid ? "lab paid" : "lab")}</a>`;
     });
     at += t.genres.length + GAP;
-    return html`<g class="${t.shelf}"><path class="arc" d="M${x0} ${y0}A${R - 9} ${R - 9} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1} ${y1}"/><a href="${section(t.id)}" aria-label="${t.name}. ${texts(t.n)}">${name.map((line, i) => spoke(R - 20, (from + to) / 2, html`${line}${i === name.length - 1 && html` <tspan class="n">${number(t.n)}</tspan>`}`, "trad", { inwards: true, shift: (i - (name.length - 1) / 2) * 17 }))}</a>${rays}</g>`;
+    return html`<g class="${t.shelf}"><path class="arc" d="M${x0} ${y0}A${R - 9} ${R - 9} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1} ${y1}"/><a href="${shelfAt(t.id)}" aria-label="${t.name}. ${texts(t.n)}">${name.map((line, i) => spoke(R - 20, (from + to) / 2, html`${line}${i === name.length - 1 && html` <tspan class="n">${number(t.n)}</tspan>`}`, "trad", { inwards: true, shift: (i - (name.length - 1) / 2) * 17 }))}</a>${rays}</g>`;
   });
   const paid = sum(traditions, (t) => t.paid);
   const rings = [100, 300].filter((n) => n < most).map((n) => html`<circle class="grid" r="${cut(R + LONG * Math.sqrt(n / most))}"/>`);
@@ -65,7 +70,40 @@ export async function subgenres(s) {
   // The names on the wheel are too small for a phone, which gets a list: each tradition opens to its subgenres.
   return html`<p class="src">${texts(sum(traditions, (t) => t.n))} in ${rows.length} subgenres. <span class="keys">${shelves.length > 1 && shelves.map((k) => html`<i class="key ${k}"></i>${SHELF[k]}`)}${paid > 0 && html`<i class="key paid"></i>Already funded`}</span></p>
 <div class="onlywide"><p class="src">Longer rays mean more texts, with lengths compressed so the small ones stay visible. Choose a name to see its books.</p>${wheel(traditions, rows.length, most)}</div>
-<div class="genres onlytall">${traditions.map((t) => html`<details class="${t.shelf}"><summary>${bar(t.name, t.n, largest, t.paid)}</summary><ul>${t.genres.map((g) => html`<li><a href="${section(t.id, g.genre)}">${bar(g.genre_name, g.n, most, g.paid)}</a></li>`)}</ul></details>`)}</div>`;
+<div class="genres onlytall">${traditions.map((t) => html`<details class="${t.shelf}"><summary>${bar(t.name, t.n, largest, t.paid)}</summary><ul>${t.genres.map((g) => html`<li><a href="${shelfAt(t.id, g.genre)}">${bar(g.genre_name, g.n, most, g.paid)}</a></li>`)}</ul></details>`)}</div>`;
+}
+
+/** Where a name on the wheel leads: the subgenres of a tradition, or the books of one of them, with those this reader can open first.
+ *  The others stay in the list, with a word on why they are closed. */
+export async function shelf(s, layout, tradition, genre) {
+  const all = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
+  const genres = await all(s.db, `SELECT g.id, g.name, t.name tradition, COUNT(*) n FROM subgenres g JOIN traditions t ON t.id = g.tradition JOIN corpus c ON c.tradition = g.tradition AND c.genre = g.id
+    WHERE g.tradition = ? GROUP BY g.id ORDER BY n DESC, g.position`, tradition);
+  const g = genre ? genres.find((x) => x.id === genre) : genres.length === 1 && genres[0];
+  if (!genres.length || (genre && !g)) return null;
+  const place = genres[0].tradition;
+  if (!g) return layout(s, place, "Read", html`<div class="wrap"><p><a href="/wisdom/read#collection">The collection</a></p><h1>${place}</h1><p class="lead">${texts(sum(genres, (x) => x.n))} in ${genres.length} groups.</p>
+<ul class="plain">${genres.map((x) => html`<li><a href="${shelfAt(tradition, x.id)}">${x.name}</a> <span class="src">${texts(x.n)}</span></li>`)}</ul></div>`);
+  const [books, words] = await Promise.all([
+    all(s.db, `SELECT c.id, c.title, c.author, c.language, c.book, b.published, (SELECT MIN(chapter) FROM passages p WHERE p.book = b.id) chapter
+      FROM corpus c LEFT JOIN books b ON b.id = c.book WHERE c.tradition = ? AND c.genre = ? ORDER BY c.title COLLATE NOCASE, c.id`, tradition, g.id),
+    s.texts ? all(s.texts, `SELECT p.key, p.first, t.slug, t.withheld, ${cleared(s, "t.")} mine, ${cleared({ open: true, rights: s.opens?.rights }, "t.")} member FROM places p JOIN texts t ON t.id = p.text WHERE p.tradition = ?`, tradition) : [],
+  ]);
+  const copies = new Map(words.map((w) => [w.key, w]));
+  const open = [], later = [], shut = [];
+  for (const c of books) {
+    const copy = copies.get(c.id);
+    if (c.chapter != null && (s.books ? s.books.includes(c.book) : !s.open || c.published === 1)) open.push({ ...c, to: `/wisdom/${c.book}/${c.chapter}`, labelled: true });
+    else if (copy?.mine && (!copy.withheld || copy.withheld === BLOCKED)) open.push({ ...c, to: `/wisdom/texts/${copy.slug}${copy.first > 1 ? `/${copy.first}` : ""}`, blocked: copy.withheld === BLOCKED });
+    else if (s.locked?.includes(c.book) || (s.lockedTexts && copy?.member)) later.push(c);
+    else shut.push(c);
+  }
+  open.sort((a, b) => Boolean(b.labelled) - Boolean(a.labelled)); // the labelled books first, otherwise by title
+  const rows = (of) => html`<ul class="plain">${of.map((c) => html`<li>${c.to ? html`<a href="${c.to}">${c.title}</a>` : c.title} <span class="src">${[c.author, c.language, c.labelled && "labelled"].filter(Boolean).join(", ")}${c.blocked && ` ${MARK}`}</span></li>`)}</ul>`;
+  return layout(s, g.name, "Read", html`<div class="wrap"><p><a href="${genres.length > 1 ? shelfAt(tradition) : "/wisdom/read#collection"}">${genres.length > 1 ? place : "The collection"}</a></p><h1>${g.name}</h1><p class="lead">${texts(books.length)}, ${open.length === books.length ? "all" : open.length ? number(open.length) : "none"} open to you now.</p>
+${open.length > 0 && rows(open)}${later.length > 0 && html`<h2>Free when you sign up</h2><p><a class="btn main" href="/wisdom/join">Sign up free</a></p>${rows(later)}`}
+${shut.length > 0 && html`<h2>Not open to read</h2><p class="src">Their rights are not clear, or do not let us show the words here.</p>${rows(shut)}`}
+<p><a class="btn" href="${section(tradition, g.id)}">What labelling these would cost</a></p></div>`);
 }
 
 /** A dot for each text. Each tradition is a wedge as wide as its share, filled ring by ring from the rim, the funded ones first. */

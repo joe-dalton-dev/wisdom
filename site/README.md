@@ -9,7 +9,7 @@ A small Cloudflare Worker that shows the graph at `/wisdom`. It reads one D1 dat
 | `src/pages.js` | The pages |
 | `src/funding.js` | "Get involved": the ways to help, what is labelled, what each text would cost, and a page for each book |
 | `src/map.js` | The maps of writers, verses and themes, drawn as SVG with plain links |
-| `src/collection.js` | Two pictures of the whole collection: its subgenres on the first page, and what is funded on the funding page |
+| `src/collection.js` | Two pictures of the whole collection: its subgenres on the page Read, and what is funded on the funding page. Also the lists of books that the names on the wheel open |
 | `src/read.js`, `src/reader-client.js` | The reader: a book read through, chapter after chapter. The second file is what it sends to the browser |
 | `src/about.js` | Who is behind the site, and the list of people to extend |
 | `src/agents.js` | How to connect an AI service. The server it leads to is in `mcp/` |
@@ -104,7 +104,7 @@ Add a book by adding it to `config/site.yaml`. Set `direction: rtl` for Hebrew a
 
 Nothing on those pages is fixed text: a cost is worked out in SQL from the text's length and the rates in `meta`. To mark a book as labelled, give it `status: done` and its real `cents` under `books:` (or in `extra:`), rebuild and load the change; every total follows. The button to pay appears only when `support_url` is set.
 
-Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The first page draws the subgenres as a wheel of rays (a list on a phone), and `/wisdom/get-involved` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
+Each text also gets a subgenre, from `subgenres:` in `config/corpus.yaml`: a list of names for each tradition, with patterns for the text's collection, label, title or id. The first that fits counts. The build stops if a text fits none or a name fits nothing, so a new batch of texts can't drop out of the pictures unnoticed. The page Read draws the subgenres as a wheel of rays (a list on a phone). Each name opens `/wisdom/collection/<tradition>/<subgenre>`, its books with those this reader can open first. And `/wisdom/get-involved` draws every text as a dot on a disc, lit once its status is `done` or `running`. `funded_note:` is the line that says who paid; change it when donations open. `?open=<tradition>&genre=<subgenre>` lists one subgenre's books.
 
 `/wisdom/get-involved` (until 24 December 2026 `/wisdom/funding`, which still leads there) starts with the ways to help (`ways` in `src/funding.js`). It reads the whole table each time (about 4,000 rows; the free plan allows 5 million reads a day). In `public` and `soon` mode every page is kept in Cloudflare's cache for an hour (`s-maxage=3600`), so many visitors don't mean many reads. After a load, changes can take that long to show. Private pages are never cached.
 

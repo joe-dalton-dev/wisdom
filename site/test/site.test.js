@@ -275,11 +275,18 @@ test("every book gets the same page, without the parts it lacks", async () => {
 test("the page Read draws the subgenres, and the funding page which texts are funded", async () => {
   const front = await page("/read");
   assert.match(front, /4 texts in 4 subgenres/);
-  assert.match(front, /href="\/wisdom\/get-involved\?open=stoic&amp;genre=seneca#stoic"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
+  assert.match(front, /href="\/wisdom\/collection\/stoic\/seneca"><span class="bar" style="--share:100%"><span>Seneca &lt;x&gt;<\/span><b>1</);
   assert.match(front, /aria-label="Old Testament, [^"]*\. 1 text, all funded"/); // what is funded has its own colour on the wheel and in the list
   assert.equal(front.match(/<path class="paid"/g).length, 2);
   assert.match(front, /class="bar paid" style="--share:100%;--paid:100%"><span>Old Testament<\/span><b>1 of 1</);
   assert.match(front, /Already funded/);
+  const names = await page("/collection/stoic");
+  assert.match(names, /href="\/wisdom\/collection\/stoic\/seneca">Seneca &lt;x&gt;<\/a>/);
+  const seneca = await page("/collection/stoic/seneca");
+  assert.match(seneca, /Letters &lt;i&gt; <span class="src">Seneca, Latin</);
+  assert.match(seneca, /href="\/wisdom\/get-involved\?open=stoic&amp;genre=seneca#stoic">What labelling these would cost/);
+  assert.match(await page("/collection/bible/old-testament"), /href="\/wisdom\/gen\/1">Genesis<\/a>/);
+  for (const p of ["/collection/nothing", "/collection/stoic/nothing", "/collection"]) assert.equal((await get(p)).status, 404, p);
   const map = await page("/get-involved");
   assert.match(map, /2 of 4 texts are funded/); // one done, one being labelled
   assert.equal(map.match(/class="lit"/g).length, 2);

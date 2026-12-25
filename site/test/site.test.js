@@ -437,14 +437,14 @@ test("a text whose rights are not cleared never shows its words", async () => {
 });
 
 test("the logo and the icons are served, also before the opening", async () => {
-  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo-3.svg", "image/svg+xml"], ["icon.svg", "image/svg+xml"], ["icon-32.png", "image/png"], ["icon-180.png", "image/png"]]) {
+  for (const mode of ["public", "soon"]) for (const [name, type] of [["logo-4.svg", "image/svg+xml"], ["icon-2.svg", "image/svg+xml"], ["icon-2-32.png", "image/png"], ["icon-2-180.png", "image/png"]]) {
     const r = await get(`/${name}`, mode);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get("content-type"), type);
     assert.ok((await r.arrayBuffer()).byteLength > 1000);
   }
-  assert.equal((await get("/logo-3.svg", "private")).status, 403);
-  for (const p of ["/credits", "/read/john/1"]) assert.match(await (await get(p)).text(), /rel="icon" href="\/wisdom\/icon\.svg"/, p);
+  assert.equal((await get("/logo-4.svg", "private")).status, 403);
+  for (const p of ["/credits", "/read/john/1"]) assert.match(await (await get(p)).text(), /rel="icon" href="\/wisdom\/icon-2\.svg"/, p);
 });
 
 test("the Impressum shows what is set, with an address only if there is one, also before the opening", async () => {

@@ -47,7 +47,7 @@ def _changes(live: sqlite3.Connection, new: sqlite3.Connection) -> tuple[str, di
         raise SystemExit("The tables themselves changed, so this needs a full load of graph.sql.")
     was = {n: x for n, x in was.items() if x[1] not in remade}  # indexes go with their table
     fresh = [n for n in now if n not in was]  # new tables, and new indexes
-    shape = [f"DROP TABLE {n};" for n in sorted(remade)] + [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [f"{now[n][2]};" for n in fresh]
+    shape = [f"DROP TABLE {n};" for n in sorted(remade)] + [f"DROP {was[n][0].upper()} {n};" for n in was if n not in now and (was[n][0] == "table" or was[n][1] in now)] + [re.sub(r"^CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", now[n][2]) + ";" for n in fresh]  # an index may have been added to the live database first
     deletes, writes, summary, cost = [], [], {}, 0
     for table, (kind, *_) in now.items():
         if kind != "table" or table in KEPT:

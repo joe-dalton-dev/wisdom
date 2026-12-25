@@ -576,12 +576,15 @@ ${quoted.length > 0 && html`<h2>Quoted later</h2><p>Aquinas’s Catena Aurea dra
 }
 
 const A_PAGE = 60;
+// The notes whose WRITER is ?1, found by index: from collections that quote them, and from their own works. The + keeps SQLite from reading every note without a voice.
+const BY = "SELECT x.id FROM notes x WHERE x.voice = ?1 UNION ALL SELECT x.id FROM sources a JOIN notes x ON x.source = a.id WHERE a.author = ?1 AND +x.voice = ''";
 /** Everything here by one writer, in their own works and in collections: ?name=, ?theme= for verses with that theme, and ?page=. */
 export async function writer(s) {
   const name = s.query.get("name") ?? "", theme = s.query.get("theme") ?? "", page = Math.max(1, parseInt(s.query.get("page"), 10) || 1);
+  if (!name) return null; // an empty name would match every note without a voice
   const [ids, label] = await Promise.all([
     all(s, `SELECT n.id FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
-      WHERE ${WRITER} = ?1 AND ${visible(s)} AND ${visibleSource(s)} AND ${once(visibleSource(s))}
+      WHERE n.id IN (${BY}) AND ${visible(s)} AND ${visibleSource(s)} AND ${once(visibleSource(s))}
         AND (?2 = '' OR EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ?2 AND f.kind = 'theme' AND f.in_passing = 0))
       GROUP BY n.id ORDER BY MIN(b.position), MIN(p.position), MIN(s.position), MIN(n.position)`, name, theme),
     theme && first(s, "SELECT name FROM labels WHERE id = ?", theme),

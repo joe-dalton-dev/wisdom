@@ -4,6 +4,7 @@ import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { from, player } from "./listen.js";
+import { LANGUAGE } from "./language.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
@@ -136,14 +137,16 @@ function texts(p, r, trs, whole, pick, glossed) {
   const parts = r && r.status !== "agrees";
   const text = (t) => html`<div><p class="tr">${pick || !r ? t.text : markedAll(t.text, r.on(t.id))}</p>${t.note && html`<p class="note">${t.note}</p>`}<p class="src">${t.name}${t.ref && `, ${t.ref}`}</p>${t.id === whole?.id && html`<p class="src">${MATCHED}</p>`}${own(t) && badge(t)}</div>`;
   const chapter = !trs.some((t) => !own(t)) && whole && html`<div><h2>Chapter ${p.chapter} in English</h2><p class="src">This translation is not divided into passages, so here is the whole chapter.</p><details${whole.whole.length < 900 && css(" open")}><summary>${whole.name}</summary>${paragraphs(whole.whole)}</details></div>`;
+  const tongue = LANGUAGE[p.language] ?? "original";
+  const added = trs.some((t) => own(t) && t.text.includes("[")) ? ` [Square brackets] mark words the ${tongue} does not have.` : "";
   const lights = [
     pick?.start != null && html`The highlight shows the words behind “${pick.name}”.${r && html` <a href="?">${parts ? "Show where the versions part instead" : "Clear the highlight"}</a>`}`,
-    !pick && parts && "Highlights show where the versions part, or where the Greek is uncertain. [Square brackets] mark words the Greek does not have.",
-    !pick && r && !parts && "[Square brackets] mark words the Greek does not have.",
+    !pick && parts && `Highlights show where the versions part, or where the ${tongue} is uncertain.${added}`,
+    !pick && r && !parts && added.trim(),
   ].find(Boolean);
-  return html`${r && html`<p><span class="tag ${r.status.replace(" ", "-")}">${r.label}</span></p>`}<div class="panel trio"><div>${pick || !r ? original(p, pick) : html`<p class="or" lang="${p.language}" dir="${p.direction}">${markedAll(p.text, r.on(""))}</p>`}<p class="src">${p.edition}</p></div>${words && !trs.some(own) && html`<div><p class="tr">${strung(words.entries)}</p><p class="src">Word for word, in the order of the original. From <a href="/wisdom/sources/${words.source}">published word lists</a>; our own close translation of this ${p.unit} is not made yet.</p></div>`}${oursFirst(trs).map(text)}${chapter}</div>
+  return html`${r && r.label && html`<p><span class="tag ${r.status.replace(" ", "-")}">${r.label}</span></p>`}<div class="panel trio"><div>${pick || !r ? original(p, pick) : html`<p class="or" lang="${p.language}" dir="${p.direction}">${markedAll(p.text, r.on(""))}</p>`}<p class="src">${p.edition}</p></div>${words && !trs.some(own) && html`<div><p class="tr">${strung(words.entries)}</p><p class="src">Word for word, in the order of the original. From <a href="/wisdom/sources/${words.source}">published word lists</a>; our own close translation of this ${p.unit} is not made yet.</p></div>`}${oursFirst(trs).map(text)}${chapter}</div>
 ${lights && html`<p class="src">${lights}</p>`}
-${r?.words.length > 0 && html`<h2>Word by word</h2><ul class="words">${r.words.map((w) => html`<li><span lang="${p.language}" dir="${p.direction}">${w.original}</span><small>${w.gloss}</small></li>`)}</ul>`}${words && html`<h2>Word by word</h2><ul class="words">${words.entries.map(([w, gloss]) => html`<li><span lang="${p.language}" dir="${p.direction}">${w.replace(/[,.;·]$/, "")}</span><small>${gloss || "–"}</small></li>`)}</ul><p class="src">From <a href="/wisdom/sources/${words.source}">${words.author}, ${words.work}</a>. A dash marks a word that English leaves out.</p>`}
+${r?.words.length > 0 && html`<h2>Word by word</h2><ul class="words">${r.words.map((w) => html`<li><span lang="${p.language}" dir="${p.direction}">${w.original}</span><small>${w.gloss}</small></li>`)}</ul>${p.language === "akk" && html`<p class="src">Under each word stands its dictionary form, from the electronic Babylonian Library. The number tells apart entries that are spelled alike.</p>`}`}${words && html`<h2>Word by word</h2><ul class="words">${words.entries.map(([w, gloss]) => html`<li><span lang="${p.language}" dir="${p.direction}">${w.replace(/[,.;·]$/, "")}</span><small>${gloss || "–"}</small></li>`)}</ul><p class="src">From <a href="/wisdom/sources/${words.source}">${words.author}, ${words.work}</a>. A dash marks a word that English leaves out.</p>`}
 ${r?.notes.length > 0 && html`<div class="notes">${r.notes.map((n) => html`<div><h3>${n.title}</h3><p>${greekIn(n.text)}</p></div>`)}</div><p class="src">These notes were made by AI, like our translation, and no scholar has checked them.</p>`}`;
 }
 

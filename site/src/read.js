@@ -2,6 +2,7 @@ import { MARK } from "./europe.js";
 import style from "./style.css";
 import { css, html } from "./html.js";
 import { player } from "./listen.js";
+import { LANGUAGE } from "./language.js";
 import { icons } from "./logo.js";
 import { MATCHED, account, own, recordings, spoken, visible } from "./pages.js";
 import { CSS, SCRIPT_AT } from "./reader-client.js";
@@ -15,7 +16,6 @@ const LISTED = 400; // more chapters than this are listed on the text's own page
 const SHORT = 75; // letters: passages shorter than this on average are lines of verse
 const OURS = { ai: "Our own translation, made with AI and not yet checked", checked: "Our own translation, checked" };
 const all = async (s, sql, ...args) => (await s.db.prepare(sql).bind(...args).all()).results;
-const LANGUAGE = { grc: "Greek", la: "Latin", he: "Hebrew", ar: "Arabic", ta: "Tamil", akk: "Akkadian" };
 
 /** One of several choices. The script stores the choice under its name. */
 const choice = (group, title, options, chosen) => html`<fieldset><legend>${title}</legend>${options.map(([id, label]) => html`<label><input type="radio" name="${group}" id="${group}-${id}" value="${id}"${id === chosen && css(" checked")}><span>${label}</span></label>`)}</fieldset>`;

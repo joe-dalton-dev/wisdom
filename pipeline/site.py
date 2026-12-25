@@ -98,8 +98,8 @@ def _u16(s: str) -> int:
 def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
     """Where the span's words stand in the text, as whole words. Accents, vowel marks, case and punctuation are ignored."""
     want = _norm(span).split()
-    words = [(m.start(), m.end(), _norm(m[0])) for m in re.finditer(r"\S+", text)]
-    words = [w for w in words if w[2]]  # a lone dash is not a word
+    # A lone dash is not a word, and one with a hyphen inside counts as two that stand in the same place.
+    words = [(m.start(), m.end(), part) for m in re.finditer(r"\S+", text) for part in _norm(m[0]).split()]
     n = len(want)
     for i in range(len(words) - n + 1 if n else 0):
         if [w[2] for w in words[i:i + n]] == want:

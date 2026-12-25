@@ -7,7 +7,7 @@
 edition_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/perseus"
 out_dir: ./data/stoics
 vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
-publish_with: [config/john.yaml]              # the vault is rebuilt whole, so John's notes must be in the same build
+publish_with: [config/john.yaml, config/enuma.yaml]              # the vault is rebuilt whole, so John's notes must be in the same build
 trial_file: ./data/john/panel/trial.json      # the method passed its trial on John
 dense: 1.5                                    # estimate only: how much more there is to label than in John
 

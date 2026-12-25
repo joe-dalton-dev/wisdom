@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from pipeline import edition
-from pipeline.verify import span_ok
+from pipeline.verify import span_ok, tamil_span, verify
 
 TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div type="edition"><head>Title</head>
 <div type="textpart" subtype="book" n="1"><div type="textpart" subtype="chapter" n="1">
@@ -102,6 +102,17 @@ class Edition(unittest.TestCase):
     def test_tamil_vowel_signs_count_in_spans(self):
         self.assertTrue(span_ok("அகர முதல,", "அகர முதல எழுத்தெல்லாம்"))
         self.assertFalse(span_ok("அகரா முதல", "அகர முதல எழுத்தெல்லாம்"))
+        # words divided in another place are the same quote; a changed letter is not
+        line = "மலர்மிசை ஏகினான் மாணடி சேர்ந்தார் நிலமிசை நீடுவாழ் வார்."
+        self.assertEqual(tamil_span("நிலமிசை நீடுவாழ்வார்", line), "நிலமிசை நீடுவாழ் வார்")
+        self.assertEqual(tamil_span("மாண் அடி", line), "")
+        self.assertEqual(tamil_span("நீடுவாழ்வோர்", line), "")
+        self.assertEqual(tamil_span("the நீடுவாழ்வார்", line), "")
+        self.assertEqual(tamil_span("வார்", "நீடுவாழ்"), "")
+        w = {"targets": [{"id": "k.1", "text": line}], "context_before": [], "context_after": []}
+        rec = {"unit_id": "k.1", "confidence": 0.9, "topics": [], "themes": [{"id": "T0101", "salience": 2, "span": "நீடுவாழ்வார்"}]}
+        out = verify("R2", w, json.dumps({"records": [rec]}), {"$THEME_IDS": ["T0101"], "$TOPIC_IDS": []})
+        self.assertEqual(out["accepted"][0]["themes"][0]["span"], "நீடுவாழ் வார்")
 
 
 if __name__ == "__main__":

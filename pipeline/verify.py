@@ -56,6 +56,25 @@ def greek_span(span: str, text: str) -> str:
     return " ".join(words[hits[0]:hits[0] + len(pats)]).strip(".,;·") if len(hits) == 1 else ""
 
 
+def tamil_span(span: str, text: str) -> str:
+    """The text's own words for a Tamil span that differs from it only in where the words are divided; '' if none fit.
+
+    Tamil runs words together and its verse divides them by metre, so a reader may print நீடுவாழ்வார் for நீடுவாழ் வார்.
+    Every letter must still be there, in order. A span shorter than four signs has to match as printed."""
+    letters = [(c, i) for i, ch in enumerate(text) for c in unicodedata.normalize("NFD", ch) if "\u0b80" <= c <= "\u0bff"]
+    want = "".join(c for c in unicodedata.normalize("NFD", span) if "\u0b80" <= c <= "\u0bff")
+    if len(want) < 4 or re.search(r"[^\W\u0b80-\u0bff]", span):
+        return ""
+    at = "".join(c for c, _ in letters).find(want)
+    return text[letters[at][1]:letters[at + len(want) - 1][1] + 1] if at >= 0 else ""
+
+
+def own_words(holder: dict, field: str, text: str) -> None:
+    """Put the text's own Tamil words in place of a span that only divides them differently."""
+    if holder.get(field) and not span_ok(holder[field], text):
+        holder[field] = tamil_span(holder[field], text) or holder[field]
+
+
 def parse_reply(text: str):
     text = text.strip()
     if text.startswith("```"):
@@ -141,9 +160,11 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 for lab in labels:
                     if not isinstance(lab.get("salience"), int) or not 1 <= lab["salience"] <= 3:
                         problems.append(f"salience out of range: {lab.get('salience')!r}")
+                    own_words(lab, "span", text)
                     check_span(lab.get("span"), kind[:-1])
             prop = rec.get("proposal") or {}
             if prop.get("label"):
+                own_words(prop, "span", text)
                 check_span(prop.get("span"), "proposal")
         elif kind == "S3":
             # The same norm listed twice (same modality and action): keep one rather than count it twice.
@@ -161,7 +182,7 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 n["topic"] = check_enum(n.get("topic"), "$TOPIC_IDS_OR_NONE", "topic")
                 for f in ("span", "condition", "sanction"):
                     if n.get(f) and not span_ok(n[f], text):
-                        n[f] = greek_span(n[f], text) or n[f]
+                        n[f] = greek_span(n[f], text) or tamil_span(n[f], text) or n[f]
                 check_span(n.get("span"), "norm")
                 if agent_short in ("R3", "J3") and n.get("scope") not in ("general", "occasion"):
                     problems.append(f"scope {n.get('scope')!r} not allowed")
@@ -174,7 +195,7 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 m["category"] = check_enum(m.get("category"), "$SOCIAL_CATEGORY", "category")
                 m["role"] = check_enum(m.get("role"), "$ROLE", "role")
                 if not span_ok(m.get("span") or "", text):
-                    m["span"] = greek_span(m["span"], text) or m["span"]
+                    m["span"] = greek_span(m["span"], text) or tamil_span(m["span"], text) or m["span"]
                 check_span(m.get("span"), "social")
         elif kind == "S4":
             for m in rec.get("mentions", []):

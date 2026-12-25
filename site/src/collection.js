@@ -53,10 +53,10 @@ function wheel(traditions, all, most) {
   return html`<svg class="wheel" viewBox="-625 -625 1250 1250" role="group" aria-label="The subgenres of the collection, by number of texts">${rings}${groups}<text class="big" text-anchor="middle" y="-2">${number(sum(traditions, (t) => t.n))}</text><text class="sub" text-anchor="middle" y="24">texts</text>${paid > 0 && html`<text class="sub paid" text-anchor="middle" y="54">${number(paid)} funded</text>`}</svg>`;
 }
 
-/** What the collection holds, for the first page: every subgenre by name, with its tradition. `shelf` is the tab, '' for all. */
-export async function subgenres(s, shelf) {
+/** What the collection holds, for the page Read: every subgenre by name, with its tradition. */
+export async function subgenres(s) {
   const rows = (await s.db.prepare(`SELECT t.id, t.name, t.shelf, g.id genre, g.name genre_name, COUNT(*) n, SUM(c.status IN ('done', 'running')) paid FROM corpus c JOIN traditions t ON t.id = c.tradition JOIN subgenres g ON g.tradition = c.tradition AND g.id = c.genre
-    WHERE ?1 = '' OR t.shelf = ?1 GROUP BY t.id, g.id ORDER BY t.position, n DESC, g.position`).bind(shelf).all()).results;
+    GROUP BY t.id, g.id ORDER BY t.position, n DESC, g.position`).all()).results;
   if (!rows.length) return null;
   const traditions = [...Map.groupBy(rows, (r) => r.id).values()].map((gs) => ({ ...gs[0], n: sum(gs, (g) => g.n), paid: sum(gs, (g) => g.paid), genres: gs }));
   const [most, largest] = [rows, traditions].map((xs) => Math.max(...xs.map((x) => x.n)));

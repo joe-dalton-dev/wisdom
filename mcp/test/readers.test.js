@@ -21,7 +21,7 @@ const kv = () => {
     async list({ prefix = "" } = {}) { return { keys: [...m].filter(([k]) => k.startsWith(prefix)).map(([name, x]) => ({ name, metadata: x.meta })), list_complete: true }; },
   };
 };
-let proxy, env, site, tries;
+let proxy, env, site, full, counted;
 const ctx = { waitUntil() {}, passThroughOnException() {}, props: {} };
 const BACK = "https://claude.ai/api/mcp/auth_callback", VERIFIER = "v".repeat(50);
 const READER = { who: "ada", books: ["ench"], rights: ["free"], country: null };
@@ -35,10 +35,11 @@ before(async () => {
 after(() => proxy.dispose());
 beforeEach(async () => {
   await env.SEARCH.prepare("DELETE FROM calls").run();
-  tries = true;
+  full = new Set();
+  counted = [];
   site = { live: new Map(), codes: new Map(), asked: [] };
   Object.assign(env, {
-    OAUTH_KV: kv(), TRIES: { limit: async () => ({ success: tries }) },
+    OAUTH_KV: kv(), ...Object.fromEntries(["TRIES", "REGISTER", "REQUESTS", "PLACE"].map((name) => [name, { limit: async ({ key }) => { counted.push([name, key]); return { success: !full.has(name) }; } }])),
     READERS: {
       async redeem({ code, request, app }) { const c = site.codes.get(code); site.asked.push(app); if (!c || c.request !== request) return null; site.codes.delete(code); const connection = `c${site.live.size + 1}`; site.live.set(connection, c.reader); return { connection, country: c.reader.country }; },
       async reads(connection) { return site.live.get(connection) ?? null; },
@@ -97,12 +98,23 @@ test("a reader connects an app, uses it, and it ends with the account or a disco
   assert.deepEqual((await token(a.client, { grant_type: "refresh_token", refresh_token: next.refresh_token })).error, "invalid_grant");
 });
 
+test("while the site is closed nothing is answered, and the connection is still there afterwards", async () => {
+  const a = await agent(), fresh = () => token(a.client, { grant_type: "refresh_token", refresh_token: a.refresh_token });
+  site.live.set("c1", { closed: true });
+  assert.equal((await raw(a.access_token)).status, 503);
+  assert.deepEqual([(await fresh()).status, (await fresh()).error], [503, "temporarily_unavailable"]);
+  site.live.set("c1", READER);
+  assert.equal((await raw(a.access_token)).status, 200);
+  assert.equal((await fresh()).status, 200);
+});
+
 test("our page names the app and where access goes, and an app can't write on it", async () => {
   const x = await toSite("<script>alert(1)</script>");
   assert.ok(!x.words.includes("<script>"));
   assert.match(x.words, /<b>claude\.ai<\/b>/);
   assert.equal(x.to.origin + x.to.pathname, "https://firstscrolls.com/connect");
   assert.match(x.id, /^[0-9a-f]{64}$/);
+  assert.deepEqual([x.to.searchParams.get("app"), x.to.searchParams.get("to")], ["<script>alert(1)</script>", "claude.ai"]);
   assert.ok(!x.jar.some((c) => c.includes(x.id)));
 });
 
@@ -124,8 +136,22 @@ test("Cancel and an unknown address lead nowhere", async () => {
   assert.match((await post(authorize(client), { handle, decision: "deny" }, { cookie: cookies(shown).join("; ") })).headers.get("location"), /error=access_denied/);
   const wrong = await ask(authorize(client).replace(encodeURIComponent(BACK), encodeURIComponent("https://evil.example/x")));
   assert.deepEqual([wrong.status, wrong.headers.get("location")], [400, null]);
-  tries = false;
-  assert.equal((await ask(authorize(client))).status, 429);
+});
+
+test("signing in, registering and asking each have a limit of their own", async () => {
+  const a = await agent(), from = (ip) => ask("/authorize", { headers: { "cf-connecting-ip": ip } });
+  full.add("TRIES");
+  assert.equal((await ask(authorize(a.client))).status, 429);
+  assert.ok(await register());
+  assert.equal((await raw(a.access_token)).status, 200);
+  assert.deepEqual(counted.at(-1), ["REQUESTS", "c1"]);
+  full.add("REQUESTS");
+  assert.equal((await raw(a.access_token)).status, 429);
+  full.add("REGISTER");
+  assert.equal((await ask("/register", { method: "POST" })).status, 429);
+  counted = [];
+  for (const ip of ["2001:db8::1", "2001:db8:0:0:9:8:7:6", "2001:db8:0:1::1", "::1", "192.0.2.7"]) await from(ip);
+  assert.deepEqual(counted.filter(([name]) => name === "TRIES").map(([, key]) => key), ["2001:db8:0:0", "2001:db8:0:0", "2001:db8:0:1", "0:0:0:0", "192.0.2.7"]);
 });
 
 test("a reader gets the books and rights the site names, and nothing when it names none", async () => {
@@ -160,5 +186,29 @@ test("two connections of one person share one limit", async () => {
   const a = await agent(), b = await agent();
   await a.use("list_themes"); await b.use("list_themes");
   const { results } = await env.SEARCH.prepare("SELECT of_day FROM calls ORDER BY of_day").all();
-  assert.deepEqual(results.map((r) => r.of_day), [2, 2]); // the person, and all readers together
+  assert.deepEqual(results.map((r) => r.of_day), [1, 1, 2, 2, 2, 6]); // renewals: each connection and all; the person and all readers; the steps of two sign-ins
+});
+
+test("the rows read are counted, and end the day for one reader or for all", async () => {
+  const a = await agent(), b = await agent({ ...READER, who: "bob" });
+  await a.use("search_texts", { query: "enduring" });
+  const { results } = await env.SEARCH.prepare("SELECT rows FROM calls WHERE rows > 0").all();
+  assert.equal(results.length, 2);
+  assert.equal(results[0].rows, results[1].rows);
+  await env.SEARCH.prepare("UPDATE calls SET rows = 25000000 WHERE rows > 0").run();
+  assert.match((await a.use("list_themes")).error, /Today's limit on searching and reading is reached/);
+  assert.ok((await b.use("list_themes")).themes);
+  await env.SEARCH.prepare("UPDATE calls SET rows = 1000000000 WHERE rows > 25000000").run();
+  assert.match((await b.use("list_themes")).error, /for all readers together is reached/);
+  await env.SEARCH.prepare("UPDATE calls SET day = day - 1").run();
+  assert.ok((await b.use("list_themes")).themes);
+});
+
+test("connecting and renewing have a limit for the day too", async () => {
+  const a = await agent(), renew = () => token(a.client, { grant_type: "refresh_token", refresh_token: a.refresh_token });
+  await env.SEARCH.prepare("UPDATE calls SET of_day = 100 WHERE of_day = 1").run();
+  assert.deepEqual([(await renew()).status, (await renew()).error], [429, "temporarily_unavailable"]);
+  await env.SEARCH.prepare("UPDATE calls SET of_day = 40000").run();
+  assert.equal((await ask("/register", { method: "POST" })).status, 503);
+  assert.equal((await raw(a.access_token)).status, 200);
 });

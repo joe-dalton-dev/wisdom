@@ -3,6 +3,8 @@ import { after, before, beforeEach, test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import worker from "../src/index.js";
 import { refresh } from "../src/indexer.js";
+import { ask, fold } from "../src/fold.js";
+import { question, RELATED } from "../src/related.js";
 import { TOOLS } from "../src/tools.js";
 import { A_DAY, A_MINUTE, person, refused } from "../src/limit.js";
 import { databases } from "./data.js";
@@ -69,6 +71,32 @@ test("texts: find, search, read on", async () => {
   assert.deepEqual(r.passages, [{ passage: 2, reference: "2", words: "名可名非常名" }]);
 });
 
+test("related words: apart from the labels, in the texts and in the labelled books", async () => {
+  await env.TEXTS.prepare("UPDATE passages SET body = 'The enduring Tao gives thanks; an author' WHERE id = 20000100001").run();
+  await env.SEARCH.prepare("DELETE FROM words WHERE rowid = 20000100001").run();
+  await env.SEARCH.prepare("INSERT INTO words(rowid, body) VALUES (20000100001, ?)").bind(fold("The enduring Tao gives thanks; an author")).run();
+  const r = await use("search_related_words", { theme: "gratitude" });
+  assert.deepEqual([r.results.map((x) => x.text), r.theme.id], [["dao-english"], "T0408"]);
+  assert.match(r.matched_by, /not a theme label/);
+  assert.match(r.related_words, /thankful/);
+  assert.equal((await use("search_texts", { query: "authority" })).results.length, 0);
+  assert.equal((await use("search_related_words", { theme: "Love" })).results.length, 0);
+  assert.match((await raw("search_related_words", { theme: "gratitude", language: "Hebrew" })).text, /English, Greek, Latin/);
+  await env.DB.prepare("INSERT INTO labels VALUES ('T0801','theme','Creation','Nature','How the world came to be.')").run();
+  const g = await use("search_related_words", { theme: "Creation", in: "labelled_books" });
+  assert.deepEqual(g.results, []);
+  assert.match((await use("passages_on_theme", { theme: "gratitude" })).related_words, /search_related_words/);
+});
+
+test("every list of related words makes a question", () => {
+  for (const id of Object.keys(RELATED)) for (const k of Object.keys(RELATED[id])) {
+    const match = ask(question(id, [k]));
+    assert.ok(match.length > 3 && !match.includes(" AND ") && !match.includes("NOT"), `${id} ${k}`);
+  }
+  assert.match(ask(question("T0607", ["la"])), /"justus"/);
+  assert.match(ask(question("T0101", ["en"])), /"courag"/);
+});
+
 test("closed texts give no words, not even when the index still holds them", async () => {
   await env.SEARCH.prepare("INSERT INTO words(rowid, body) VALUES (40000100001, 'enduring secrets forbidden'), (50000100001, 'enduring secrets forbidden')").run();
   assert.equal((await use("search_texts", { query: "forbidden" })).results.length, 0);
@@ -97,6 +125,7 @@ test("mistakes are explained, and no input reaches the SQL", async () => {
   assert.match((await raw("read_labelled_passage", { book: "john", chapter: 7, verse: 1 })).text, /has 1 chapters/);
   assert.match((await raw("read_labelled_passage", { book: "genesis", chapter: 1, verse: 1 })).text, /about_the_collection/);
   assert.match((await raw("search_texts", { query: "...!" })).text, /no word/);
+  assert.match((await raw("search_texts", { query: "enduring" }, await connect({ ...env, COMMON: 1 }))).text, /too many passages/);
   assert.equal((await use("search_texts", { query: `wisdom" OR 1=1) -- NEAR(` })).results.length, 0);
   assert.equal((await use("find_texts", { title_or_author: "' OR '1'='1" })).total, 0);
   assert.equal((await use("find_texts", { title_or_author: "λόγος".repeat(8) })).total, 0);

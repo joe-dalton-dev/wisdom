@@ -14,7 +14,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "wisdom", "database_id": "7eca01f0-3b4e-4fa2-8030-3a33a521e564" },
     { "binding": "TEXTS", "database_name": "wisdom-texts", "database_id": "57ad82ca-f624-4d6a-b8df-d90f46d6f7e4" },
-    { "binding": "SEARCH", "database_name": "wisdom-search", "database_id": "3923e3d9-8e1e-4761-894a-00ab0de9d191" }
+    { "binding": "SEARCH", "database_name": "wisdom-search-2", "database_id": "9b653dee-5828-4ccf-9bb6-932a96968c05" }
   ],
   // A stand-in sign-in for `wrangler dev` only.
   "access": { "dev": { "aud": "local", "identity": { "email": "local@example.com" } } }

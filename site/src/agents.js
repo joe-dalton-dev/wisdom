@@ -3,7 +3,7 @@
 import { html } from "./html.js";
 import { layout } from "./pages.js";
 
-const OPEN = false; // true once readers can sign in to the server
+const OPEN = true; // true once readers can sign in to the server
 const CHECKED = "24 December 2026";
 const ADDRESS = "https://agents.firstscrolls.com/mcp";
 const code = (x) => html`<code>${x}</code>`;

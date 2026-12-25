@@ -203,7 +203,7 @@ export function chapterMap({ notes, themes }, book, chapter, verses) {
   const groups = groupThemes(themes).sort((a, b) => b.on.length - a.on.length || a.name.localeCompare(b.name));
   const ts = groups.slice(0, 5).map((t) => ({ ...t, weight: t.on.length, near: t.on.slice(0, NEAR), say: plural(t.on.length, book.unit) }));
   const all = { ws, ts, word: book.unit, centre: `${book.short} ${chapter}`, heads: ["Writer and comments", "This chapter", "Its most common themes", `${book.unit === "verse" ? "Verses" : "Passages"} with that theme`], link: (w) => writerPath(w) };
-  return html`<section class="maps" id="map"><h2>${ws.length ? "Who wrote about this chapter, and what it is about" : "What this chapter is about"}</h2><p class="src">Choose ${ws.length > 0 && "a writer, "}a theme or a ${book.unit} to open it, or <a href="#verses">go straight to the ${book.unit}s</a>.</p>
+  return html`<section class="maps" id="map"><h2>${ws.length ? "Who wrote about this chapter, and what it is about" : "What this chapter is about"}</h2><p class="src">Choose ${ws.length > 0 && "a writer, "}a theme or a ${book.unit} to open it.</p>
 <div class="sheet">${drawThreads({ ...all, wide: true })}${drawThreads({ ...all, wide: false })}</div>
 ${strip({ ws, ts: groups, notes, verses, short: book.short, chapter, here: null, book: book.id, unit: book.unit })}${ws.length > 0 && note(book.unit)}</section>`;
 }

@@ -53,6 +53,7 @@ CREATE TABLE passages (
   note TEXT NOT NULL, review INTEGER NOT NULL
 );
 CREATE INDEX ix_passages ON passages(book, chapter, verse);
+CREATE INDEX ix_passages_position ON passages(book, position);
 CREATE TABLE translators (
   id TEXT PRIMARY KEY, position INTEGER NOT NULL, name TEXT NOT NULL, licence TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('published', 'ai', 'checked')),  -- ai = made by AI, not yet checked
@@ -112,6 +113,7 @@ CREATE TABLE findings (
 );
 CREATE INDEX ix_findings_passage ON findings(passage);
 CREATE INDEX ix_findings_label ON findings(label, in_passing);
+CREATE INDEX ix_findings_both ON findings(passage, label);
 -- Older commentary, footnotes and cross-references (pipeline/commentary.py).
 -- (kind is also glosses, a word list. The comment inside stays as it is, because pipeline/changes.py compares it.)
 CREATE TABLE sources (
@@ -130,6 +132,7 @@ CREATE TABLE notes (
   how TEXT NOT NULL                                -- how this note was matched, where that varies within a source
 );
 CREATE INDEX ix_notes ON notes(source, position);
+CREATE INDEX ix_notes_voice ON notes(voice);
 CREATE TABLE note_passages (note TEXT NOT NULL REFERENCES notes(id), passage TEXT NOT NULL REFERENCES passages(id), PRIMARY KEY (passage, note)) WITHOUT ROWID;
 CREATE INDEX ix_note_passages ON note_passages(note);
 CREATE TABLE note_refs (note TEXT NOT NULL REFERENCES notes(id), position INTEGER NOT NULL, ref TEXT NOT NULL, bible_book TEXT NOT NULL, passage TEXT REFERENCES passages(id), PRIMARY KEY (note, position)) WITHOUT ROWID;
@@ -138,6 +141,7 @@ CREATE INDEX ix_note_links ON note_links(whole);
 -- What the other kinds of source say about a verse, one row each, as JSON. textual: [[words, editions, others]]. crossrefs: [[phrase, [[ref, passage or null]]]].
 -- index: [heading]. glosses: [[word, English]]. n counts the entries.
 CREATE TABLE apparatus (source TEXT NOT NULL REFERENCES sources(id), passage TEXT NOT NULL REFERENCES passages(id), n INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (source, passage)) WITHOUT ROWID;
+CREATE INDEX ix_apparatus ON apparatus(passage);  -- without it every verse page reads the whole table
 -- For the map on the first page: how many comments a writer has in a book (theme ''), and on verses with a theme. Counted when the graph is built, because counting reads every comment.
 CREATE TABLE ties (book TEXT NOT NULL REFERENCES books(id), writer TEXT NOT NULL, theme TEXT NOT NULL, published INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (book, writer, theme, published)) WITHOUT ROWID;
 CREATE TABLE credits (position INTEGER PRIMARY KEY, book TEXT NOT NULL, about TEXT NOT NULL, text TEXT NOT NULL, url TEXT NOT NULL, licence TEXT NOT NULL, licence_url TEXT NOT NULL);

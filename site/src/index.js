@@ -1,15 +1,18 @@
 import { about } from "./about.js";
+import { atlasData, hasAtlas } from "./atlas.js";
+import { SCRIPT as ATLAS } from "./atlas-client.js";
 import { agents } from "./agents.js";
 import { isSound, sound } from "./audio.js";
 import { FONTS } from "./fonts.js";
 import { explained, inEurope, placed } from "./europe.js";
 import { answer, gate, placeOf, reader, remember, takes } from "./people.js";
 import { IMAGES } from "./logo.js";
+import { PHOTOS } from "./photos.js";
 import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
-import { home, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
+import { home, visible, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -45,11 +48,11 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-// The reader and the list of books have a script. It is our own, and it may fetch from this site alone: the next chapter.
+// The first page (with the map of ideas), the reader and the list of books have a script. It is our own, and it may fetch from this site alone: the map, the next chapter.
 // The sign-up form is the only page with a script from elsewhere: the check against robots (robots.js).
-const withScript = (page, headers) => ([read, readBook, readText].includes(page) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
+const withScript = (page, headers, map) => ([read, readBook, readText].includes(page) || (page === home && map) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
-const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
+const PARAMS = ["finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
 /** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
 function plain(url, path, mode, country) {
@@ -62,7 +65,7 @@ function plain(url, path, mode, country) {
 
 /** The pages write every address as /wisdom/... On a domain of its own (ROOT_HOST) the site starts at /, so that part is taken off.
     Text on a page can't be hit: html`...` never leaves a bare quotation mark in it. */
-const rooted = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)=")\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
+const rooted = (markup, base) => (base ? markup.toString() : markup.toString().replace(/((?:href|action|src)="|url\()\/wisdom(?:\/|(?=["?#]))/g, "$1/"));
 function moved(response, base) {
   if (base) return response;
   const headers = new Headers(response.headers), cookies = response.headers.getSetCookie();
@@ -74,6 +77,8 @@ function moved(response, base) {
 
 /** The book a page belongs to, as visits are noted: its id, or text:<slug>. */
 const opened = (page, m) => (page === chapter || page === passage || page === readBook ? m[1] : page === libraryText || page === libraryPart || page === readText ? `text:${m[1]}` : null);
+
+const FILES = { ...IMAGES, ...PHOTOS }; // a new picture gets a new name, because browsers keep these for a week
 
 export default {
   async fetch(request, env, ctx) {
@@ -87,10 +92,14 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/wisdom(?=\/|$)/, "").replace(/\/+$/, "") || "/";
     const base = env.ROOT_HOST && url.hostname === env.ROOT_HOST ? "" : "/wisdom";
-    const font = base ? null : path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
+    const font = path.match(/^\/fonts\/([a-z0-9-]+)\.woff2$/);
     if (font && Object.hasOwn(FONTS, font[1])) return new Response(Uint8Array.from(atob(FONTS[font[1]]), (c) => c.charCodeAt(0)), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
+    // Once open, the site has one address. The form of an old page is not worth carrying over, so only reading is sent on.
+    if (open && base && env.MOVED === "on" && env.ROOT_HOST && reads) return Response.redirect(`https://${env.ROOT_HOST}${path}${url.search}`, 301);
+    // Search engines read the plain pages. The addresses with a "?" are other views of the same ones, thousands of them, and each costs a look into the database.
+    if (reads && !base && path === "/robots.txt") return new Response(open ? "User-agent: *\nDisallow: /*?\nDisallow: /me\nDisallow: /join\nDisallow: /connect\nDisallow: /atlas.json\n" : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
     const image = path.slice(1);
-    if (reads && Object.hasOwn(IMAGES, image)) return new Response(Uint8Array.from(atob(IMAGES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": IMAGES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
+    if (reads && Object.hasOwn(FILES, image)) return new Response(Uint8Array.from(atob(FILES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": FILES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
     const headers = { ...HEADERS, ...(env.AUDIO && { "content-security-policy": HEADERS["content-security-policy"].replace(/media-src [^;]*/, "media-src 'self'") }), "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
     if (!base) headers["strict-transport-security"] = "max-age=31536000"; // on our own domain only, the other one also holds another site
     if (!open) headers["x-robots-tag"] = "noindex, nofollow";
@@ -99,8 +108,9 @@ export default {
     if (closed && path !== "/" && !(["/impressum", "/privacy"].includes(path) && env.IMPRINT_NAME)) return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (reads && path === "/funding") return Response.redirect(new URL(`${base}/get-involved${url.search}`, url).toString(), 301); // its name until 24 December 2026
-    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
-    if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
+    let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), contact: env.MAIL_FROM, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
+    const script = reads && { "/reader.js": SCRIPT, "/atlas.js": ATLAS }[path];
+    if (script) return new Response(script, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
     // Testers on the private site see everything. The visitor's view there shows Europe only when asked to.
     let country = null;
     const confine = () => {
@@ -142,12 +152,17 @@ export default {
       const keep = (response, page) => {
         if (cache) {
           const copy = response.clone();
-          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers), "cache-control": "public, s-maxage=3600" } }) : copy));
+          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers, !site.open || site.opens), "cache-control": "public, s-maxage=3600" } }) : copy));
         }
         return response;
       };
       const kept = await cache?.match(key);
-      if (kept) return signup ? new Response(kept.body, { headers: { ...headers, "content-security-policy": kept.headers.get("content-security-policy") } }) : kept;
+      if (kept) return signup ? new Response(kept.body, { headers: { ...headers, ...(path === "/atlas.json" && { "content-type": kept.headers.get("content-type"), "cache-control": "private, max-age=600" }), "content-security-policy": kept.headers.get("content-security-policy") } }) : kept;
+      if (path === "/atlas.json" && (await hasAtlas(site))) {
+        const body = await atlasData(site, visible), type = { "content-type": "application/json; charset=utf-8", ...(open && { "cache-control": "private, max-age=600" }) };
+        if (cache) ctx.waitUntil(cache.put(key, new Response(body, { headers: { ...headers, ...type, "cache-control": "public, s-maxage=3600" } })));
+        return new Response(body, { headers: { ...headers, ...type } });
+      }
       if (closed && path === "/") return keep(new Response(local(await soon(site), base), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
@@ -156,7 +171,7 @@ export default {
         const book = signup && opened(page, m);
         if (body) {
           if (book && site.person && request.method === "GET") ctx.waitUntil(remember(env.PEOPLE, site.person, book));
-          return keep(new Response(local(body, base), { headers: withScript(page, headers) }), page);
+          return keep(new Response(local(body, base), { headers: withScript(page, headers, !site.open || site.opens) }), page);
         }
         if (book && site.locked.includes(book)) {
           const { title } = (await env.DB.prepare("SELECT title FROM books WHERE id = ?").bind(book).first()) ?? {};

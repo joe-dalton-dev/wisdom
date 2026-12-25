@@ -53,7 +53,7 @@ The form has a check against robots, Cloudflare Turnstile (`src/robots.js`, free
 
 The mailing list is separate: a box that starts empty, then a second email to confirm. Write only to `list = 'yes'`, and put `/wisdom/list/leave?key=<leave_key>` in every email. The owner's page shows who signed up, their last visit, the books they opened and who is on the list. It exists only on the private site, for the address in `OWNER`; that variable is set on the deployed Worker, not here. While the site is private, sign-in links go only to the address the person used for Cloudflare Access, so nobody else gets an email. **See it as a visitor** in the top bar shows the site as it will open.
 
-Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. Limits: 5 emails to one address and 10 requests from one place in an hour, 180 emails in a day (Cloudflare allows a new account 200 at first; see `email/sending/limits` in its API). `test/people.test.js` tries the misuse.
+Links work once, for 30 minutes, and only after a button is pressed, because mail programs open links to check them. The same email carries a code of eight digits (table `codes`) to type into the page that asked for it, `/join/code`: it works only in that browser, once, with five tries, and ends with the link. So whoever is connecting an AI app gets back to it even when the email opens in another browser. Limits: 10 sign-in emails to one address and 20 requests from one place in an hour (the page says when to try again), 180 emails in a day (Cloudflare allows a new account 200 at first; see `email/sending/limits` in its API). `test/people.test.js` tries the misuse.
 
 `PEOPLE` is a database of its own because a load of the graph replaces its tables. Never load anything else into it.
 
@@ -65,9 +65,15 @@ A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`)
 
 `/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.
 
+Visitors who offer help or report a mistake write to `MAIL_FROM`, the address the site also sends from, and never to the one in the Impressum. Without it those buttons lead to GitHub Discussions.
+
 ### A domain of its own
 
-On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off.
+On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off. With `MOVED` set to `on`, the open site sends every other host there, so that it has one address.
+
+### The private site after the opening
+
+The same code can run as a second Worker that stays private, with the same databases: `SITE_MODE` `private`, its own `ROOT_HOST`, and its own Access sign-in. Leave out `AGENTS` and `WHO_KEY` there. Testers see everything on it, and the owner's page (`/people`) exists only there once the main site is `public`. Deploy both Workers with each change.
 
 **`public` without `PEOPLE`, and `soon`, need a database of their own that holds only the published books.** The page filter is a second safeguard, not the first. `python -m pipeline.site --public` leaves out every book and commentary source that isn't `published: true`.
 
@@ -110,7 +116,13 @@ Every text of the collection can be read on the private site before anyone label
 2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.
 3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
 
+Each part gets a name people can read. `pipeline/part_names.py` takes the chapter's own heading where the source has one, and otherwise a number with what it counts ("Book 2, Chapter 5"). Names that no rule can find, such as the English and Chinese chapter names of the Kanripo works, are in `config/titles/parts-*.csv` (`id,key,title`, listed under `part_titles:`). Our English for those is not checked. A part's `n` and `key` stay as they are, because addresses, recordings and pairs use them. The build must leave no part without a name, apart from the Egyptian texts. Check with `select text, key from chapters where title = ''`.
+
 When a book gets its labels and pages of its own, add it under `already:`.
+
+`within` lists translations that are one chapter of a larger book, such as Sinuhe in Records of the Past (`config/within.csv`). `titles:` gives English titles to texts whose source names them in another language.
+
+Letters most devices lack (Egyptian ꜣ ꜥ, ḏ with a mark on the next i, Sanskrit ṛ) come from a font of our own in `fonts.js`, 57 KB, cut from Gentium Book Plus (SIL Open Font License). A browser fetches it only for pages in those languages or with such letters. Languages: the `:is(:lang(...))` line in `style.css`.
 
 ## The reader
 
@@ -140,11 +152,21 @@ Footnotes, linked passages, topic indexes and the published word list (`glosses`
 
 `/wisdom/credits` lists who made every text on the site and its licence, from each book's `credits:` and `translations:` and from the commentary files. Name the author, editor or translator there. One used for several books is listed once.
 
-The first page has three tabs, all texts, religious and philosophical, with the same two graphs. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, the charts say "not looked for yet" instead of a false 0%, or show a minimum where it was added in part. That comes from `codebook/versions.yaml` and `codebook/labelled.yaml` (see `codebook/README.md`); `not_looked_for:` and `at_least:` in `config/site.yaml` are no longer read. `/wisdom/progress/tags` lists what each book still needs checking for, and the view `to_review` gives it passage by passage.
+The menu has four entries, Read, Ideas, Get involved and About, and every page belongs to one of them. The first page holds only what the project is for, a sample passage, the map, the respect note and how far the work is. The wheel of the collection and the older commentary are under Read, and the costs and the progress under Get involved. A graph with nothing to draw says so. When a theme joins the codebook after a book was labelled, the charts say "not looked for yet" instead of a false 0%, or show a minimum where it was added in part. That comes from `codebook/versions.yaml` and `codebook/labelled.yaml` (see `codebook/README.md`); `not_looked_for:` and `at_least:` in `config/site.yaml` are no longer read. `/wisdom/progress/tags` lists what each book still needs checking for, and the view `to_review` gives it passage by passage.
 
 Books with the same `part_of:` (such as New Testament) share one bar in the charts and one entry on the progress page, and each stays listed on its own below. `cited_as:` is the short name used in references (Matt, 1 Cor), so that a reference in a commentary opens the verse here once that book is loaded.
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.
+
+## The map of ideas on the first page
+
+The first page draws every text as a dot, by tradition, for one idea at a time: orange for related words, blue for the labelled books. Testers get all of them. Visitors get only the texts and books that are open to everyone or to people with a free account (table `levels`); the rest is taken out before the data is sent. The titles are shown in Europe too, but never the words. The page part and the data are in `src/atlas.js`, the browser's script in `src/atlas-client.js`.
+
+- The places of the dots and the word levels are a stored copy, in the table `atlas` (`site/atlas.sql`). After loading texts or a labelled book, or changing the lists of words, make it again: mcp/README.md, "The map of ideas". A labelled book that is not in the copy is left out of the map until then.
+- The labels of the books and the comments of the early writers are counted at each visit.
+- The comments that use a related word are in `echoes` and `echo_ties` (`site/echoes.sql`). Make them again after loading commentary or changing the lists of words: `node mcp/echoes.js live.sqlite > echoes.sql`, then load the file into the database `wisdom`.
+
+`pipeline.site` and `pipeline.changes` leave these three tables alone. Without them, or without the sign-up, the page shows the smaller map (`src/map.js`).
 
 ## Money raised for a book
 

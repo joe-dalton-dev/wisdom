@@ -6,12 +6,12 @@ import { AuthorizationError, authorizationErrorRedirect, CimdFetchError, OAuthEr
 import { inEurope } from "../../site/src/europe.js";
 import { html } from "../../site/src/html.js";
 import { ICON } from "./icon.js";
-import { EVERYONE, hashed, refused } from "./limit.js";
+import { EVERYONE, hashed, placeOf, READER, refused, RENEWAL, RENEWALS, SIGN_INS, spent } from "./limit.js";
 import { answer } from "./server.js";
 
 const HERE = "https://agents.firstscrolls.com";
 const SITE = "https://firstscrolls.com";
-const WAIT = 3600; // seconds for signing in to the site: a new reader first has to find our email
+const WAIT = 4500; // seconds for signing in to the site: a new reader first has to find our email. The site waits an hour
 const DAYS = 30; // how long a connection lasts; the site ends it after the same time
 const HEADERS = {
   "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
@@ -44,11 +44,11 @@ async function allow(request, env, oauth) {
   const form = await request.formData(), handle = String(form.get("handle") ?? "");
   if (form.get("decision") !== "allow") { const no = await oauth.denyConsent(request, handle); return go(no.redirectTo, no.headers); }
   const yes = await oauth.approveConsent(request, handle);
-  const { clientName } = await oauth.describeConsent(yes.request);
+  const { clientName, redirectHost } = await oauth.describeConsent(yes.request), app = clientName.slice(0, 80);
   const key = crypto.randomUUID() + crypto.randomUUID(), id = await hashed(key);
-  await env.OAUTH_KV.put(`waiting:${id}`, JSON.stringify({ wanted: yes.request, app: clientName.slice(0, 80) }), { expirationTtl: WAIT });
+  await env.OAUTH_KV.put(`waiting:${id}`, JSON.stringify({ wanted: yes.request, app }), { expirationTtl: WAIT });
   yes.headers.append("set-cookie", `${cookieFor(id)}=${key}; Path=/; Max-Age=${WAIT}; HttpOnly; Secure; SameSite=Lax`);
-  return go(`${SITE}/connect?request=${id}`, yes.headers);
+  return go(`${SITE}/connect?${new URLSearchParams({ request: id, app, to: redirectHost })}`, yes.headers); // the name and host are only for the reader to see
 }
 
 /** The last step back to the app is a page, not a redirect: browsers apply the site's rule on where its form may lead (form-action) to every redirect that follows. */
@@ -95,11 +95,15 @@ function readerEnv(env, { books, rights, country }) {
   return { DB: db, TEXTS: texts, SEARCH: env.SEARCH, AUDIENCE: "reader", BOOKS: books, RIGHTS: rights, COUNTRY: place };
 }
 
+const tooMany = () => new Response("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } });
+
 async function mcp(request, env, ctx) {
+  if (!(await env.REQUESTS.limit({ key: ctx.props.connection })).success) return tooMany(); // also what is no use of a tool, such as asking which tools there are
   const reader = await env.READERS.reads(ctx.props.connection);
+  if (reader?.closed) return new Response("First Scrolls is closed for now. Please try again later.", { status: 503, headers: { "retry-after": "600" } });
   if (!reader) return new Response("This connection has ended. Please connect again.", { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${HERE}/.well-known/oauth-protected-resource/mcp"` } });
   const who = await hashed(`reader:${reader.who}`), everyone = await hashed("everyone");
-  return answer(readerEnv(env, reader), async () => (await refused(env.SEARCH, who)) ?? refused(env.SEARCH, everyone, EVERYONE))(request, env, ctx);
+  return answer(readerEnv(env, reader), async () => (await refused(env.SEARCH, who, READER)) ?? refused(env.SEARCH, everyone, EVERYONE), (rows) => spent(env.SEARCH, [who, everyone], rows), (work) => ctx.waitUntil(work))(request, env, ctx);
 }
 
 const provider = new OAuthProvider({
@@ -109,16 +113,22 @@ const provider = new OAuthProvider({
   resourceMetadata: { resource: `${HERE}/mcp`, authorization_servers: [HERE], resource_name: "First Scrolls" },
   accessTokenTTL: 3600, refreshTokenTTL: DAYS * 86_400,
   async tokenExchangeCallback({ props, env }) { // also when an app asks for a new token: no account, no token
-    if (!(await env.READERS.reads(props.connection))) throw new OAuthError("invalid_grant", { description: "This connection has ended. Please connect again." });
+    const reader = await env.READERS.reads(props.connection);
+    if (reader?.closed) throw new OAuthError("temporarily_unavailable", { description: "First Scrolls is closed for now. Please try again later.", statusCode: 503, headers: { "Retry-After": "600" } }); // the app keeps its connection
+    if (!reader) throw new OAuthError("invalid_grant", { description: "This connection has ended. Please connect again." });
+    if ((await refused(env.SEARCH, await hashed(`renew:${props.connection}`), RENEWAL)) ?? (await refused(env.SEARCH, await hashed("renewals"), RENEWALS))) throw new OAuthError("temporarily_unavailable", { description: "Too many renewals. Please try again later.", statusCode: 429, headers: { "Retry-After": "3600" } });
   },
 });
 
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    const place = placeOf(request);
+    if (!(await env.PLACE.limit({ key: place })).success) return tooMany();
     if (["/authorize", "/register", "/callback"].includes(pathname)) { // each of these writes something, so nobody may do it without end
-      const { success } = await env.TRIES.limit({ key: request.headers.get("cf-connecting-ip") ?? "none" });
-      if (!success) return new Response("Too many requests. Please wait a minute.", { status: 429, headers: { "retry-after": "60" } });
+      const limit = pathname === "/register" ? env.REGISTER : env.TRIES; // an AI service registers for all its users from a few addresses
+      if (!(await limit.limit({ key: place })).success) return tooMany();
+      if ((request.method === "POST" || pathname === "/callback") && (await refused(env.SEARCH, await hashed("sign-ins"), SIGN_INS))) return new Response("Too many apps are being connected today. Please try again tomorrow.", { status: 503, headers: { "retry-after": "3600" } });
     }
     return provider.fetch(request, env, ctx);
   },

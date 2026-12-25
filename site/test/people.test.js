@@ -47,7 +47,7 @@ function browser(mode = "public", ctx = {}, ip = "192.0.2.1", cf = US, env = {})
 }
 const keyIn = (mail) => mail.text.match(/key=([0-9a-f]{64})/)[1];
 async function signUp(b, email, list = false) {
-  assert.equal((await b.post("/join", { email, ...(list && { list: "yes" }) })).status, 200);
+  assert.equal((await b.post("/join", { email, ...(list && { list: "yes" }) })).to, "/wisdom/join/code");
   const r = await b.post("/enter", { key: keyIn(mails.at(-1)) });
   assert.equal(r.status, 303);
   return r;
@@ -120,7 +120,7 @@ test("the link works once, only after the button, and only while it is fresh", a
 test("keys are stored only as hashes, and the cookie is out of reach of scripts and other sites", async () => {
   const b = browser();
   const r = await signUp(b, "a@example.com");
-  assert.match(r.headers.get("set-cookie"), /^__Secure-wisdom=[0-9a-f]{64}; Path=\/wisdom; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.match(r.headers.getSetCookie()[0], /^__Secure-wisdom=[0-9a-f]{64}; Path=\/wisdom; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax$/);
   const rows = JSON.stringify([(await PEOPLE.prepare("SELECT * FROM links").all()).results, (await PEOPLE.prepare("SELECT * FROM sessions").all()).results, (await PEOPLE.prepare("SELECT * FROM tries").all()).results]);
   assert.ok(!rows.includes(keyIn(mails[0])) && !rows.includes(b.jar.get("__Secure-wisdom")) && !rows.includes("192.0.2.1"));
   await PEOPLE.prepare("UPDATE sessions SET expires = 1").run();
@@ -140,24 +140,26 @@ test("forms from other sites, bad addresses and robots are turned away", async (
 
 test("nobody can flood an address, and one place cannot ask without end", async () => {
   const from = (i) => browser("public", {}, `198.51.100.${i}`);
-  const same = await Promise.all(Array.from({ length: 8 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
-  assert.equal(same.filter((r) => r.status === 200).length, 5);
-  assert.equal(mails.length, 5);
+  const same = await Promise.all(Array.from({ length: 13 }, (_, i) => from(i).post("/join", { email: "victim@example.com" })));
+  assert.equal(same.filter((r) => r.status === 303).length, 10);
+  assert.match(same.find((r) => r.status === 429).text, /You can try again in 6[01] minutes/);
+  assert.equal(mails.length, 10);
   const b = from(99), other = [];
-  for (let i = 0; i < 12; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
-  assert.deepEqual(other, [...Array(10).fill(200), 429, 429]);
+  for (let i = 0; i < 22; i++) other.push((await b.post("/join", { email: `p${i}@example.com` })).status);
+  assert.deepEqual(other, [...Array(20).fill(303), 429, 429]);
 });
 
 test("changing the end of an IPv6 address does not give more tries, and readers can sign in when new addresses have used up their share", async () => {
   const from = (ip) => browser("public", {}, ip);
   const tries = [];
-  for (let i = 0; i < 11; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
-  assert.deepEqual(tries, [...Array(10).fill(200), 429]);
+  for (let i = 0; i < 21; i++) tries.push((await from(`2001:db8:5:${i}::1`).post("/join", { email: `v${i}@example.com` })).status);
+  assert.deepEqual(tries, [...Array(20).fill(303), 429]);
   await signUp(from("203.0.113.1"), "old@example.com");
   const t = Math.floor(Date.now() / 1000);
   await PEOPLE.batch(Array.from({ length: 140 }, (_, i) => PEOPLE.prepare("INSERT INTO links VALUES (?, 'enter', ?, 0, ?, ?, NULL)").bind(`h${i}`, `n${i}@example.com`, t, t + 60)));
   assert.equal((await from("203.0.113.2").post("/join", { email: "new@example.com" })).status, 429);
-  assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 200);
+  assert.match((await from("203.0.113.2").post("/join", { email: "new@example.com" })).text, /try again tomorrow/);
+  assert.equal((await from("203.0.113.2").post("/join", { email: "old@example.com" })).status, 303);
 });
 
 test("the check against robots stands before every email, and only the form may load it", async () => {
@@ -183,7 +185,7 @@ test("the check against robots stands before every email, and only the form may 
     }
     assert.equal(mails.length, 0);
     says = async () => Response.json({ success: true });
-    assert.equal((await b.post("/join", again)).status, 200);
+    assert.equal((await b.post("/join", again)).status, 303);
     assert.equal(mails.length, 1);
     assert.deepEqual(sent.at(-1), ["https://challenges.cloudflare.com/turnstile/v0/siteverify", { secret: "hush", response: "pass" }]);
     const half = browser("public", {}, "192.0.2.1", US, { TURNSTILE_KEY: "site-key" });
@@ -312,7 +314,7 @@ test("a reader connects an AI app once, sees it, and can end it", async () => {
   assert.equal((await browser("public").get(`/connect?request=${request}`)).status, 404); // no agent server, no page
   assert.equal((await b.get("/connect?request=short")).status, 404);
   assert.equal((await b.get(`/connect?request=${request}`)).to, "/wisdom/join");
-  assert.equal((await b.post("/join", { email: "a@example.com" })).status, 200);
+  assert.equal((await b.post("/join", { email: "a@example.com" })).status, 303);
   const back = (await b.post("/enter", { key: keyIn(mails.at(-1)) })).to;
   assert.equal(back, `/wisdom/connect?request=${request}`); // signed up on the way
   const page = await b.get(back.slice("/wisdom".length));
@@ -382,6 +384,62 @@ test("the page to connect an app names it, also after signing up on the way", as
   assert.equal((await b.get(`/connect?request=${request}&app=${encodeURIComponent("😀".repeat(90))}`)).status, 200);
 });
 
+const codeIn = (mail) => mail.text.match(/asked for it: (\d{4} \d{4})/)[1];
+test("the code in the email signs in only the browser that asked, once, with few tries", async () => {
+  const b = browser(), other = browser("public", {}, "192.0.2.2");
+  assert.equal((await b.get("/join/code")).to, "/wisdom/join");
+  await b.post("/join", { email: "a@example.com" });
+  const code = codeIn(mails[0]), cookies = new Map(b.jar);
+  assert.match((await b.get("/join/code")).text, /We sent an email to a@example\.com/);
+  assert.equal(mails[0].html.includes(code), true);
+  assert.equal((await other.post("/join/code", { code })).status, 410);
+  await other.post("/join", { email: "a@example.com" });
+  assert.equal((await other.post("/join/code", { code })).status, 403); // each browser has its own code
+  assert.equal((await b.post("/join/code", { code: "" })).status, 403);
+  assert.equal((await b.post("/join/code", { code: "x" })).status, 403);
+  assert.equal(await person("a@example.com"), null);
+  const r = await b.post("/join/code", { code: ` ${code} ` });
+  assert.equal(r.to, "/wisdom/me?note=in");
+  assert.match((await b.get("/me")).text, /a@example\.com/);
+  for (const [k, v] of cookies) b.jar.set(k, v);
+  assert.equal((await b.post("/join/code", { code })).status, 410); // once
+  assert.equal((await other.post("/enter", { key: keyIn(mails[0]) })).status, 410); // its link is used up too
+
+  const c = browser("public", {}, "192.0.2.3");
+  await c.post("/join", { email: "c@example.com" });
+  const right = codeIn(mails.at(-1)), wrong = right === "0000 0000" ? "1111 1111" : "0000 0000";
+  const tries = await Promise.all(Array.from({ length: 9 }, () => c.post("/join/code", { code: wrong })));
+  assert.equal(tries.filter((x) => x.status === 403).length, 5);
+  assert.equal((await c.post("/join/code", { code: right })).status, 410);
+  assert.equal(await person("c@example.com"), null);
+
+  const late = browser("public", {}, "192.0.2.4");
+  await late.post("/join", { email: "d@example.com" });
+  await PEOPLE.prepare("UPDATE links SET expires = 1 WHERE email = 'd@example.com'").run();
+  assert.equal((await late.post("/join/code", { code: codeIn(mails.at(-1)) })).status, 410);
+});
+
+test("someone who connects an app is told so, and gets back to it even if the email is opened in another browser", async () => {
+  const env = { AGENTS: "https://agents.example/callback" }, request = "b".repeat(64);
+  const b = browser("public", {}, "192.0.2.1", US, env), phone = browser("public", {}, "192.0.2.2", US, env);
+  const start = `/connect?${new URLSearchParams({ request, app: "Cla<ude" })}`;
+  assert.equal((await b.get(start)).to, "/wisdom/join");
+  const page = (await b.get("/join")).text;
+  assert.match(page, /Sign in to connect your AI app/);
+  assert.match(page, /calls itself <b>Cla(&lt;)?ude<\/b> is waiting/);
+  assert.doesNotMatch((await phone.get("/join")).text, /is waiting/);
+  await b.post("/join", { email: "a@example.com" });
+  assert.match((await b.get("/join/code")).text, /bring you back to your app/);
+  const mail = mails.at(-1), elsewhere = await phone.post("/enter", { key: keyIn(mail) });
+  assert.equal(elsewhere.to, "/wisdom/me?note=app");
+  assert.match((await phone.get("/me?note=app")).text, /go back to the page where you asked/);
+  const r = await b.post("/join/code", { code: codeIn(mail) });
+  assert.ok(r.to.startsWith(`/wisdom/connect?request=${request}`), r.to);
+  assert.equal((await b.get(r.to.slice("/wisdom".length))).status, 200);
+  await b.get(start);
+  assert.equal((await b.get("/join")).to, "/wisdom/me"); // nothing waits any more: they are signed in and were asked there
+});
+
 test("on the private site testers see everything, can look as a visitor does, and get links only for themselves", async () => {
   assert.equal((await browser("private").get("/john/1")).status, 403); // no Access, no site
   const b = browser("private", access("tester@example.com"));
@@ -392,7 +450,7 @@ test("on the private site testers see everything, can look as a visitor does, an
   assert.match(refused.text, /<h1>We did not send a link<\/h1>.*?role="alert">The site is still closed/s);
   assert.equal(mails.length, 0);
   // The owner may try the sign-up with any address.
-  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 200);
+  assert.equal((await browser("private", access("owner@example.com")).post("/join", { email: "someone@example.com" })).status, 303);
   assert.equal(mails.length, 1);
   mails.length = 0;
   await b.post("/view", { as: "visitor" });
@@ -442,6 +500,8 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.equal(font.headers.get("content-type"), "font/woff2");
   assert.equal(new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)), "wOF2");
   assert.equal((await ask("/fonts/constructor.woff2")).status, 404);
+  assert.match(await (await ask("/read")).text(), /font-family:Transcription;[^}]*url\(\/fonts\/transcription-400-normal\.woff2\)/);
+  assert.equal((await worker.fetch(asked("https://elsewhere.example/wisdom/fonts/transcription-400-normal.woff2"), { ...env, MOVED: "on" }, { waitUntil() {} })).headers.get("content-type"), "font/woff2");
   const form = (path, body, cookie = "") => ask(path, { method: "POST", body: new URLSearchParams(body), headers: { origin: "https://scrolls.example", cookie } });
   await form("/join", { email: "a@example.com" });
   assert.match(mails[0].text, /https:\/\/scrolls\.example\/enter\?key=/);
@@ -450,6 +510,19 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.match(r.headers.get("set-cookie"), /; Path=\/;/);
   assert.match(await (await ask("/me", { headers: { cookie: r.headers.get("set-cookie").split(";")[0] } })).text(), /a@example\.com/);
   assert.equal((await ask("/me")).headers.get("location"), "/join");
+});
+
+test("once open, the old address leads to the site's own", async () => {
+  const env = { DB, TEXTS, PEOPLE, EMAIL, ROOT_HOST: "scrolls.example", MOVED: "on" };
+  const to = async (url, mode, extra) => { const r = await worker.fetch(asked(url), { ...env, SITE_MODE: mode, ...extra }, { waitUntil() {}, ...access("tester@example.com") }); return [r.status, r.headers.get("location")]; };
+  assert.deepEqual(await to("https://example.com/wisdom/john/1?finding=2", "public"), [301, "https://scrolls.example/john/1?finding=2"]);
+  assert.deepEqual(await to("https://example.com/wisdom", "public"), [301, "https://scrolls.example/"]);
+  assert.deepEqual(await to("https://scrolls.example/john/1", "public"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "private"), [200, null]);
+  assert.deepEqual(await to("https://example.com/wisdom/john/1", "public", { MOVED: undefined }), [200, null]);
+  const robots = async (mode) => (await worker.fetch(asked("https://scrolls.example/robots.txt"), { ...env, SITE_MODE: mode }, { waitUntil() {}, ...access("tester@example.com") })).text();
+  assert.match(await robots("public"), /^User-agent: \*\nDisallow: \/\*\?\n/);
+  assert.equal(await robots("private"), "User-agent: *\nDisallow: /\n");
 });
 
 test("everyone who is signed in can sign out from every page", async () => {
@@ -622,4 +695,41 @@ test("a sign-up keeps the country it came from, and the state in the US", async 
   const list = (await browser("private", access(OWNER)).get("/people")).text;
   assert.match(list, /United States, OH/);
   assert.match(list, /Germany: \d/);
+});
+
+test("the map of ideas shows visitors only the texts and books that a sign-up opens", async () => {
+  const load = (sql) => DB.batch(sql.split(/;\s*\n|;\s*$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
+  const map = { themes: [], texts: ["free", "nc", "unchecked", "closed", "odd"].map((slug) => [`Text ${slug}`, "", 0, 9, "English", slug, ""]), books: ["john", "matthew", "newbook"].map((id) => ({ id })), richest: [[[0, 2], [2, 1]]] };
+  await load(`${file("../echoes.sql")}
+INSERT INTO echo_ties VALUES ('john','Writer john','T0301',0,1),('matthew','Writer matthew','T0301',0,1),('newbook','Writer newbook','T0301',0,1);
+${file("../atlas.sql")}
+INSERT INTO atlas VALUES (0,'${JSON.stringify(map)}');`);
+  const levels = Object.fromEntries((await PEOPLE.prepare("SELECT what, level FROM levels").all()).results.map((x) => [x.what, x.level]));
+  await PEOPLE.batch([["book:john", "visitor"], ["book:matthew", "member"], ["texts:free", "member"], ["texts:noncommercial", "member"]].map((x) => PEOPLE.prepare("INSERT OR REPLACE INTO levels (what, level) VALUES (?, ?)").bind(...x)));
+  const seen = async (b) => {
+    const page = await b.get(""), r = await b.get("/atlas.json"), { map, live } = JSON.parse(r.text);
+    assert.match(page.text, /<section id="atlas"/);
+    assert.match(page.headers.get("content-security-policy"), /script-src 'self'/);
+    return { r, live, texts: map.texts.map((t) => t && t[5]), books: map.books.map((x) => x.id), counted: Object.keys(live.books), writers: live.writers.map((w) => w[0]) };
+  };
+  const out = browser(), a = await seen(out);
+  assert.deepEqual(a.texts, ["free", "nc", null, null, null]);
+  assert.deepEqual([a.books, a.counted], [["john", "matthew"], ["john", "matthew"]]);
+  assert.deepEqual(a.writers, ["Writer john"]); // comments on a book that is still closed to them are not counted
+  assert.deepEqual([a.live.sign.texts, a.live.sign.books.includes("matthew"), a.live.sign.books.includes("john")], [true, true, false]);
+  assert.doesNotMatch(a.r.text, /newbook|unchecked|closed|odd/);
+  assert.match(a.r.headers.get("cache-control"), /private/);
+  const member = browser();
+  await signUp(member, "map@example.com");
+  const m = await seen(member);
+  assert.deepEqual([m.texts, m.writers, m.live.sign], [a.texts, ["Writer john", "Writer matthew"], { texts: false, books: [] }]);
+  const europe = await seen(browser("public", {}, "192.0.2.9", { country: "DE", continent: "EU" })); // titles stay listed there, the words don't
+  assert.deepEqual([europe.texts, europe.books], [a.texts, a.books]);
+  const tester = browser("private", access("tester@example.com")), t = await seen(tester);
+  assert.deepEqual([t.texts.length, t.texts.includes(null), t.books.length], [5, false, 3]);
+  await tester.post("/view", { as: "visitor" });
+  assert.deepEqual((await seen(tester)).texts, a.texts);
+  await load("DROP TABLE atlas;\nDROP TABLE echoes;\nDROP TABLE echo_ties;");
+  await PEOPLE.prepare("DELETE FROM levels").run();
+  await PEOPLE.batch(Object.entries(levels).map((x) => PEOPLE.prepare("INSERT INTO levels (what, level) VALUES (?, ?)").bind(...x)));
 });

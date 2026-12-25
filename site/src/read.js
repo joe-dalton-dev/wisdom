@@ -2,20 +2,20 @@ import { MARK } from "./europe.js";
 import style from "./style.css";
 import { css, html } from "./html.js";
 import { player } from "./listen.js";
+import { LANGUAGE } from "./language.js";
 import { icons } from "./logo.js";
 import { MATCHED, account, own, recordings, spoken, visible } from "./pages.js";
 import { CSS, SCRIPT_AT } from "./reader-client.js";
-import { chapterOf, credit, name } from "./texts.js";
+import { chapterOf, credit, letters, name } from "./texts.js";
 
 // The reader: a book read through, one chapter after the other, on one page. It works for every labelled book and every text
 // without labels, and fills itself from the database. The settings are plain form fields that the stylesheet reads, so they work
 // without the script. The script (reader-client.js) adds the next chapter, turns pages and remembers the reader's place.
-const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$/gm).join(""));
+const FONTS = css(style.match(/@font-face\{[^}]*\}|^\.blocked.*$|^:is\(:lang.*$/gm).join(""));
 const LISTED = 400; // more chapters than this are listed on the text's own page only
 const SHORT = 75; // letters: passages shorter than this on average are lines of verse
 const OURS = { ai: "Our own translation, made with AI and not yet checked", checked: "Our own translation, checked" };
 const all = async (s, sql, ...args) => (await s.db.prepare(sql).bind(...args).all()).results;
-const LANGUAGE = { grc: "Greek", la: "Latin", he: "Hebrew", ar: "Arabic", ta: "Tamil", akk: "Akkadian" };
 
 /** One of several choices. The script stores the choice under its name. */
 const choice = (group, title, options, chosen) => html`<fieldset><legend>${title}</legend>${options.map(([id, label]) => html`<label><input type="radio" name="${group}" id="${group}-${id}" value="${id}"${id === chosen && css(" checked")}><span>${label}</span></label>`)}</fieldset>`;
@@ -158,7 +158,7 @@ export async function readText(s, slug, n) {
     blocks.at(-1).rows.push({ id: `p${c.n}.${(at - 1) * 200 + i + 1}`, ref: lines ? "" : ref, [mine]: words(r.ours, mine), ...(other && { [theirs]: words(r.theirs, theirs) }) });
   });
   const here = (k, page = 1) => `/wisdom/texts/${slug}/${k}/read${page > 1 || s.query.get("book") ? `?${[s.query.get("book") && pick && `book=${pick.slug}`, page > 1 && `page=${page}`].filter(Boolean).join("&")}` : ""}`;
-  const about = (x) => html`${x.author || x.title}`;
+  const about = (x) => html`${x.author || x.title}${letters(x) && html`. ${letters(x)}`}`;
   const kinds = [[mine, t.translation === 1 ? "English" : t.language, about(t)], ...(other ? [[theirs, other.translation === 1 ? other.language : other.language, about(other)]] : [])].sort((x) => (x[0] === "or" ? -1 : 1));
   const next = at < last ? here(c.n, at + 1) : c.n < t.chapters && here(c.n + 1);
   return frame(s, {

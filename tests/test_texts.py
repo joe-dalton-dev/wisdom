@@ -83,6 +83,13 @@ class Texts(unittest.TestCase):
             self.assertTrue(all(len(p) <= 2 * texts.LONG for p in parts))
             self.assertEqual("".join("".join(parts).split()), "".join(text.split()))
 
+    def test_an_egyptian_text_keeps_its_first_words_in_the_first_column_and_restored_words_in_the_text(self):
+        units = texts.bracketed(["[...] opening", "[8,8] one", "[ꜥḥꜥ.n] two", "[9,1] three"], restored=True)
+        chapters, rows, _ = cut(texts.papyrus(units, True))
+        self.assertEqual([c[1:3] for c in chapters], [("8", "Column 8"), ("9", "Column 9")])
+        self.assertEqual([r[4] for r in rows], ["[...] opening", "one [ꜥḥꜥ.n] two", "three"])
+        self.assertEqual(cut(texts.papyrus(texts.bracketed(["first spell", "[2,1] second"], restored=True), False))[0][0][1], "")
+
     def test_every_word_ends_up_in_a_chapter_even_after_a_heading_alone(self):
         units = [Unit(("1",), "PART ONE", "h"), Unit(("2",), "Chapter", "h"), Unit(("2",), "words"), Unit(("3",), "Last", "h")]
         chapters, rows, _ = texts.assemble(units, {}, 1)
@@ -115,8 +122,9 @@ class Texts(unittest.TestCase):
                 db.execute("INSERT INTO chapters VALUES (?,1,'1','',1)", (i,))
                 db.execute("INSERT INTO passages VALUES (?,'','1','it''s\nλόγος')", (i * texts.TEXT + texts.CHAPTER + 1,))
             db.execute("INSERT INTO links VALUES (1,2,0)")
+            db.execute("INSERT INTO within VALUES (1,2,1)")
             new = sqlite3.connect(":memory:")
-            read = lambda d: {t: collections.Counter(d.execute(f"SELECT * FROM {t}")) for t in ("texts", "chapters", "passages", "links", "places")}  # noqa: E731
+            read = lambda d: {t: collections.Counter(d.execute(f"SELECT * FROM {t}")) for t in ("texts", "chapters", "passages", "links", "within", "places")}  # noqa: E731
             for only in (None, {2}):
                 for f in texts.dump(db, out, 10_000, only):
                     new.executescript(f.read_text(encoding="utf-8"))

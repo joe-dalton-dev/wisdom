@@ -28,6 +28,7 @@ The longer version is in [docs/architecture.md](docs/architecture.md).
 | --- | --- | --- | --- |
 | Reviewer | Check translations and labels in a language or tradition you know | Say what you could cover, and comment on the definitions | [Reviewer guide](docs/guide-reviewer.md) |
 | Developer | Improve the programs through pull requests | Open | [Developer guide](docs/guide-developer.md) |
+| Labelling volunteer | Label part of a book on your own Claude plan and send us the result | Open | [Volunteer kit](kit/README.md) |
 | Compute runner | Run books on your own graphics card | Not in use: the books so far were labelled with Claude | [Runner guide](docs/guide-runner.md) |
 | Maintainer | Approves labels, instructions, spending and results | Joe | [Maintainer guide](docs/guide-maintainer.md) |
 

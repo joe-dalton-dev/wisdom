@@ -1,6 +1,6 @@
 # Runner guide
 
-> **Not in use (December 2026).** The books so far were labelled with Claude, not on volunteers' graphics cards. This guide is the November plan, kept in case it is taken up again. There is nothing to download or claim today.
+> **Not in use (December 2026).** The books so far were labelled with Claude, not on volunteers' graphics cards. This guide is the November plan, kept in case it is taken up again. There is nothing to download or claim today. To help with your own Claude plan instead, see the [volunteer kit](../kit/README.md).
 
 You lend your GPU overnight: download a book, run the pinned agents on it, and submit the results. Everything here is *(planned, phase 3)*; until then you can help test the setup.
 

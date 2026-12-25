@@ -13,6 +13,8 @@
 7. **Credit it.** Give every text, translation and data set its maker, licence and link, or mark them unknown.
 8. **Open it separately.** A new book starts out visible to testers only.
 
+Parts of a book that volunteers send in: see "For the maintainer" in the [volunteer kit](../kit/README.md).
+
 Funders get credit, but no say in the findings. They don't choose, change or preview what we find.
 
 The maintainer (Joseph) is the final approver for labels, agent cards, releases and accepted results, and the only person holding the Claude API key.

@@ -1,6 +1,6 @@
 # Pipeline
 
-The programs that cut, label, check and publish the texts. [docs/architecture.md](../docs/architecture.md) explains the method. The labels on the website are made by `panel.py`: two Claude readers and a judge, described under [Local models](#local-models-the-gospel-of-john-in-greek), where it started. The first part of this page is the November pilot, which still runs.
+The programs that cut, label, check and publish the texts. [docs/architecture.md](../docs/architecture.md) explains the method. The labels on the website are made by `panel.py`: two Claude readers and a judge, described under [Local models](#local-models-the-gospel-of-john-in-greek), where it started. The [volunteer kit](../kit/README.md) runs the same method on a volunteer's own Claude plan (`kit.py`). The first part of this page is the November pilot, which still runs.
 
 # The first pilot
 

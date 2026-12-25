@@ -344,6 +344,11 @@ class LocalTest(unittest.TestCase):
         rule = {"kind": "norms", "remove": rows["5:8"]["norms"][0]["span"], "add": None, "why": "Not a rule."}
         path.write_text(json.dumps({**change, **rule, "unit_id": rows["5:8"]["id"]}, ensure_ascii=False) + "\n", encoding="utf-8")
         self.assertEqual({r["ref"]: r for r in merge.merge(self.cfg, self.cfg["books"][0])}["5:8"]["norms"], [])
+        drop = {**change, "kind": "social", "remove": "rulers", "add": None}
+        groups = [{"category": c, "role": "subject", "span": "x", "level": "high"} for c in ("rulers", "the_poor")]
+        self.assertEqual([m["category"] for m in merge.correct({"social": groups}, "x", [drop], {})["social"]], ["the_poor"])
+        with self.assertRaises(ValueError):
+            merge.correct({"social": groups[1:]}, "x", [drop], {})
         path.write_text(json.dumps(change, ensure_ascii=False) + "\n", encoding="utf-8")
         for bad in ({"kind": "norms", "remove": "λόγος", "add": None}, {"remove": "T0101"},
                     {"add": {**change["add"], "id": "T9999"}}, {"add": {**change["add"], "span": "λόγος"}}):

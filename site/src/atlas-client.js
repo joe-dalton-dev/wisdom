@@ -13,7 +13,7 @@ export const CSS = `#atlas{--bg:#14283d;--up:#1c3550;--edge:#34506d;--ink:#eef4f
 & .set button{padding:0 16px;min-height:44px}& .set button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 & .set i,& .ring{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:var(--syn)}& i.sem,& .ring{background:var(--sem)!important}& .ring{outline:1px solid #a5d3ff}
 & input{margin:0;font:inherit;font-size:16px;min-height:44px;padding:0 12px;background:var(--up);color:var(--ink);border:1px solid var(--edge);border-radius:4px;width:250px}& input::placeholder{color:var(--soft);opacity:1}
-& .find{position:relative}& .find ul{position:absolute;z-index:5;top:46px;left:0;width:min(420px,88vw);margin:0;padding:4px 0;list-style:none;background:#fff;color:#14283d;border-radius:4px;box-shadow:0 8px 30px #0008}
+& .find{position:relative}& .find input{display:block}& .find ul{position:absolute;z-index:5;top:46px;left:0;width:min(420px,88vw);margin:0;padding:4px 0;list-style:none;background:#fff;color:#14283d;border-radius:4px;box-shadow:0 8px 30px #0008}
 & .find li{margin:0}& .find li button,& .find li p{width:100%;margin:0;padding:8px 14px}& .find li button:is(:hover,:focus){background:#e6edf3}& .find small{display:block;color:#3d5a78}
 & :focus-visible{outline:3px solid #ffd97a;outline-offset:2px}
 & .two-parts{display:grid;grid-template-columns:minmax(0,1fr) 400px;border-top:1px solid var(--edge)}

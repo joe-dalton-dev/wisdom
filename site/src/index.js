@@ -12,7 +12,7 @@ import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
-import { home, visible, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
+import { home, visible, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, collection, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -38,6 +38,7 @@ const ROUTES = [
   [/^\/credits$/, credits],
   [/^\/impressum$/, impressum],
   [/^\/privacy$/, privacy],
+  [/^\/collection\/([a-z][a-z-]*)(?:\/([a-z][a-z0-9-]*))?$/, collection],
   [/^\/get-involved$/, funding],
   [/^\/funding\/([a-z][a-z-]*)\/([a-z0-9-]+)$/, fund],
   [/^\/texts$/, library],

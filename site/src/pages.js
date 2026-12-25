@@ -2,7 +2,7 @@ import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { atlas, hasAtlas } from "./atlas.js";
 import { MARK } from "./europe.js";
-import { subgenres } from "./collection.js";
+import { shelf, subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, PLEDGE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { from, player } from "./listen.js";
@@ -610,6 +610,7 @@ ${last > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a cl
 export const library = (s) => allTexts(s, layout);
 export const libraryText = (s, ...at) => text(s, layout, ...at);
 export const libraryPart = (s, ...at) => part(s, layout, ...at);
+export const collection = (s, ...at) => shelf(s, layout, ...at);
 export const funding = async (s) => fundingPage(s, layout, await soFar(s));
 export const fund = (s, ...at) => fundPage(s, layout, ...at);
 

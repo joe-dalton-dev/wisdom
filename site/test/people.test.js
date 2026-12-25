@@ -23,6 +23,12 @@ INSERT INTO chapters VALUES (${n},1,'','',1);
 INSERT INTO passages VALUES (${n}0000100001,'','1','WORDS-${slug}');\n`;
 const TEXT_DATA = `${text(1, "free", "", "free")}${text(2, "nc", "", "noncommercial")}${text(3, "unchecked", "", "check")}${text(4, "closed", "Not allowed.", "no")}${text(5, "odd", "Not allowed.", "free")}INSERT INTO links VALUES (3,1,0),(1,2,0);\n`;
 
+const COLLECTION = `INSERT INTO goals VALUES (1,'Part','religious');
+INSERT INTO traditions VALUES ('all',0,'All of it','religious');
+INSERT INTO subgenres VALUES ('all','mixed',0,'Mixed');
+${[["john", "john"], ["matthew", "matthew"], ["newbook", "newbook"], ["free"], ["unchecked"], ["closed"]].map(([id, book]) => `INSERT INTO corpus VALUES ('all','${id}','Works','Title ${id}','','English',9,0,'',NULL,${book ? `'${book}'` : "NULL"},'','','','','mixed');`).join("\n")}\n`;
+const PLACES = "INSERT INTO places VALUES ('all','free',1,1,1),('all','unchecked',3,1,1),('all','closed',4,1,1);\n";
+
 const ORIGIN = "https://example.com", OWNER = "owner@example.com";
 let proxy, DB, TEXTS, PEOPLE, mails, fail;
 const EMAIL = { send: async (m) => { if (fail) throw new Error("E_TEST"); mails.push(m); } };
@@ -54,12 +60,13 @@ async function signUp(b, email, list = false) {
 }
 const person = (email) => PEOPLE.prepare("SELECT * FROM people WHERE email = ?").bind(email).first();
 
+const load = (db, sql) => db.batch(sql.split(/;\s*\n|;\s*$/).filter((x) => x.trim()).map((x) => db.prepare(x)));
+
 before(async () => {
   proxy = await getPlatformProxy({ configPath: new URL("../wrangler.jsonc", import.meta.url).pathname, persist: false });
   ({ DB, TEXTS, PEOPLE } = proxy.env);
-  const load = (db, sql) => db.batch(sql.split(/;\s*\n|;\s*$/).filter((x) => x.trim()).map((x) => db.prepare(x)));
   await load(DB, file("../schema.sql") + DATA);
-  await load(TEXTS, file("../texts.sql") + TEXT_DATA);
+  await load(TEXTS, file("../texts.sql") + TEXT_DATA + PLACES);
   await load(PEOPLE, file("../people.sql"));
   await load(PEOPLE, file("../people.sql")); // safe to run again
 });
@@ -69,6 +76,26 @@ beforeEach(async () => {
   await PEOPLE.batch(["links", "tries", "people"].map((t) => PEOPLE.prepare(`DELETE FROM ${t}`)));
 });
 after(() => proxy.dispose());
+
+test("a name on the wheel opens the books that this reader may read, and says why the others are closed", async (t) => {
+  await load(DB, COLLECTION);
+  t.after(() => load(DB, ["corpus", "subgenres", "traditions", "goals"].map((x) => `DELETE FROM ${x};\n`).join("")));
+  const at = "/collection/all/mixed", links = (page) => [...page.matchAll(/<li><a href="\/wisdom([^"]*)">Title/g)].map((m) => m[1]);
+  const b = browser(), before = (await b.get(at)).text;
+  assert.deepEqual(links(before), ["/john/1"]);
+  assert.match(before, /Free when you sign up[^]*Title free[^]*Title matthew[^]*Not open to read[^]*Title closed[^]*Title newbook[^]*Title unchecked/);
+  await signUp(b, "wheel@example.org");
+  const after = (await b.get(at)).text;
+  assert.deepEqual(links(after), ["/john/1", "/matthew/1", "/texts/free"]);
+  assert.doesNotMatch(after, /Free when you sign up/);
+  for (const to of links(after)) assert.equal((await b.get(to)).status, 200, to);
+  const tester = (await browser("private", access("t@example.com")).get(at)).text;
+  assert.deepEqual(links(tester), ["/john/1", "/matthew/1", "/newbook/1", "/texts/free", "/texts/unchecked"]);
+  const europe = browser("public", {}, "192.0.2.9", { country: "DE", continent: "EU" });
+  await signUp(europe, "wheel@example.org");
+  assert.match((await europe.get(at)).text, /href="\/wisdom\/texts\/free">Title free<\/a> <span class="src">English <span class="blocked"/);
+  assert.equal((await b.get("/collection/all")).text.includes("Title john"), true, "a tradition with one subgenre shows its books at once");
+});
 
 test("a visitor reads John, and is told that the rest opens with the free sign-up", async () => {
   const b = browser();

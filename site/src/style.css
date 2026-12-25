@@ -16,11 +16,11 @@ a{color:var(--ink)}
 .top a{display:inline-block;padding:10px 0;text-decoration:none}.top nav{display:flex;flex-wrap:wrap;gap:0 24px}
 .account{position:relative;margin:0}.account summary{padding:10px 0;cursor:pointer;list-style:none;margin:0!important;font-weight:400}.account summary::-webkit-details-marker{display:none}.account summary::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}.account summary:hover,.account div>a:hover,.account button:hover{text-decoration:underline}
 .account div{position:absolute;right:0;top:100%;z-index:3;width:250px;background:#fff;border-radius:2px;box-shadow:0 6px 24px rgba(31,58,87,.28);padding:8px 0}.account p{margin:0;padding:6px 18px 10px;font-size:15px;line-height:1.4;color:var(--soft)}.account form{margin:0}.account div>a,.account button{display:block;width:100%;padding:10px 18px;font:inherit;text-align:left;color:var(--ink);background:none;border:0;cursor:pointer}
-@media(max-width:800px){.top,.top nav{position:relative}.account{position:static}.account div{left:0;right:auto}}
+@media(max-width:800px){.top{position:relative}}
 .top .brand{padding:0}.brand img{display:block}.top [aria-current]{font-weight:500;text-decoration:underline;text-underline-offset:6px}
 .top .join{padding:6px 16px;margin:4px 0;background:var(--ink);color:#fff;border-radius:2px;font-weight:500}
-@media(max-width:800px){.top nav{position:static;flex-basis:100%}.top .join{position:absolute;top:14px;right:max(5vw,16px)}.start{display:flex;flex-direction:column}.start .mission{order:1}}
-@media(max-width:380px){.top .join{position:static}}
+@media(max-width:800px){.top nav{position:static;flex-basis:100%}.top :is(.join,.account){position:absolute;top:14px;right:max(5vw,16px)}.top .account div{left:auto;right:0}.start{display:flex;flex-direction:column}.start .mission{order:1}}
+@media(max-width:380px){.top :is(.join,.account){position:static}.top .account div{left:0;right:auto}}
 .wrap{max-width:1360px;margin:auto;padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .white,footer{background:#fff}
 h1,h2{font-weight:300;line-height:1.15;margin:0 0 14px}h1{font-size:clamp(34px,4.4vw,56px)}h2{font-size:clamp(25px,2.8vw,34px)}
@@ -28,7 +28,7 @@ h3{font-weight:500;font-size:19px;margin:0 0 6px}
 .lead{font-size:20px;max-width:60ch;margin:0 0 24px}.mission{font-size:19px;max-width:62ch;margin:0 0 24px}.mission p{margin:0 0 14px}.mission b{font-weight:500}
 .src{font-size:15px;color:var(--soft);margin:6px 0 14px}.remark{max-width:70ch}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;border:1px solid var(--ink);border-radius:2px;text-decoration:none;font-weight:500;margin:0 8px 8px 0}
-.btn.main{background:var(--ink);color:#fff}
+.dark .btn{border-color:currentColor}.btn.main{background:var(--ink);color:#fff}
 .hero{position:relative;background:linear-gradient(#B4C6D6,#E6EDF3)}.hero>svg{position:absolute;inset:auto 0 0;width:100%;height:70%}
 .hero .wrap{position:relative;align-items:center;padding-block:clamp(28px,5vw,72px) clamp(48px,8vw,110px)}.hero h1{text-transform:uppercase;letter-spacing:.04em}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
@@ -90,7 +90,6 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 .map{display:block;width:100%;height:auto;font-family:Jost,"Segoe UI",system-ui,sans-serif}.map a{text-decoration:none}
 .map.tall,div.tall{display:none}.map .halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .map .ln path{fill:none;stroke:#2c5f94;stroke-opacity:.34}.map .ln .hit{stroke-width:9px;stroke-opacity:0}.map .ln:hover path:last-child{stroke-opacity:1}
-.whole .syn path{stroke-opacity:.26}.whole .sem path{stroke-opacity:.5}.whole.tall .sem path{stroke-opacity:.32}.kinds{list-style:none;padding:0;margin:0 0 10px}.kinds .line{display:inline-block;width:26px;height:5px;border-radius:3px;margin-right:10px;vertical-align:middle}.pick{border:0;padding:0;margin:0 0 8px}.pick legend{float:left;margin-right:14px;padding:4px 0}.pick label{display:inline-block;padding:4px 14px 4px 0}
 .map .nd:hover text,.map .nd:focus-visible text{text-decoration:underline}.map .nd:hover path{fill-opacity:.7}
 .map .chip rect{fill:#fff;stroke:#1F3A57;stroke-opacity:.35}.map .chip:hover rect{stroke-opacity:1}
 .key{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 6px 0 0}.key+.key,.src .key:nth-of-type(2){margin-left:12px}

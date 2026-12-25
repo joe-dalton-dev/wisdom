@@ -1,4 +1,6 @@
 import { about } from "./about.js";
+import { atlasData, hasAtlas } from "./atlas.js";
+import { SCRIPT as ATLAS } from "./atlas-client.js";
 import { agents } from "./agents.js";
 import { isSound, sound } from "./audio.js";
 import { FONTS } from "./fonts.js";
@@ -46,9 +48,9 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-// The reader and the list of books have a script. It is our own, and it may fetch from this site alone: the next chapter.
+// The first page (with the private site's map), the reader and the list of books have a script. It is our own, and it may fetch from this site alone: the map, the next chapter.
 // The sign-up form is the only page with a script from elsewhere: the check against robots (robots.js).
-const withScript = (page, headers) => ([read, readBook, readText].includes(page) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
+const withScript = (page, headers, open) => ([read, readBook, readText].includes(page) || (page === home && !open) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
 const PARAMS = ["finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
@@ -107,7 +109,8 @@ export default {
     if (open && path === "/soon") return Response.redirect(new URL(base || "/", url).toString(), 302);
     if (reads && path === "/funding") return Response.redirect(new URL(`${base}/get-involved${url.search}`, url).toString(), 301); // its name until 24 December 2026
     let site = { db: env.DB, texts: open ? undefined : env.TEXTS, open, query: url.searchParams, alone: closed, audio: Boolean(env.AUDIO), contact: env.MAIL_FROM, imprint: { name: env.IMPRINT_NAME, email: env.IMPRINT_EMAIL, address: env.IMPRINT_ADDRESS } };
-    if (path === "/reader.js" && reads) return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
+    const script = reads && { "/reader.js": SCRIPT, "/atlas.js": ATLAS }[path];
+    if (script) return new Response(script, { headers: { "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff", "cache-control": `${open ? "public" : "private"}, max-age=31536000, immutable` } });
     // Testers on the private site see everything. The visitor's view there shows Europe only when asked to.
     let country = null;
     const confine = () => {
@@ -143,13 +146,14 @@ export default {
         }
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
       }
+      if (path === "/atlas.json" && !site.open && (await hasAtlas(env.DB))) return new Response(await atlasData(env.DB), { headers: { ...headers, "content-type": "application/json; charset=utf-8", "cache-control": "private, max-age=600" } });
       if (env.AUDIO && isSound(path)) return await sound(site, env, (p) => ctx.waitUntil(p), request, path);
       // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
       const key = cache && plain(url, path, env.SITE_MODE, country);
       const keep = (response, page) => {
         if (cache) {
           const copy = response.clone();
-          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers), "cache-control": "public, s-maxage=3600" } }) : copy));
+          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers, site.open), "cache-control": "public, s-maxage=3600" } }) : copy));
         }
         return response;
       };
@@ -163,7 +167,7 @@ export default {
         const book = signup && opened(page, m);
         if (body) {
           if (book && site.person && request.method === "GET") ctx.waitUntil(remember(env.PEOPLE, site.person, book));
-          return keep(new Response(local(body, base), { headers: withScript(page, headers) }), page);
+          return keep(new Response(local(body, base), { headers: withScript(page, headers, site.open) }), page);
         }
         if (book && site.locked.includes(book)) {
           const { title } = (await env.DB.prepare("SELECT title FROM books WHERE id = ?").bind(book).first()) ?? {};

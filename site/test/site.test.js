@@ -177,24 +177,27 @@ test("the maps link writers, themes and verses", async () => {
   assert.doesNotMatch(await page("/gen/1/2"), /id="map"/);
 });
 
-test("the private site draws the whole graph, with theme labels and related words in two colors", async () => {
+test("the private site draws the map of ideas, the public one keeps the smaller map", async () => {
   const signedIn = (p) => page(p, "private", { access: { aud: "x" } });
-  assert.match(await signedIn(""), /Not drawn|Choose a dot or a line/); // before the tables are loaded: the smaller map
-  const sql = `${readFileSync(new URL("../echoes.sql", import.meta.url), "utf8").replace(/--.*$/gm, "")}
+  const load = (sql) => DB.batch(sql.replace(/--.*$/gm, "").split(/;\s*\n|;$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
+  assert.match(await signedIn(""), /Not drawn|Choose a dot or a line/); // before the tables are loaded
+  await load(`${readFileSync(new URL("../echoes.sql", import.meta.url), "utf8")}
 INSERT INTO echoes VALUES ('T0301','origen.1','text',3,3),('T0302','origen.2','original',0,5);
-INSERT INTO echo_ties VALUES ('gen','Origen','T0301',1,1),('gen','Origen','T0302',1,1);`;
-  await DB.batch(sql.split(/;\s*\n|;$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
-  const t = await signedIn("");
-  assert.match(t, /semantic search, 3 links/);
-  assert.match(t, /synonym search, 2 links/);
-  assert.match(t, /href="\/wisdom\/writers\?name=Origen&amp;theme=T0301"/);
-  assert.match(t, /href="\/wisdom\/writers\?name=Origen&amp;words=T0302"/);
-  assert.doesNotMatch(t, /Not drawn/);
+INSERT INTO echo_ties VALUES ('gen','Origen','T0301',1,1),('gen','Origen','T0302',1,1);`);
+  await load(`${readFileSync(new URL("../atlas.sql", import.meta.url), "utf8")}
+INSERT INTO atlas VALUES (1,':[]}'),(0,'{"themes"');`);
+  assert.match(await signedIn(""), /<section id="atlas" data-shelf="" /);
+  const r = await get("/atlas.json", "private", { access: { aud: "x" } });
+  assert.match(r.headers.get("cache-control"), /private/);
+  const { map, live } = await r.json();
+  assert.deepEqual(map, { themes: [] }); // the parts in their order
+  assert.ok(live.books.gen.n > 0 && live.books.gen.themes.T0301 > 0);
+  assert.deepEqual(live.writers.find(([w, t]) => w === "Origen" && t === "T0302"), ["Origen", "T0302", 0, 1]);
   const w = await signedIn("/writers?name=Origen&words=T0301");
   assert.match(w, /1 comment using a word related to <a href="\/wisdom\/ideas\/T0301">/);
   assert.match(w, /&lt;b&gt;<mark>One<\/mark>/);
   assert.match(await page(""), /Choose a dot or a line/); // the public site stays as it was
-  assert.equal((await get("/writers?name=Origen&words=T0301")).status, 404);
+  for (const p of ["/writers?name=Origen&words=T0301", "/atlas.json"]) assert.equal((await get(p)).status, 404);
 });
 
 test("a quotation counts only where the full text it comes from is not on the same verse", async () => {
@@ -464,7 +467,7 @@ test("the first page opens with what the project is for", async () => {
   assert.match(front, /<h1>Read what was actually written<\/h1><div class="mission">/);
   assert.match(front, /We don’t judge anyone’s beliefs or criticize anyone’s faith/);
   assert.match(await page("/get-involved"), /<footer>.*We study texts, not people\. No judgment of anyone’s faith\./s); // on every page
-  assert.match(front, /<p>1 book is analysed so far\. <\/p>/); // counted from the list of texts
+  assert.match(front, /<h2>1 book is analysed so far\.<\/h2>/); // counted from the list of texts
 });
 
 test("the reader runs a labelled book on from chapter to chapter, in every version, filled from the database", async () => {

@@ -1,5 +1,6 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
+import { atlas, hasAtlas } from "./atlas.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, PLEDGE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
@@ -7,7 +8,7 @@ import { from, player } from "./listen.js";
 import { LANGUAGE } from "./language.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
-import { WRITER, chapterMap, echoes, load, once, ties, verseMap, web, whole } from "./map.js";
+import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
@@ -64,7 +65,7 @@ export async function layout(s, title, here, body, credits) {
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | First Scrolls</title>${icons}<style>${css(style)}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">${credits ? html`<span class="brand">${logo}</span>` : html`<a class="brand" href="/wisdom" aria-label="First Scrolls, first page"${here === "Home" && css(' aria-current="page"')}>${logo}</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${join && html`<a class="join" href="/wisdom/join"${here === "Sign up free" && css(' aria-current="page"')}>Sign up free</a>`}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
+<header class="top">${credits ? html`<span class="brand">${logo}</span>` : html`<a class="brand" href="/wisdom">${logo}</a>`}${!credits && html`<nav aria-label="Main">${nav.map(([to, name]) => html`<a href="${to}"${name === here && css(' aria-current="page"')}>${name}</a>`)}${join && html`<a class="join" href="/wisdom/join"${here === "Sign up free" && css(' aria-current="page"')}>Sign up free</a>`}${await account(s, here)}</nav>`}${credits && (await account(s, here))}</header>
 <main id="main">${body}</main>
 <footer><div class="wrap"><h2>Sources and credits</h2>
 ${credits ?? html`<p><a href="/wisdom/credits">See who made the texts and data we use, and their licences</a>. The findings and any translation marked as ours are our own additions, made with AI. None of these publishers endorses this site.</p>`}
@@ -197,15 +198,13 @@ export async function home(s) {
   const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
-  // The private site draws the whole graph, with the links from related words beside those from the labels.
-  const which = { visible: visible(s), visibleSource: visibleSource(s), on: "1" };
-  const [tied, words] = await Promise.all([ties(s.db, which), s.open ? null : echoes(s.db, which)]);
-  const map = (words && whole(tied, words)) || web(tied);
+  const ideasMap = !s.open && (await hasAtlas(s.db)); // the private site draws the whole collection
+  const map = ideasMap ? null : web(await ties(s.db, { visible: visible(s), visibleSource: visibleSource(s), on: "1" }));
   return layout(s, TITLE, "Home", html`<div class="hero">${WAVES}
 <div class="wrap two"><div class="start">${MISSION}
 <p><a class="btn main" href="/wisdom/read">Start reading</a><a class="btn" href="/wisdom/ideas">Explore the ideas</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
-<section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
+${ideasMap ? atlas("") : html`<section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>`}
 ${RESPECT}
 <section class="dark" id="next"><div class="wrap"><h2>${(await soFar(s)) || "The first book is still to come."}</h2><p class="lead">Help with the next one: check a translation, correct a scan, or see what each book would cost. ${PLEDGE}</p>
 <p><a class="btn" href="/wisdom/get-involved">Get involved</a>${meta.support_url && html`<a class="btn" href="${meta.support_url}">Support the next book</a>`}</p></div></section>`);

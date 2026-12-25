@@ -158,13 +158,15 @@ Books with the same `part_of:` (such as New Testament) share one bar in the char
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.
 
-## The whole graph on the first page
+## The map of ideas on the first page
 
-The private site draws every writer and every theme, with the links from the theme labels (table `ties`) in blue and those from related words in orange. The public site keeps the smaller map. The orange links are in two tables of their own, `echoes` and `echo_ties` (`site/echoes.sql`), which `pipeline.site` and `pipeline.changes` leave alone. Make them again after loading commentary or changing the lists of words in `mcp/src/related.js`, and load the file into the database `wisdom`:
+The private site draws every text as a dot, by tradition, for one idea at a time: orange for related words, blue for the labelled books. The public site keeps the smaller map (`src/map.js`). The page part and the data are in `src/atlas.js`, the browser's script in `src/atlas-client.js`.
 
-    node mcp/echoes.js live.sqlite > echoes.sql
+- The places of the dots and the word levels are a stored copy, in the table `atlas` (`site/atlas.sql`). After loading texts or a labelled book, or changing the lists of words, make it again: mcp/README.md, "The map of ideas". A labelled book that is not in the copy is left out of the map until then.
+- The labels of the books and the comments of the early writers are counted at each visit.
+- The comments that use a related word are in `echoes` and `echo_ties` (`site/echoes.sql`). Make them again after loading commentary or changing the lists of words: `node mcp/echoes.js live.sqlite > echoes.sql`, then load the file into the database `wisdom`.
 
-Without these tables the private site shows the smaller map too.
+`pipeline.site` and `pipeline.changes` leave these three tables alone. Without them the private site shows the smaller map too.
 
 ## Money raised for a book
 

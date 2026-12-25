@@ -43,20 +43,6 @@ export async function ties(db, { visible, visibleSource, on }) {
   return { writers: all.map((c) => ({ name: c.writer, n: c.n })).sort(most), themes: themes.sort(most), where: where.results.map((b) => b.short) };
 }
 
-/** For the whole graph: the same from the related words, already counted for each book (site/echoes.sql). Null while those tables are not there. */
-export async function echoes(db, { visible, visibleSource, on }) {
-  try {
-    const [counts, groups] = await Promise.all([
-      db.prepare(`SELECT t.writer, t.theme, l.name, SUM(t.n) n FROM echo_ties t JOIN books b ON b.id = t.book JOIN labels l ON l.id = t.theme WHERE ${visible} AND ${on} AND ${visibleSource.replace("s.", "t.")} GROUP BY t.writer, t.theme`).all(),
-      db.prepare("SELECT id, grouping family FROM labels WHERE kind = 'theme'").all(),
-    ]);
-    return { counts: counts.results, family: new Map(groups.results.map((l) => [l.id, l.family])) };
-  } catch (e) {
-    if (/no such table/.test(String(e))) return null;
-    throw e;
-  }
-}
-
 /** How many different notes each writer has, largest first. */
 function writers(notes) {
   return [...Map.groupBy(notes, (n) => n.writer)].map(([name, ns]) => ({ name, n: new Set(ns.map((x) => x.note)).size })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
@@ -121,85 +107,6 @@ export function web({ writers: everyone, themes: groups, where: books }) {
 ${hidden && html`<p class="src">Not drawn: ${hidden}.</p>`}${note("passage")}`;
 }
 const note = (unit) => html`<p class="src">A writer is joined to a theme when they wrote about a ${unit} that carries it. The comments themselves have not been given themes. Where a ${unit} has both a writer’s full text and a later quotation from it, they count once.</p>`;
-
-// ---------------------------------------------------------------- the whole graph on the first page of the private site
-
-// Here a color stands for the kind of link, so the dots are ink. Checked for color-blind readers with the other colors of the page.
-const KINDS = [
-  { id: "sem", color: "#2a78d6", name: "Theme labels", search: "semantic search", say: "the writer commented on a passage that carries the theme.", param: "theme", unit: "on passages with this theme" },
-  { id: "syn", color: "#d9590f", name: "Related words", search: "synonym search", say: "the writer’s own comment uses a word related to the theme.", param: "words", unit: "with a related word" },
-];
-const thick = (n, top, most) => cut(0.5 + most * Math.sqrt(n / top));
-
-/** Themes on a circle in the order of the list of themes, with a gap between its families; the writer with most comments in the middle, the others around. */
-function drawRing(ws, ts, links) {
-  const C = 552, R = 366, gap = 0.9;
-  let slot = 0;
-  const at = ts.map((t, i) => (slot += i && t.family !== ts[i - 1].family ? 1 + gap : 1)), turn = (2 * Math.PI) / (slot + (ts.length > 1 ? gap : 0));
-  const tp = at.map((k) => { const a = (k - 1) * turn - Math.PI / 2; return { a, x: C + R * Math.cos(a), y: C + R * Math.sin(a) }; });
-  // Big and small writers by turns, so that the names of the big ones stay apart.
-  const others = ws.slice(1).map((_, i) => i + 1), half = Math.ceil(others.length / 2), order = others.slice(0, half).flatMap((w, i) => [w, others[half + i]]).filter((w) => w !== undefined);
-  const wp = [{ x: C, y: C }];
-  order.forEach((w, i) => { const a = (2 * Math.PI * (i + 0.5)) / order.length - Math.PI / 2, r = i % 2 ? 232 : 176; wp[w] = { x: C + r * Math.cos(a), y: C + r * Math.sin(a) }; });
-  const top = Math.max(...links.map((l) => l.n)), big = Math.max(...ts.map((t) => t.n)), most = Math.max(...ws.map((w) => w.n));
-  const line = (l) => {
-    // The two kinds bend to opposite sides, so that both stay visible between the same dots.
-    const a = wp[l.w], b = tp[l.t], side = l.kind === "sem" ? 0.05 : -0.05;
-    return `M${cut(a.x)} ${cut(a.y)}Q${cut((a.x + b.x) / 2 - (b.y - a.y) * side)} ${cut((a.y + b.y) / 2 + (b.x - a.x) * side)} ${cut(b.x)} ${cut(b.y)}`;
-  };
-  const themes = ts.map((t, i) => {
-    const p = tp[i], left = Math.cos(p.a) < -1e-9, r = 2.5 + 6 * Math.sqrt(t.n / big), deg = cut((p.a * 180) / Math.PI + (left ? 180 : 0));
-    return html`<a class="nd nt${i}" href="/wisdom/ideas/${t.id}" aria-label="${t.name}, a theme. ${told(t)}"><title>${t.name}: ${told(t)}</title><circle cx="${cut(p.x)}" cy="${cut(p.y)}" r="${cut(r)}" fill="#fff" stroke="${INK}" stroke-width="2"/><text transform="rotate(${deg} ${C} ${C})" x="${left ? C - R - 13 : C + R + 13}" y="${C + 5}" text-anchor="${left ? "end" : "start"}" font-size="15" fill="${INK}">${t.name}</text></a>`;
-  });
-  const people = ws.map((w, i) => {
-    const p = wp[i], r = 5 + 15 * Math.sqrt(w.n / most);
-    return html`<a class="nd nw${i}" href="${writerPath(w.name)}" aria-label="${w.name}. ${plural(w.n, "comment")}"><circle cx="${cut(p.x)}" cy="${cut(p.y)}" r="${cut(r)}" fill="${INK}" stroke="#fff" stroke-width="2"/>${text(p.x, p.y + r + 16, brief(w.name), { at: "middle", size: 16, bold: true, halo: true })}</a>`;
-  });
-  return svg("map wide whole", 1104, 1104, "Every writer joined to every theme, by theme labels and by related words", [strands(ws, ts, links, line, (n) => thick(n, top, 4), true), themes, people]);
-}
-/** On a phone: writers down the left, every theme down the right. */
-function drawColumns(ws, ts, links) {
-  let y = 0;
-  const tp = ts.map((t, i) => ({ x: 202, y: (y += i && t.family !== ts[i - 1].family ? 32 : 22) })), H = Math.max(y, ws.length * 34) + 16;
-  const wp = ws.map((_, i) => ({ x: 112, y: (H * (i + 0.5)) / ws.length })), top = Math.max(...links.map((l) => l.n));
-  const line = (l) => { const a = wp[l.w], b = tp[l.t], d = l.kind === "sem" ? -2 : 2; return `M${a.x} ${cut(a.y + d)}L${b.x} ${cut(b.y + d)}`; };
-  const themes = ts.map((t, i) => html`<a class="nd nt${i}" href="/wisdom/ideas/${t.id}" aria-label="${t.name}, a theme. ${told(t)}">${rect(196, tp[i].y - 11, 184, 22, "#fff", 0)}<circle cx="202" cy="${tp[i].y}" r="4" fill="#fff" stroke="${INK}" stroke-width="2"/>${text(211, tp[i].y + 4.5, t.name, { size: 13 })}</a>`);
-  const people = ws.map((w, i) => html`<a class="nd nw${i}" href="${writerPath(w.name)}" aria-label="${w.name}. ${plural(w.n, "comment")}">${rect(0, wp[i].y - 16, 118, 32, "#fff", 0)}<circle cx="112" cy="${cut(wp[i].y)}" r="6" fill="${INK}" stroke="#fff" stroke-width="2"/>${text(102, wp[i].y + 4.5, brief(w.name).replace("Council of ", ""), { at: "end", size: 13, bold: true })}</a>`);
-  return svg("map tall whole", 380, H, "Every writer joined to every theme, by theme labels and by related words", [strands(ws, ts, links, line, (n) => thick(n, top, 2), false), themes, people]);
-}
-const told = (t) => KINDS.map((k) => `${plural(t[k.id], "comment")} ${k.unit}`).join(", ");
-// The labels are drawn last: there are fewer of them, and they would vanish under the related words.
-const strands = (ws, ts, links, line, width, wide) => KINDS.toReversed().map((k) => html`<g class="${k.id}">${links.filter((l) => l.kind === k.id).map((l) => {
-  const d = line(l), one = html`<path d="${d}" stroke-width="${width(l.n)}"/>`;
-  return wide ? html`<a class="ln w${l.w} t${l.t}" href="${linkPath(ws[l.w].name, ts[l.t].id, k)}" tabindex="-1" aria-hidden="true"><title>${brief(ws[l.w].name)}, ${ts[l.t].name}: ${plural(l.n, "comment")} ${k.unit}</title><path class="hit" d="${d}"/>${one}</a>` : html`<g class="ln w${l.w} t${l.t}">${one}</g>`;
-})}</g>`);
-const linkPath = (name, theme, k) => `/wisdom/writers?name=${encodeURIComponent(name)}&${k.param}=${theme}`;
-
-/** The total graph: `labels` as from ties(), `words` as from echoes(). Nothing is left out. */
-export function whole({ writers: ws, themes: groups, where: books }, words) {
-  const ts = new Map(groups.map((t) => [t.id, { id: t.id, name: t.name, sem: t.n, syn: 0 }])), who = new Map(ws.map((w, i) => [w.name, i])), links = [];
-  for (const t of groups) for (const [w, n] of t.by) links.push({ kind: "sem", w: who.get(w), t: t.id, n });
-  for (const c of words.counts) {
-    if (!who.has(c.writer)) continue;
-    if (!ts.has(c.theme)) ts.set(c.theme, { id: c.theme, name: c.name, sem: 0, syn: 0 });
-    ts.get(c.theme).syn += c.n;
-    links.push({ kind: "syn", w: who.get(c.writer), t: c.theme, n: c.n });
-  }
-  if (!links.length) return null;
-  const all = [...ts.values()].map((t) => ({ ...t, n: t.sem + t.syn, family: words.family.get(t.id) })).sort((a, b) => a.id.localeCompare(b.id));
-  const place = new Map(all.map((t, i) => [t.id, i])), drawn = links.map((l) => ({ ...l, t: place.get(l.t) }));
-  const focus = [["w", ws], ["t", all]].flatMap(([k, xs]) => xs.map((_, i) => `.whole:has(.n${k}${i}:is(:hover,:focus-visible)) .ln:not(.${k}${i})`)).join(",");
-  const count = (k) => links.filter((l) => l.kind === k).length.toLocaleString("en");
-  return html`<h2>How early writers connect to the ideas in ${books.length > 3 ? `${books.length} books` : books.join(" and ")}</h2>
-<p>The whole graph: ${plural(ws.length, "writer")} and ${plural(all.length, "theme")}, joined in two ways.</p>
-<ul class="kinds">${KINDS.map((k) => html`<li><i class="line" style="background:${k.color}"></i><b>${k.name}</b> (${k.search}, ${count(k.id)} links): ${k.say}</li>`)}</ul>
-<fieldset class="pick"><legend>Show</legend>${[["both", "Both"], ...KINDS.map((k) => [k.id, k.name])].map(([id, name], i) => html`<label><input type="radio" name="links" value="${id}"${i === 0 && css(" checked")}> ${name}</label>`)}</fieldset>
-<style>${css(focus)}{opacity:.04}.whole:has(.nd:is(:hover,:focus-visible)) .ln path:last-child{stroke-opacity:.75}${css(KINDS.map((k) => `.whole .${k.id} .ln path{stroke:${k.color}}#map:has([value=${k.id}]:checked) .whole g:is(.sem,.syn):not(.${k.id}){display:none}`).join(""))}</style>
-<p class="src">Thicker lines mean more comments. Point at a name to see only its links. Choose a name or a line to read what is behind it.</p>
-${drawRing(ws, all, drawn)}${drawColumns(ws, all, drawn)}
-<details><summary>See the numbers for every theme</summary><div class="scroll" tabindex="0" role="region" aria-label="Comments for every theme"><table><thead><tr><th scope="col">Theme</th>${KINDS.map((k) => html`<th scope="col">${k.name}</th>`)}</tr></thead><tbody>${all.map((t) => html`<tr><th scope="row"><a href="/wisdom/ideas/${t.id}">${t.name}</a></th>${KINDS.map((k) => html`<td>${t[k.id].toLocaleString("en")}</td>`)}</tr>`)}</tbody></table></div></details>
-<p class="src">The numbers count comments. A related word shows only that the word is there, not that the comment is about the theme. The word lists were made by AI and no scholar has checked them.</p>`;
-}
 
 // ---------------------------------------------------------------- the threads on a verse or chapter
 

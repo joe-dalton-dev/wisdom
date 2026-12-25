@@ -50,6 +50,15 @@ Texts with a reason in `withheld`, or `rights = 'no'`, are never indexed and nev
 
 Each hour the indexer compares what it has with the two source databases and replaces a book or text whose number of passages, words or parts changed. A correction that keeps all of these is not noticed: delete the text's row in `texts` of `wisdom-search-2` **and** its words (`DELETE FROM words WHERE rowid BETWEEN id * 10000000000 AND (id + 1) * 10000000000 - 1`). `SELECT * FROM run` shows the last run. After a change to `fold.js` or `endings.js` the whole index has to be built again, in a new database, before the search uses the new code. `LAST_TEXT` stops it at a text number, to try it on a part.
 
+## The map of ideas
+
+The first page of the private site shows how far the words of each theme stand out in every text. The counts come from the full-text index:
+
+1. `node mcp/atlas/questions.js > questions.sql` writes the word lists as a table `atlas_questions`, one row per theme and language. Load it into the index database for the time of the count, and drop it afterwards.
+2. For each row: `SELECT rowid / 10000000000 t, COUNT(*) n FROM words WHERE words MATCH (SELECT match FROM atlas_questions WHERE rowid = ?) GROUP BY 1`. Save the answers as COUNTS.json, a list of `[theme, language, "text:count text:count ..."]`. All of it reads about 14 million rows.
+3. TEXTS.json is `{"texts": ..., "links": ...}` from the database of the texts: `SELECT id, slug, source_id, title, author, lang, language, translation, words, passages, withheld <> '' hidden, rights FROM texts ORDER BY id` and `SELECT original o, translation t FROM links WHERE translation > 6101` (our own and later translations, which take the tradition of their original).
+4. `python -m pipeline.atlas TEXTS.json COUNTS.json live.sqlite corpus.yaml corpus_index.csv SCORES.json`, then `cd mcp && npm install && node atlas/layout.js SCORES.json live.sqlite > atlas.sql`. Load that file into the database `wisdom`.
+
 ## Claude's connector directory
 
 Built to its [review criteria](https://claude.com/docs/connectors/building/review-criteria): read-only tools with titles and hints, OAuth, plain error messages. Before it could be submitted it would still need the address for readers to be open, a public help page, a privacy policy, an icon and a test account.

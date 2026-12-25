@@ -50,7 +50,7 @@ const ROUTES = [
 // The sign-up form is the only page with a script from elsewhere: the check against robots (robots.js).
 const withScript = (page, headers) => ([read, readBook, readText].includes(page) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
-const PARAMS = ["texts", "finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
+const PARAMS = ["finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
 /** The address without anything the pages ignore, so that ?from=somewhere finds the same copy in the cache. */
 function plain(url, path, mode, country) {

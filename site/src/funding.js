@@ -19,8 +19,9 @@ const SUMS = `COUNT(*) texts, SUM(c.words) words, COALESCE(SUM(CASE WHEN c.statu
   COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${LOW} END), 0) running_low, COALESCE(SUM(CASE WHEN c.status = 'running' THEN ${HIGH} END), 0) running_high,
   COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${LOW} END), 0) open_low, COALESCE(SUM(CASE WHEN c.status IN ('next', '') THEN ${HIGH} END), 0) open_high`;
 
-/** The rule for everyone who pays for a book: on the funding page, the first page and the page of every book. */
-export const RULE = "Funders get credit, but no say in the findings. We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.";
+/** The rule for everyone who pays for a book: its first sentence on the first page, all of it on the funding page and the page of every book. */
+export const PLEDGE = "Funders get credit, but no say in the findings.";
+const RULE = `${PLEDGE} We thank them by name on the book’s page, if they wish. They don’t choose, change or preview what we find.`;
 /** Where anyone can check the work: the public repository. */
 const REPO = "https://github.com/joe-dalton-dev/wisdom";
 const WORK = html`<p class="read">You can check how we work. The programs, the instructions for the AI readers and the list of ideas they look for are public, in <a href="${REPO}">our GitHub repository</a>.</p>`;
@@ -54,17 +55,17 @@ const sumLine = (g) => {
   return [g.done > 0 && `${g.done} labelled`, g.running > 0 && `${g.running} being labelled`, g.open_high > 0 && (g.done || g.running ? `${open} still needed` : open)].filter(Boolean).join(", ");
 };
 
-/** The core list and the whole collection, each opening down to single books with their cost. `shelf` is the tab of the first page, '' for all.
- *  Only the open tradition brings its books along; `href(id)` is the address that opens another. ?genre= shows one of its subgenres. */
-async function lists(s, { shelf = "", href, unfolded = false }) {
+/** The core list and the whole collection, each opening down to single books with their cost. `href(id)` is the address that opens another.
+ *  Only the open tradition brings its books along. ?genre= shows one of its subgenres. */
+async function lists(s, { href }) {
   const open = s.query.get("open") ?? "", asked = s.query.get("genre") ?? "";
   const COLUMNS = `c.tradition, c.id, c.collection, c.title, c.author, c.language, c.words, c.status, c.cents, c.genre, ${LOW} low, ${HIGH} high, ${RAISED} raised`;
   const [traditions, books, [core], picked, [only]] = await Promise.all([
-    all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id WHERE ?1 = '' OR t.shelf = ?1 GROUP BY t.id ORDER BY t.position`, shelf),
+    all(s, `SELECT t.id, t.name, ${SUMS} FROM traditions t JOIN corpus c ON c.tradition = t.id GROUP BY t.id ORDER BY t.position`),
     all(s, `SELECT ${COLUMNS} FROM corpus c WHERE c.tradition = ? ORDER BY c.collection = 'Other works', c.collection, c.title`, open),
-    all(s, `SELECT ${SUMS} FROM corpus c JOIN goals g ON g.id = c.goal WHERE c.goal > 0 AND (?1 = '' OR g.shelf = ?1)`, shelf),
-    all(s, `SELECT g.id part, g.name part_name, ${COLUMNS} FROM goals g JOIN corpus c ON c.goal = g.id AND c.goal > 0 JOIN traditions t ON t.id = c.tradition WHERE ?1 = '' OR g.shelf = ?1
-      ORDER BY g.id, t.position, c.collection = 'Other works', c.collection, c.title`, shelf),
+    all(s, `SELECT ${SUMS} FROM corpus c JOIN goals g ON g.id = c.goal WHERE c.goal > 0`),
+    all(s, `SELECT g.id part, g.name part_name, ${COLUMNS} FROM goals g JOIN corpus c ON c.goal = g.id AND c.goal > 0 JOIN traditions t ON t.id = c.tradition
+      ORDER BY g.id, t.position, c.collection = 'Other works', c.collection, c.title`),
     all(s, "SELECT g.id genre, g.name, COUNT(*) texts FROM subgenres g JOIN corpus c ON c.tradition = g.tradition AND c.genre = g.id WHERE g.tradition = ? AND g.id = ? GROUP BY g.id", open, asked),
   ]);
   if (!traditions.length) return null;
@@ -81,8 +82,8 @@ async function lists(s, { shelf = "", href, unfolded = false }) {
     }
     return html`<details><summary><span>${name}</span><small>${plural(rows.length, "text")}</small><b>${sumLine(sum)}</b></summary>${rows.map(book)}</details>`;
   };
-  return html`<div class="lists">${core.texts > 0 && list("Core list", core, unfolded, html`<p class="src">Open a part of the list, then a book.</p><div class="leaves">${[...Map.groupBy(picked, (c) => c.part).values()].map((rows) => part(rows[0].part_name, rows))}</div>`)}
-${list("Whole collection", whole, unfolded || open !== "", html`<p class="src">Open a tradition, then an author or collection, then a book. Each book has a page of its own that you can share.</p>${traditions.map((t) => html`<section id="${t.id}"><a class="branch" href="${href(t.id === open ? "all" : t.id)}#${t.id}" aria-expanded="${String(t.id === open)}"><span>${t.name}</span><small>${plural(t.texts, "text")}</small><b>${sumLine(t)}</b></a>
+  return html`<div class="lists">${core.texts > 0 && list("Core list", core, false, html`<p class="src">Open a part of the list, then a book.</p><div class="leaves">${[...Map.groupBy(picked, (c) => c.part).values()].map((rows) => part(rows[0].part_name, rows))}</div>`)}
+${list("Whole collection", whole, open !== "", html`<p class="src">Open a tradition, then an author or collection, then a book. Each book has a page of its own that you can share.</p>${traditions.map((t) => html`<section id="${t.id}"><a class="branch" href="${href(t.id === open ? "all" : t.id)}#${t.id}" aria-expanded="${String(t.id === open)}"><span>${t.name}</span><small>${plural(t.texts, "text")}</small><b>${sumLine(t)}</b></a>
 ${t.id === open && html`<div class="leaves">${only && html`<p class="only">Only ${only.name}, ${plural(only.texts, "text")}. <a href="${href(t.id)}#${t.id}">Show all of ${t.name}</a></p>`}${[...Map.groupBy(listed, (c) => c.collection).values()].map((rows) => part(rows[0].collection, rows))}</div>`}</section>`)}`)}</div>`;
 }
 
@@ -103,16 +104,8 @@ ${email && html`<p>If a button doesn’t open your email, write to <a href="mail
 <p class="read">People of every faith, and of none, are welcome to help. We talk about the texts here, and we don’t debate whose belief is right.</p></div></section>`;
 }
 
-/** What is done and what still needs funding, for the first page: the lists of the funding page, unfolded to their first level. */
-export async function costs(s, shelf) {
-  const tree = await lists(s, { shelf, unfolded: true, href: (id) => `/wisdom?${shelf && `texts=${shelf}&`}open=${id}` });
-  return tree && html`${tree}<p class="src">Estimates, from what the finished books cost. The core list is our suggestion of where to start.</p>
-${WORK}
-<p><a class="btn main" href="/wisdom/get-involved#funding">How we work out the costs</a></p>`;
-}
-
 /** "Get involved": the ways to help, then what each book costs. ?open= names a tradition to open in the collection ("all" for none of them), ?genre= one of its subgenres. */
-export async function funding(s, layout) {
+export async function funding(s, layout, done) {
   const [m, tree, traditions, groups, funded, large] = await Promise.all([
     facts(s),
     lists(s, { href: (id) => `/wisdom/get-involved?open=${id}` }),
@@ -123,7 +116,7 @@ export async function funding(s, layout) {
   ]);
   if (!tree) return null;
   const left = (key) => Number(m[`left_out:${key}`] ?? 0);
-  return layout(s, "Get involved", "Get involved", html`${ways(s, m.support_url)}<div class="wrap" id="funding"><h2>What each book costs</h2><p class="lead">Every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
+  return layout(s, "Get involved", "Get involved", html`${ways(s, m.support_url)}<div class="wrap" id="funding"><h2 id="done">What is done, and what is next</h2><p class="lead">${done} <a href="/wisdom/progress">See the progress, book by book</a></p><p class="read">The lists hold every text in the collection, and what it would cost to have AI read it twice and settle the differences.</p>
 <div class="panel rule"><h3>What funding can’t buy</h3><p>${RULE} That matters most with sacred texts, and every tradition gets the same method.</p>${WORK}</div>
 ${tree}
 <p class="read">The core list is our suggested goal: founding texts of the large traditions, read in their original languages. We don’t aim to fund the whole collection. Much of it is later commentary and folklore, and books can be picked from it one at a time.</p>

@@ -77,7 +77,7 @@ export const RELATED = {
   },
   T0208: {
     en: "public opinion, opinion of others, opinions of others, opinion of the multitude, opinion of men, praise of men, what others think, what people think, what people say, good opinion, ill repute, good repute",
-    grc: "δοξα ανθρωπων, δοξησ, δοξαν των ανθρωπων, των πολλων δοξ*, φιλοδοξ*, κενοδοξ*, ανθρωπαρεσκ*",
+    grc: "δοξα ανθρωπων, δοξησ, δοξαν των ανθρωπων, των πολλων δοξασ, των πολλων δοξα, φιλοδοξ*, κενοδοξ*, ανθρωπαρεσκ*",
     la: "fama, famae, famam, opinio populi, opiniones hominum, iudicia hominum, rumor*",
   },
   T0301: {
@@ -93,7 +93,7 @@ export const RELATED = {
   T0303: {
     en: "faith, grace, believe, believer",
     grc: "πιστι*, πιστε*, χαρισ, χαριτοσ, χαριτι",
-    la: "fides, fidem, fidei, credere, credit, credunt, credidit",
+    la: "fides, fidem, fidei, credere, credunt, credidit",
   },
   T0304: {
     en: "prayer, pray, worship, devotion, piety, pious, praise, adore, adoration, hymn",
@@ -167,7 +167,7 @@ export const RELATED = {
   },
   T0408: {
     en: "gratitude, grateful, gratefully, ungrateful, ingratitude, thankful, thankfulness, thankfully, thanksgiving, give thanks, gave thanks",
-    grc: "ευχαριστ*, αχαριστ*, χαριν εχ*",
+    grc: "ευχαριστ*, αχαριστ*, χαριν εχω, χαριν εχων, χαριν εχομεν",
     la: "gratias ago, gratias agere, gratias agimus, gratias egit, gratus, grati, ingrat*",
   },
   T0501: {
@@ -206,7 +206,7 @@ export const RELATED = {
     la: "bonus princeps, boni principis, bonus rex, rex iustus, iustus rex, optimus princeps",
   },
   T0602: {
-    en: "high rank, low rank, rank and, superior and inferior, superiors, inferiors, caste, castes, hierarchy, high and low, noble birth, low birth, lowly birth, station in life, nobles",
+    en: "high rank, low rank, rank and, superior and inferior, caste, castes, hierarchy, high and low, noble birth, low birth, lowly birth, station in life, nobility, aristocracy",
     grc: "ευγεν*, δυσγεν*, ταξισ και, υπερεχοντ*, πρωτοκλισι*, πρωτοκαθεδρι*",
     la: "nobilit*, ignobil*, ordo equester, plebs, plebis, patricii, inferiores, superiores",
   },
@@ -228,7 +228,7 @@ export const RELATED = {
   T0606: {
     en: "stranger, foreigner, alien, heathen, gentile, unbeliever, infidel, barbarian, samaritan, outsider, outcast",
     grc: "ξενοσ, ξενοι, ξενων, ξενουσ, ξενον, βαρβαρ*, εθνικ*, αλλοτρι*, εχθρ*, αλλοφυλ*, απιστοι, σαμαρ*",
-    la: "hostis, hostes, hostium, peregrin*, barbar*, alienigen*, gentil*, infidel*",
+    la: "hostis, hostium, peregrin*, barbar*, alienigen*, gentil*, infidel*",
   },
   T0607: {
     en: "justice, just man, righteousness, righteous, unjust, unjustly, injustice, equity, equitable, impartial, impartiality, fairness",
@@ -269,7 +269,7 @@ export const RELATED = {
     la: "maiorum, maioribus nostris, proav*, posterit*, genealog*, progeni*",
   },
   T0706: {
-    en: "upbringing, bring up children, bringing up children, brought up, education of children, training of children, teach your children, child, children, nurture, the young",
+    en: "upbringing, bring up children, bringing up children, brought up, education of children, training of children, teach your children, train up a child, child rearing, nurture, teach the young, the education of",
     grc: "παιδαγωγ*, παιδοτροφ*, τεκνοτροφ*, ανατροφ*, παιδεια, παιδειαν, παιδειασ, παιδεια των παιδων",
     la: "educatio*, liberos educare, pueritia*, paedagog*, pueros docere",
   },
@@ -284,7 +284,7 @@ export const RELATED = {
     la: "ordo naturae, lex naturae, legem naturae, secundum naturam, rerum natura",
   },
   T0803: {
-    en: "impermanence, impermanent, transitory, transient, fleeting, perishable, all things change, all things flow, passes away, pass away, passing away, cycle of, ebb and flow, vanity of vanities",
+    en: "impermanence, impermanent, transitory, transient, perishable, all things change, all things flow, passes away, pass away, passing away, cycle of, ebb and flow, vanity of vanities",
     grc: "μεταβολ*, φθαρτ*, προσκαιρ*, επικηρ*, παντα ρει, ρευμα, παραγει ο κοσμοσ",
     la: "caduc*, fluxa, transitori*, vicissitud*, omnia mutantur, vanitas vanitatum",
   },
@@ -395,7 +395,7 @@ export const RELATED = {
     la: "discere, disciplina, disciplinae, disciplinam, studia litterarum, eruditio*, doctrina, discendi",
   },
   T1009: {
-    en: "strategy, stratagem, tactics, plan of, plans, forethought, counsel of war, good counsel, take counsel, foresight, laying plans",
+    en: "strategy, stratagem, tactics, forethought, counsel of war, good counsel, take counsel, foresight, laying plans",
     grc: "στρατηγημ*, ευβουλ*, βουλευ*, προνοειν, προβουλευ*",
     la: "consilium capere, consilium cepit, stratagema*, stratagemata, prudentia militaris, consilio et",
   },
@@ -415,7 +415,7 @@ export const RELATED = {
     la: "contemplatio*, meditatio*, meditari, contemplari",
   },
   T1103: {
-    en: "sacrifice, sacrificial, ritual, burnt offering, peace offering, offerings to, rite, altar, libation",
+    en: "sacrifice, sacrificial, ritual, burnt offering, peace offering, rite, altar, libation",
     grc: "θυσ*, θυειν, βωμ*, σπονδ*, τελετ*",
     la: "sacrifici*, ara, aram, aras, altar*, libatio*, ritus, immola*",
   },

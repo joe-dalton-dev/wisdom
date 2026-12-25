@@ -1,5 +1,6 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
+import { atlas, hasAtlas } from "./atlas.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, costs, RULE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
@@ -7,7 +8,7 @@ import { from, player } from "./listen.js";
 import { LANGUAGE } from "./language.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
-import { WRITER, chapterMap, echoes, load, once, ties, verseMap, web, whole } from "./map.js";
+import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
@@ -199,10 +200,8 @@ export async function home(s) {
   const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
-  // The private site draws the whole graph, with the links from related words beside those from the labels.
-  const which = { visible: visible(s), visibleSource: visibleSource(s), on };
-  const [tied, words] = await Promise.all([ties(s.db, which), s.open ? null : echoes(s.db, which)]);
-  const map = (words && whole(tied, words)) || web(tied);
+  const ideasMap = !s.open && (await hasAtlas(s.db)); // the private site draws the whole collection
+  const map = ideasMap ? null : web(await ties(s.db, { visible: visible(s), visibleSource: visibleSource(s), on }));
   const themes = await strongest(s, STRONGEST, on);
   const labelled = await all(s, `SELECT b.id, b.short, b.shelf, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
   const books = labelled.filter((b) => !shelf || b.shelf === shelf);
@@ -214,7 +213,7 @@ ${new Set(labelled.map((b) => b.shelf)).size > 1 && html`<nav class="tabs" aria-
 <p>${lead.map((b) => html`<a class="btn main" href="/wisdom/${b.id}/${b.chapter}">Read ${b.short}</a>`)}${books.length > lead.length && html`<a class="btn" href="/wisdom/read">See all ${books.length} books</a>`}</p><p>${labelled.length > 1 && html`<a class="btn" href="/wisdom/ideas">Compare the books</a>`}<a class="btn" href="#funding">See what needs funding</a></p></div>
 ${p && html`<div class="panel">${original(p, f)}${t && html`<p class="tr">${t.text}</p><p class="src">${t.name} ${own(t) && badge(t)}</p>`}<p class="src"><a href="${at(p)}">${p.short} ${p.ref}</a>${f && html`. Finding: ${f.name}`}</p></div>`}</div></div>
 ${RESPECT}
-<section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>
+${ideasMap ? atlas(shelf) : html`<section class="white" id="map"><div class="wrap">${map || html`<h2>How early writers connect to the ideas</h2><p class="note">There is nothing to draw here yet. None of these books has older commentary linked to it.</p>`}</div></section>`}
 <section id="themes"><div class="wrap"><h2>${themes?.books > 1 ? "The strongest ideas in each" : "The strongest ideas"}</h2>${themes?.chart ?? html`<p class="note">There is nothing to draw here yet. None of these books is labelled.</p>`}</div></section>
 <section class="dark" id="collection"><div class="wrap"><h2>What is in the collection</h2>${(await subgenres(s, shelf)) ?? html`<p class="note">There is nothing to draw here yet.</p>`}</div></section>
 <section id="funding"><div class="wrap"><h2>What is done, and what still needs funding</h2>

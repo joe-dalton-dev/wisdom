@@ -87,7 +87,6 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 .map{display:block;width:100%;height:auto;font-family:Jost,"Segoe UI",system-ui,sans-serif}.map a{text-decoration:none}
 .map.tall,div.tall{display:none}.map .halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .map .ln path{fill:none;stroke:#2c5f94;stroke-opacity:.34}.map .ln .hit{stroke-width:9px;stroke-opacity:0}.map .ln:hover path:last-child{stroke-opacity:1}
-.whole .syn path{stroke-opacity:.26}.whole .sem path{stroke-opacity:.5}.whole.tall .sem path{stroke-opacity:.32}.kinds{list-style:none;padding:0;margin:0 0 10px}.kinds .line{display:inline-block;width:26px;height:5px;border-radius:3px;margin-right:10px;vertical-align:middle}.pick{border:0;padding:0;margin:0 0 8px}.pick legend{float:left;margin-right:14px;padding:4px 0}.pick label{display:inline-block;padding:4px 14px 4px 0}
 .map .nd:hover text,.map .nd:focus-visible text{text-decoration:underline}.map .nd:hover path{fill-opacity:.7}
 .map .chip rect{fill:#fff;stroke:#1F3A57;stroke-opacity:.35}.map .chip:hover rect{stroke-opacity:1}
 .key{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 6px 0 0}.key+.key,.src .key:nth-of-type(2){margin-left:12px}

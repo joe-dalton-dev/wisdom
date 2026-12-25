@@ -581,6 +581,7 @@ const BY = "SELECT x.id FROM notes x WHERE x.voice = ?1 UNION ALL SELECT x.id FR
 /** Everything here by one writer, in their own works and in collections: ?name=, ?theme= for verses with that theme, and ?page=. */
 export async function writer(s) {
   const name = s.query.get("name") ?? "", theme = s.query.get("theme") ?? "", page = Math.max(1, parseInt(s.query.get("page"), 10) || 1);
+  if (!name) return null; // an empty name would match every note without a voice
   const [ids, label] = await Promise.all([
     all(s, `SELECT n.id FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
       WHERE n.id IN (${BY}) AND ${visible(s)} AND ${visibleSource(s)} AND ${once(visibleSource(s))}

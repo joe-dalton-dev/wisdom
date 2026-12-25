@@ -39,6 +39,9 @@ test("a second run changes nothing; a text that is closed or changed is replaced
   assert.deepEqual(await hits("enduring"), []);
   assert.deepEqual(await hits("lasting"), [2]);
   assert.equal((await env.SEARCH.prepare("SELECT COUNT(*) n FROM graph WHERE graph MATCH 'very'").first()).n, 1);
+  assert.deepEqual(await hits("道可道"), [1]); // the others are untouched
+  await env.TEXTS.prepare("UPDATE texts SET title = 'Another title' WHERE id = 2").run();
+  assert.equal((await refresh(env)).written, 0); // the index holds no titles
 });
 
 test("two runs never work at the same time", async () => {

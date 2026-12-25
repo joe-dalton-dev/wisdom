@@ -35,7 +35,7 @@ h3{font-weight:500;font-size:19px;margin:0 0 6px}
 .or[lang=he],.or[lang=ar]{font-family:"Noto Naskh Arabic","SBL Hebrew","Noto Serif Hebrew","Times New Roman",serif;font-size:1.9em;line-height:1.8}
 .or.small[lang=he],.or.small[lang=ar]{font-size:1.5em}
 .gap{font:italic 17px/1.6 Jost,"Segoe UI",sans-serif;color:var(--soft)}
-.tr{font-size:19px;margin:0}
+.tr{font-size:19px;margin:0}.or,.tr{white-space:pre-line}
 mark{background:var(--hit);color:inherit;padding:.05em 0}
 .badge{display:inline-block;border:1px solid var(--line);color:var(--soft);font-size:15px;padding:1px 10px;margin-bottom:8px;border-radius:2px}.badge.warn{background:#fff1cf;border-color:#a77d1f;color:#4a3608}
 .listen{margin:18px 0 28px;scroll-margin-top:12px}.listen audio{display:block;width:100%;max-width:640px}

@@ -30,6 +30,7 @@ class LocateTest(unittest.TestCase):
         self.assertEqual(self.cut("הארץ", "וְאֵת הָאָרֶץ׃"), "הָאָרֶץ")
 
     def test_counts_like_javascript(self):
+        self.assertEqual(site.locate("ihiqqū-ma", "mûšunu ihiqqū-ma\ngipāra"), (7, 9))
         self.assertEqual(site.locate("λόγος", "𝄞 λόγος"), (3, 5))
 
 

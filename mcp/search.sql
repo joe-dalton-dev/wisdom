@@ -1,8 +1,8 @@
 -- The full-text index of the graph and of the texts without labels: a database of its own, wisdom-search, filled by src/indexer.js.
 -- It holds no copy of the words (content=''), only which word stands where. The words, and whether they may be shown, are always read
--- from the two source databases when someone asks. It can be dropped and built again at any time.
-CREATE VIRTUAL TABLE words USING fts5(body, content='', contentless_delete=1, tokenize="porter unicode61 remove_diacritics 0 categories 'L* N* M* Co'");  -- rowid = passages.id in wisdom-texts
-CREATE VIRTUAL TABLE graph USING fts5(body, content='', contentless_delete=1, tokenize="porter unicode61 remove_diacritics 0 categories 'L* N* M* Co'");  -- rowid = entries.id
+-- from the two source databases when someone asks. Word endings are taken off in src/endings.js before a word gets here. It can be dropped and built again at any time.
+CREATE VIRTUAL TABLE words USING fts5(body, content='', contentless_delete=1, tokenize="unicode61 remove_diacritics 0 categories 'L* N* M* Co'");  -- rowid = passages.id in wisdom-texts
+CREATE VIRTUAL TABLE graph USING fts5(body, content='', contentless_delete=1, tokenize="unicode61 remove_diacritics 0 categories 'L* N* M* Co'");  -- rowid = entries.id
 CREATE TABLE entries (                          -- what each row of `graph` stands for in the database wisdom
   id INTEGER PRIMARY KEY, unit TEXT NOT NULL,   -- units.id
   kind TEXT NOT NULL CHECK (kind IN ('original', 'translation', 'commentary')),

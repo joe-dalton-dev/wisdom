@@ -164,6 +164,7 @@ The first page draws every text as a dot, by tradition, for one idea at a time: 
 
 - The places of the dots and the word levels are a stored copy, in the table `atlas` (`site/atlas.sql`). After loading texts or a labelled book, or changing the lists of words, make it again: mcp/README.md, "The map of ideas". A labelled book that is not in the copy is left out of the map until then.
 - The labels of the books and the comments of the early writers are counted at each visit.
+- "Colorblind colors" swaps orange for yellow, in steps of lightness that hold in every kind of color blindness and in gray, and draws the labelled books as squares. The choice stays in the reader's browser.
 - The comments that use a related word are in `echoes` and `echo_ties` (`site/echoes.sql`). Make them again after loading commentary or changing the lists of words: `node mcp/echoes.js live.sqlite > echoes.sql`, then load the file into the database `wisdom`.
 
 `pipeline.site` and `pipeline.changes` leave these three tables alone. Without them, or without the sign-up, the page shows the smaller map (`src/map.js`).

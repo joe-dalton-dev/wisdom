@@ -187,6 +187,7 @@ INSERT INTO echo_ties VALUES ('gen','Origen','T0301',1,1),('gen','Origen','T0302
   await load(`${readFileSync(new URL("../atlas.sql", import.meta.url), "utf8")}
 INSERT INTO atlas VALUES (1,':[]}'),(0,'{"themes"');`);
   assert.match(await signedIn(""), /<section id="atlas" data-shelf="" /);
+  assert.match(await signedIn(""), /<button id="atlas-safe" aria-pressed="false">Colorblind colors<\/button>/);
   const r = await get("/atlas.json", "private", { access: { aud: "x" } });
   assert.match(r.headers.get("cache-control"), /private/);
   const { map, live } = await r.json();

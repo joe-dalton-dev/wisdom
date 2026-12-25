@@ -41,6 +41,7 @@ function client() {
   const own = new URL(".", document.currentScript.src).pathname; // "/" on a domain of its own, "/wisdom/" elsewhere
   const root = document.getElementById("atlas"), shelf = root.dataset.shelf, $ = (id) => root.querySelector(`#atlas-${id}`);
   const SYN = ["#3a546f", "#4d5a6c", "#6d5c63", "#a35f4c", "#e57048", "#ffbd9c"], SEM = ["#24425f", "#2b5c8c", "#4a98e0", "#a5d3ff"], BRIGHT = ["#e57048", "#ffbd9c", "#a5d3ff"];
+  const FREE = " (with a free account)";
   const LEVEL = ["None of its words", "Fewer of its words than average", "About as many of its words as average", "More of its words than average", "Far more of its words than average", "Among the texts richest in its words"];
   const SHORT = { bible: "Bible", christian: "Christian", asian: "Japan & Asia", "ancient-east": "Egypt & Mesopotamia", european: "European legends", modern: "Modern philosophy", "new-movements": "New movements", esoteric: "Esoteric", hindu: "Hindu, Jain, Sikh", pacific: "Pacific", gnostic: "Gnostic" };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), num = (n) => n.toLocaleString("en");
@@ -55,13 +56,17 @@ function client() {
   /** The stored map, with what the site counts afresh each time: the labels of the books, and the comments of the early writers. */
   function ready({ map, live }) {
     const place = new Map(map.themes.map((t, i) => [t.id, i])), zeros = () => map.themes.map(() => 0), alone = map.shelves[shelf];
-    const texts = map.texts.map(([title, by, genre, words, language, slug, levels, x, y, r], text) => ({ text, title, by, genre, words, language, slug, levels, x, y, r }));
+    const texts = map.texts.map((t, text) => t && [text, ...t]).filter(Boolean).map(([text, title, by, genre, words, language, slug, levels, x, y, r]) => ({ text, title, by, genre, words, language, slug, levels, x, y, r }));
     const books = map.books.filter((b) => live.books[b.id]).map((b, book) => {
       const labelled = zeros();
       for (const [id, n] of Object.entries(live.books[b.id].themes)) if (place.has(id)) labelled[place.get(id)] = n;
       return { book, id: b.id, title: b.title, genre: b.g, x: b.at[0], y: b.at[1], r: b.at[2], n: live.books[b.id].n, labelled, said: b.said, both: b.both };
     });
     for (const o of [...texts, ...books]) o.d = map.genres[o.genre].d;
+    // Visitors get fewer texts than testers, so the numbers are counted from what is here.
+    map.traditions.forEach((t, d) => { const own = texts.filter((o) => o.d === d); t.texts = own.length; t.words = own.reduce((a, o) => a + o.words, 0); });
+    const read = texts.filter((t) => t.levels), found = map.themes.map((_, i) => read.filter((t) => t.levels[i] !== "0").length), byPlace = new Map(texts.map((t) => [t.text, t]));
+    const richest = map.richest.map((l) => l.filter(([i]) => byPlace.has(i)));
     // On the page of one shelf its traditions stand closer together, and the others are left out.
     map.traditions.forEach((t, d) => {
       if (!alone) return;
@@ -77,7 +82,7 @@ function client() {
       writers.get(name).sem[place.get(theme)] = sem;
       writers.get(name).syn[place.get(theme)] = syn;
     }
-    return { ...map, texts, books, dots: [...texts, ...books].filter((o) => !map.traditions[o.d].away), here: map.traditions.map((_, d) => d).filter((d) => !map.traditions[d].away), writers: [...writers.values()], home: { x: 500, y: 500, k: alone ? 500 / alone.r : 1 } };
+    return { ...map, texts, byPlace, richest, found, read: read.length, sign: live.sign, books, dots: [...texts, ...books].filter((o) => !map.traditions[o.d].away), here: map.traditions.map((_, d) => d).filter((d) => !map.traditions[d].away), writers: [...writers.values()], home: { x: 500, y: 500, k: alone ? 500 / alone.r : 1 } };
   }
 
   function start() {
@@ -96,7 +101,7 @@ function client() {
     $("side").onclick = (e) => {
       const b = e.target.closest("[data-text],[data-book],[data-d],[data-i]")?.dataset;
       if (!b) return;
-      if (b.i) { idea = +b.i; picked = null; show(); } else if (b.d) go(+b.d); else pick(b.book ? D.books[b.book] : D.texts[b.text]);
+      if (b.i) { idea = +b.i; picked = null; show(); } else if (b.d) go(+b.d); else pick(b.book ? D.books[b.book] : D.byPlace.get(+b.text));
     };
     $("grid").onclick = (e) => {
       const b = e.target.closest("[data-i],[data-d]")?.dataset;
@@ -106,7 +111,7 @@ function client() {
       go(b.d ? +b.d : null);
     };
     $("find").oninput = search;
-    $("found").onclick = (e) => { const b = e.target.closest("button")?.dataset; if (b) { $("found").hidden = true; view = "map"; pick(b.book ? D.books[b.book] : D.texts[b.text]); } };
+    $("found").onclick = (e) => { const b = e.target.closest("button")?.dataset; if (b) { $("found").hidden = true; view = "map"; pick(b.book ? D.books[b.book] : D.byPlace.get(+b.text)); } };
     document.addEventListener("click", (e) => { if (!e.target.closest("#atlas .find")) $("found").hidden = true; });
     root.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -280,21 +285,21 @@ function client() {
   const shares = (books) => books.map((b) => row(name(b), b.title, pc(share(b)), (100 * share(b)) / share(books[0]), "sem")).join("");
   function aboutText(t, theme) {
     const strong = [...t.levels].map((l, i) => [+l, i]).filter(([l]) => l > 3).sort((a, b) => b[0] - a[0]).slice(0, 16), said = LEVEL[t.levels[idea]];
-    return `<h3>${esc(t.title)}</h3><p>${esc([t.by, D.traditions[t.d].name, t.language].filter(Boolean).join(". "))}. ${num(t.words)} words.</p><p>${said ? `${esc(theme.name)}: ${said.toLowerCase()}.` : "We have no list of words for every idea in this language yet."}</p><p><a href="${own}texts/${encodeURIComponent(t.slug)}">Read the text</a></p>${strong.length ? `<h4>Ideas whose words stand out here</h4>${strong.map(([l, i]) => row(`data-i="${i}"`, D.themes[i].name, l === 5 ? "richest" : "far more", l === 5 ? 100 : 62)).join("")}` : ""}`;
+    return `<h3>${esc(t.title)}</h3><p>${esc([t.by, D.traditions[t.d].name, t.language].filter(Boolean).join(". "))}. ${num(t.words)} words.</p><p>${said ? `${esc(theme.name)}: ${said.toLowerCase()}.` : "We have no list of words for every idea in this language yet."}</p><p><a href="${own}texts/${encodeURIComponent(t.slug)}">Read the text</a>${D.sign.texts ? FREE : ""}</p>${strong.length ? `<h4>Ideas whose words stand out here</h4>${strong.map(([l, i]) => row(`data-i="${i}"`, D.themes[i].name, l === 5 ? "richest" : "far more", l === 5 ? 100 : 62)).join("")}` : ""}`;
   }
   function aboutBook(b, theme) {
     const strong = D.themes.map((_, i) => i).filter((i) => b.labelled[i]).sort((x, y) => b.labelled[y] - b.labelled[x]).slice(0, 12);
-    return `<h3>${esc(b.title)}</h3><p>Labelled book. AI read all ${num(b.n)} passages for all ideas.</p><p>${esc(theme.name)}: ${num(b.labelled[idea])} passages carry the label, ${num(b.said[idea])} use a related word, and ${num(b.both[idea])} do both.</p><p><a href="${own}${encodeURIComponent(b.id)}/1">Read the book</a></p><h4>Its strongest ideas, by label</h4>${strong.map((i) => row(`data-i="${i}"`, D.themes[i].name, num(b.labelled[i]), (100 * b.labelled[i]) / b.labelled[strong[0]], "sem")).join("")}`;
+    return `<h3>${esc(b.title)}</h3><p>Labelled book. AI read all ${num(b.n)} passages for all ideas.</p><p>${esc(theme.name)}: ${num(b.labelled[idea])} passages carry the label, ${num(b.said[idea])} use a related word, and ${num(b.both[idea])} do both.</p><p><a href="${own}${encodeURIComponent(b.id)}/1">Read the book</a>${D.sign.books.includes(b.id) ? FREE : ""}</p><h4>Its strongest ideas, by label</h4>${strong.map((i) => row(`data-i="${i}"`, D.themes[i].name, num(b.labelled[i]), (100 * b.labelled[i]) / b.labelled[strong[0]], "sem")).join("")}`;
   }
   function aboutTradition(d, theme) {
     const t = D.traditions[d], v = D.grid[d][idea], books = byShare(D.books.filter((b) => b.d === d)).slice(0, 8), strong = D.grid[d].map((x, i) => [x, i]).filter(([x]) => x > 1.15).sort((a, b) => b[0] - a[0]).slice(0, 12);
     return `<h3>${esc(t.name)}</h3><p>${num(t.texts)} texts, ${num(Math.round(t.words / 1e4) / 100)} million words. ${v && mode !== "sem" ? `Words for ${esc(theme.name)} are ${v >= 1 ? `${times(v)} as common` : `only ${v.toFixed(1)} × as common`} here as across the collection.` : ""}</p>${mode !== "syn" && books.length ? `<h4>${esc(theme.name)} in its labelled books</h4>${shares(books)}` : ""}${mode !== "sem" && strong.length ? `<h4>Ideas whose words stand out here</h4>${strong.map(([x, i]) => row(`data-i="${i}"`, D.themes[i].name, times(x), 100 * Math.sqrt(x / strong[0][0]))).join("")}` : ""}`;
   }
   function aboutIdea(theme) {
-    const sem = mode !== "syn", syn = mode !== "sem", lands = D.here.map((d) => [D.grid[d][idea], d]).filter(([v]) => v).sort((a, b) => b[0] - a[0]).slice(0, 7), rich = D.richest[idea].filter(([i]) => !D.traditions[D.texts[i].d].away).slice(0, 6);
+    const sem = mode !== "syn", syn = mode !== "sem", lands = D.here.map((d) => [D.grid[d][idea], d]).filter(([v]) => v).sort((a, b) => b[0] - a[0]).slice(0, 7), rich = D.richest[idea].filter(([i]) => !D.traditions[D.byPlace.get(i).d].away).slice(0, 6);
     const books = byShare(D.books.filter((b) => !D.traditions[b.d].away)).slice(0, 6), of = (w) => (sem ? w.sem[idea] : 0) + (syn ? w.syn[idea] : 0), writers = D.writers.filter(of).sort((a, b) => of(b) - of(a)).slice(0, 6), most = Math.max(1, ...writers.flatMap((w) => [sem ? w.sem[idea] : 0, syn ? w.syn[idea] : 0]));
     const pair = (w, kind, param) => (w[kind][idea] ? `<a class="pair" href="${own}writers?name=${encodeURIComponent(w.name)}&amp;${param}=${encodeURIComponent(theme.id)}" aria-label="${num(w[kind][idea])} comments by ${esc(w.name)}, ${kind === "sem" ? "on passages with the label" : "using its words"}">${fill((100 * w[kind][idea]) / most, kind)}<b>${num(w[kind][idea])}</b></a>` : "");
-    return `<h3>${esc(theme.name)}</h3><p>${esc(theme.about)} <a href="${own}ideas/${encodeURIComponent(theme.id)}">See the labelled passages</a></p>${syn ? `<p>Its words appear in ${num(D.found[idea])} of the ${num(D.read)} texts in English, Greek or Latin.</p>${lands.length ? `<h4>Where its words are most common</h4>${lands.map(([v, d]) => row(`data-d="${d}"`, D.traditions[d].name, times(v), 100 * Math.sqrt(v / lands[0][0]))).join("")}<p class="small">Compared with the whole collection.</p>` : ""}${rich.length ? `<h4>Texts richest in its words</h4>${rich.map(([i, v]) => row(`data-text="${i}"`, D.texts[i].title, times(v), 100 * Math.sqrt(v / rich[0][1]), "syn", D.texts[i].by)).join("")}` : ""}` : ""}${sem ? `<h4>Labelled books with the largest share</h4>${shares(books) || "<p>No labelled book carries it yet.</p>"}` : ""}${writers.length ? `<h4>Early writers and their comments</h4>${writers.map((w) => `<div class="row"><span>${esc(w.name)}</span>${sem ? pair(w, "sem", "theme") : ""}${syn ? pair(w, "syn", "words") : ""}</div>`).join("")}<p class="small">${sem ? "Blue: comments on passages with the label. " : ""}${syn ? "Orange: comments that use its words." : ""}</p>` : ""}`;
+    return `<h3>${esc(theme.name)}</h3><p>${esc(theme.about)} <a href="${own}ideas/${encodeURIComponent(theme.id)}">See the labelled passages</a></p>${syn ? `<p>Its words appear in ${num(D.found[idea])} of the ${num(D.read)} texts in English, Greek or Latin.</p>${lands.length ? `<h4>Where its words are most common</h4>${lands.map(([v, d]) => row(`data-d="${d}"`, D.traditions[d].name, times(v), 100 * Math.sqrt(v / lands[0][0]))).join("")}<p class="small">Compared with the whole collection.</p>` : ""}${rich.length ? `<h4>Texts richest in its words</h4>${rich.map(([i, v]) => row(`data-text="${i}"`, D.byPlace.get(i).title, times(v), 100 * Math.sqrt(v / rich[0][1]), "syn", D.byPlace.get(i).by)).join("")}` : ""}` : ""}${sem ? `<h4>Labelled books with the largest share</h4>${shares(books) || "<p>No labelled book carries it yet.</p>"}` : ""}${writers.length ? `<h4>Early writers and their comments</h4>${writers.map((w) => `<div class="row"><span>${esc(w.name)}</span>${sem ? pair(w, "sem", "theme") : ""}${syn ? pair(w, "syn", "words") : ""}</div>`).join("")}<p class="small">${sem ? "Blue: comments on passages with the label. " : ""}${syn ? "Orange: comments that use its words." : ""}</p>` : ""}`;
   }
   function table() {
     let family = "";

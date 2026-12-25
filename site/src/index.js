@@ -12,7 +12,7 @@ import { privacy } from "./privacy.js";
 import { BOT_CHECK } from "./robots.js";
 import { readBook, readText } from "./read.js";
 import { SCRIPT } from "./reader-client.js";
-import { home, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
+import { home, visible, soon, impressum, read, chapter, passage, ideas, idea, progress, tags, sources, source, note, writer, credits, funding, fund, library, libraryText, libraryPart, notFound } from "./pages.js";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -48,9 +48,9 @@ const ROUTES = [
   [/^\/([a-z0-9][a-z0-9_]*)\/(\d{1,3})\/(\d{1,3})$/, passage],
 ];
 
-// The first page (with the private site's map), the reader and the list of books have a script. It is our own, and it may fetch from this site alone: the map, the next chapter.
+// The first page (with the map of ideas), the reader and the list of books have a script. It is our own, and it may fetch from this site alone: the map, the next chapter.
 // The sign-up form is the only page with a script from elsewhere: the check against robots (robots.js).
-const withScript = (page, headers, open) => ([read, readBook, readText].includes(page) || (page === home && !open) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
+const withScript = (page, headers, map) => ([read, readBook, readText].includes(page) || (page === home && map) ? { ...headers, "content-security-policy": `${headers["content-security-policy"]}; script-src 'self'; connect-src 'self'` } : headers);
 
 const PARAMS = ["finding", "writer", "book", "page", "name", "theme", "open", "genre"]; // what the pages read from an address
 
@@ -97,7 +97,7 @@ export default {
     // Once open, the site has one address. The form of an old page is not worth carrying over, so only reading is sent on.
     if (open && base && env.MOVED === "on" && env.ROOT_HOST && reads) return Response.redirect(`https://${env.ROOT_HOST}${path}${url.search}`, 301);
     // Search engines read the plain pages. The addresses with a "?" are other views of the same ones, thousands of them, and each costs a look into the database.
-    if (reads && !base && path === "/robots.txt") return new Response(open ? "User-agent: *\nDisallow: /*?\nDisallow: /me\nDisallow: /join\nDisallow: /connect\n" : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    if (reads && !base && path === "/robots.txt") return new Response(open ? "User-agent: *\nDisallow: /*?\nDisallow: /me\nDisallow: /join\nDisallow: /connect\nDisallow: /atlas.json\n" : "User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
     const image = path.slice(1);
     if (reads && Object.hasOwn(FILES, image)) return new Response(Uint8Array.from(atob(FILES[image][1]), (c) => c.charCodeAt(0)), { headers: { "content-type": FILES[image][0], "cache-control": "public, max-age=604800", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff" } });
     const headers = { ...HEADERS, ...(env.AUDIO && { "content-security-policy": HEADERS["content-security-policy"].replace(/media-src [^;]*/, "media-src 'self'") }), "cache-control": open ? "public, max-age=300, s-maxage=3600" : "private, no-store" };
@@ -146,19 +146,23 @@ export default {
         }
         if (!reads) return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
       }
-      if (path === "/atlas.json" && !site.open && (await hasAtlas(env.DB))) return new Response(await atlasData(env.DB), { headers: { ...headers, "content-type": "application/json; charset=utf-8", "cache-control": "private, max-age=600" } });
       if (env.AUDIO && isSound(path)) return await sound(site, env, (p) => ctx.waitUntil(p), request, path);
       // Open pages are the same for everyone, so one copy an hour in each place saves the database. Private pages are never kept.
       const key = cache && plain(url, path, env.SITE_MODE, country);
       const keep = (response, page) => {
         if (cache) {
           const copy = response.clone();
-          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers, site.open), "cache-control": "public, s-maxage=3600" } }) : copy));
+          ctx.waitUntil(cache.put(key, signup ? new Response(copy.body, { headers: { ...withScript(page, headers, !site.open || site.opens), "cache-control": "public, s-maxage=3600" } }) : copy));
         }
         return response;
       };
       const kept = await cache?.match(key);
-      if (kept) return signup ? new Response(kept.body, { headers: { ...headers, "content-security-policy": kept.headers.get("content-security-policy") } }) : kept;
+      if (kept) return signup ? new Response(kept.body, { headers: { ...headers, ...(path === "/atlas.json" && { "content-type": kept.headers.get("content-type"), "cache-control": "private, max-age=600" }), "content-security-policy": kept.headers.get("content-security-policy") } }) : kept;
+      if (path === "/atlas.json" && (await hasAtlas(site))) {
+        const body = await atlasData(site, visible), type = { "content-type": "application/json; charset=utf-8", ...(open && { "cache-control": "private, max-age=600" }) };
+        if (cache) ctx.waitUntil(cache.put(key, new Response(body, { headers: { ...headers, ...type, "cache-control": "public, s-maxage=3600" } })));
+        return new Response(body, { headers: { ...headers, ...type } });
+      }
       if (closed && path === "/") return keep(new Response(local(await soon(site), base), { headers }));
       for (const [pattern, page] of ROUTES) {
         const m = path.match(pattern);
@@ -167,7 +171,7 @@ export default {
         const book = signup && opened(page, m);
         if (body) {
           if (book && site.person && request.method === "GET") ctx.waitUntil(remember(env.PEOPLE, site.person, book));
-          return keep(new Response(local(body, base), { headers: withScript(page, headers, site.open) }), page);
+          return keep(new Response(local(body, base), { headers: withScript(page, headers, !site.open || site.opens) }), page);
         }
         if (book && site.locked.includes(book)) {
           const { title } = (await env.DB.prepare("SELECT title FROM books WHERE id = ?").bind(book).first()) ?? {};

@@ -160,13 +160,13 @@ Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anythi
 
 ## The map of ideas on the first page
 
-The private site draws every text as a dot, by tradition, for one idea at a time: orange for related words, blue for the labelled books. The public site keeps the smaller map (`src/map.js`). The page part and the data are in `src/atlas.js`, the browser's script in `src/atlas-client.js`.
+The first page draws every text as a dot, by tradition, for one idea at a time: orange for related words, blue for the labelled books. Testers get all of them. Visitors get only the texts and books that are open to everyone or to people with a free account (table `levels`); the rest is taken out before the data is sent. The titles are shown in Europe too, but never the words. The page part and the data are in `src/atlas.js`, the browser's script in `src/atlas-client.js`.
 
 - The places of the dots and the word levels are a stored copy, in the table `atlas` (`site/atlas.sql`). After loading texts or a labelled book, or changing the lists of words, make it again: mcp/README.md, "The map of ideas". A labelled book that is not in the copy is left out of the map until then.
 - The labels of the books and the comments of the early writers are counted at each visit.
 - The comments that use a related word are in `echoes` and `echo_ties` (`site/echoes.sql`). Make them again after loading commentary or changing the lists of words: `node mcp/echoes.js live.sqlite > echoes.sql`, then load the file into the database `wisdom`.
 
-`pipeline.site` and `pipeline.changes` leave these three tables alone. Without them the private site shows the smaller map too.
+`pipeline.site` and `pipeline.changes` leave these three tables alone. Without them, or without the sign-up, the page shows the smaller map (`src/map.js`).
 
 ## Money raised for a book
 

@@ -58,7 +58,7 @@ export async function reader(request, db, closed) {
   const preview = closed ? cookie(request, VIEW_COOKIE) : "";
   if (closed && !VIEWS.includes(preview)) return { person, books: null, rights: null, locked: [] };
   const at = (level, kind) => levels.filter((x) => x.level === level && x.what.startsWith(kind)).map((x) => x.what.slice(kind.length));
-  return { person, preview, ...levelsFor(levels, Boolean(person)), locked: person ? [] : at("member", "book:"), lockedTexts: !person && at("member", "texts:").some((x) => Object.hasOwn(TEXTS, x)) };
+  return { person, preview, ...levelsFor(levels, Boolean(person)), opens: levelsFor(levels, true), locked: person ? [] : at("member", "book:"), lockedTexts: !person && at("member", "texts:").some((x) => Object.hasOwn(TEXTS, x)) };
 }
 
 /** Notes which book a signed-up reader opened, unless they turned that off. The database is asked again, in case they did so a moment ago. */

@@ -177,7 +177,7 @@ test("the maps link writers, themes and verses", async () => {
   assert.doesNotMatch(await page("/gen/1/2"), /id="map"/);
 });
 
-test("the private site draws the map of ideas, the public one keeps the smaller map", async () => {
+test("the private site draws the map of ideas; without the sign-up the public one keeps the smaller map", async () => {
   const signedIn = (p) => page(p, "private", { access: { aud: "x" } });
   const load = (sql) => DB.batch(sql.replace(/--.*$/gm, "").split(/;\s*\n|;$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
   assert.match(await signedIn(""), /Not drawn|Choose a dot or a line/); // before the tables are loaded
@@ -197,7 +197,10 @@ INSERT INTO atlas VALUES (1,':[]}'),(0,'{"themes"');`);
   assert.match(w, /1 comment using a word related to <a href="\/wisdom\/ideas\/T0301">/);
   assert.match(w, /&lt;b&gt;<mark>One<\/mark>/);
   assert.match(await page(""), /Choose a dot or a line/); // the public site stays as it was
-  for (const p of ["/writers?name=Origen&words=T0301", "/atlas.json"]) assert.equal((await get(p)).status, 404);
+  assert.equal((await get("/atlas.json")).status, 404); // without the sign-up nobody can tell what visitors may see
+  const open = await page("/writers?name=Origen&words=T0301");
+  assert.match(open, /<mark>One<\/mark>/);
+  assert.doesNotMatch(open, /HIDDEN/);
 });
 
 test("a quotation counts only where the full text it comes from is not on the same verse", async () => {

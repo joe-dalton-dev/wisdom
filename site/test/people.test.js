@@ -696,3 +696,40 @@ test("a sign-up keeps the country it came from, and the state in the US", async 
   assert.match(list, /United States, OH/);
   assert.match(list, /Germany: \d/);
 });
+
+test("the map of ideas shows visitors only the texts and books that a sign-up opens", async () => {
+  const load = (sql) => DB.batch(sql.split(/;\s*\n|;\s*$/).filter((x) => x.trim()).map((x) => DB.prepare(x)));
+  const map = { themes: [], texts: ["free", "nc", "unchecked", "closed", "odd"].map((slug) => [`Text ${slug}`, "", 0, 9, "English", slug, ""]), books: ["john", "matthew", "newbook"].map((id) => ({ id })), richest: [[[0, 2], [2, 1]]] };
+  await load(`${file("../echoes.sql")}
+INSERT INTO echo_ties VALUES ('john','Writer john','T0301',0,1),('matthew','Writer matthew','T0301',0,1),('newbook','Writer newbook','T0301',0,1);
+${file("../atlas.sql")}
+INSERT INTO atlas VALUES (0,'${JSON.stringify(map)}');`);
+  const levels = Object.fromEntries((await PEOPLE.prepare("SELECT what, level FROM levels").all()).results.map((x) => [x.what, x.level]));
+  await PEOPLE.batch([["book:john", "visitor"], ["book:matthew", "member"], ["texts:free", "member"], ["texts:noncommercial", "member"]].map((x) => PEOPLE.prepare("INSERT OR REPLACE INTO levels (what, level) VALUES (?, ?)").bind(...x)));
+  const seen = async (b) => {
+    const page = await b.get(""), r = await b.get("/atlas.json"), { map, live } = JSON.parse(r.text);
+    assert.match(page.text, /<section id="atlas"/);
+    assert.match(page.headers.get("content-security-policy"), /script-src 'self'/);
+    return { r, live, texts: map.texts.map((t) => t && t[5]), books: map.books.map((x) => x.id), counted: Object.keys(live.books), writers: live.writers.map((w) => w[0]) };
+  };
+  const out = browser(), a = await seen(out);
+  assert.deepEqual(a.texts, ["free", "nc", null, null, null]);
+  assert.deepEqual([a.books, a.counted], [["john", "matthew"], ["john", "matthew"]]);
+  assert.deepEqual(a.writers, ["Writer john"]); // comments on a book that is still closed to them are not counted
+  assert.deepEqual([a.live.sign.texts, a.live.sign.books.includes("matthew"), a.live.sign.books.includes("john")], [true, true, false]);
+  assert.doesNotMatch(a.r.text, /newbook|unchecked|closed|odd/);
+  assert.match(a.r.headers.get("cache-control"), /private/);
+  const member = browser();
+  await signUp(member, "map@example.com");
+  const m = await seen(member);
+  assert.deepEqual([m.texts, m.writers, m.live.sign], [a.texts, ["Writer john", "Writer matthew"], { texts: false, books: [] }]);
+  const europe = await seen(browser("public", {}, "192.0.2.9", { country: "DE", continent: "EU" })); // titles stay listed there, the words don't
+  assert.deepEqual([europe.texts, europe.books], [a.texts, a.books]);
+  const tester = browser("private", access("tester@example.com")), t = await seen(tester);
+  assert.deepEqual([t.texts.length, t.texts.includes(null), t.books.length], [5, false, 3]);
+  await tester.post("/view", { as: "visitor" });
+  assert.deepEqual((await seen(tester)).texts, a.texts);
+  await load("DROP TABLE atlas;\nDROP TABLE echoes;\nDROP TABLE echo_ties;");
+  await PEOPLE.prepare("DELETE FROM levels").run();
+  await PEOPLE.batch(Object.entries(levels).map((x) => PEOPLE.prepare("INSERT INTO levels (what, level) VALUES (?, ?)").bind(...x)));
+});

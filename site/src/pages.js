@@ -1,6 +1,7 @@
 import style from "./style.css";
 import { css, greekIn, html, marked, markedAll, licence } from "./html.js";
 import { atlas, hasAtlas } from "./atlas.js";
+import { MARK } from "./europe.js";
 import { subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, PLEDGE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
@@ -198,7 +199,7 @@ export async function home(s) {
   const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
-  const ideasMap = !s.open && (await hasAtlas(s.db)); // the private site draws the whole collection
+  const ideasMap = await hasAtlas(s);
   const map = ideasMap ? null : web(await ties(s.db, { visible: visible(s), visibleSource: visibleSource(s), on: "1" }));
   return layout(s, TITLE, "Home", html`<div class="hero">${WAVES}
 <div class="wrap two"><div class="start">${MISSION}
@@ -573,11 +574,11 @@ const A_PAGE = 60;
 // The notes whose WRITER is ?1, found by index: from collections that quote them, and from their own works. The + keeps SQLite from reading every note without a voice.
 const BY = "SELECT x.id FROM notes x WHERE x.voice = ?1 UNION ALL SELECT x.id FROM sources a JOIN notes x ON x.source = a.id WHERE a.author = ?1 AND +x.voice = ''";
 /** Everything here by one writer, in their own works and in collections: ?name=, ?theme= for verses with that theme, or ?words= for comments
- *  that use a word related to it (private site only), and ?page=. */
+ *  that use a word related to it, and ?page=. */
 export async function writer(s) {
   const name = s.query.get("name") ?? "", words = s.query.get("words") ?? "", theme = words || (s.query.get("theme") ?? ""), page = Math.max(1, parseInt(s.query.get("page"), 10) || 1);
   if (!name) return null; // an empty name would match every note without a voice
-  if (words && (s.open || !(await first(s, "SELECT 1 FROM sqlite_master WHERE name = 'echoes'")))) return null;
+  if (words && !(await first(s, "SELECT 1 FROM sqlite_master WHERE name = 'echoes'"))) return null;
   const tells = words ? "EXISTS (SELECT 1 FROM echoes e WHERE e.theme = ?2 AND e.note = n.id)" : "EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ?2 AND f.kind = 'theme' AND f.in_passing = 0)";
   const [ids, label] = await Promise.all([
     all(s, `SELECT n.id FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
@@ -594,7 +595,7 @@ export async function writer(s) {
   const by = Map.groupBy(rows, (r) => r.id);
   // The words around the related one, so that it can be judged at a glance. "from" is where they start in the comment.
   const said = new Map(words && (await all(s, `SELECT e.note, e.field, e.start, e.length, MAX(0, e.start - 120) "from", substr(CASE e.field WHEN 'text' THEN n.text WHEN 'original' THEN n.original ELSE n.title END, MAX(0, e.start - 120) + 1, ${CUT}) part
-    FROM echoes e JOIN notes n ON n.id = e.note WHERE e.theme = ?2 AND e.note IN (SELECT value FROM json_each(?1))`, JSON.stringify(here), words)).map((e) => [e.note, e]));
+    FROM echoes e JOIN notes n ON n.id = e.note WHERE e.theme = ?2 AND e.note IN (SELECT value FROM json_each(?1))`, JSON.stringify(here), words)).filter((e) => e.part && !e.part.includes(MARK)).map((e) => [e.note, e])); // not where the words are blocked in Europe
   const around = (e) => html`${e.from > 0 && "… "}${marked(e.part, e.start - e.from, e.length)}${e.part.length === CUT && " …"}`;
   const lived = rows.find((r) => r.voice_lived)?.voice_lived || rows.find((r) => !r.voice)?.lived;
   const to = (n) => `?name=${encodeURIComponent(name)}${theme && `&${words ? "words" : "theme"}=${encodeURIComponent(theme)}`}${n > 1 ? `&page=${n}` : ""}`;

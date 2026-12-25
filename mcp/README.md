@@ -52,7 +52,7 @@ Each hour the indexer compares what it has with the two source databases and rep
 
 ## The map of ideas
 
-The first page of the private site shows how far the words of each theme stand out in every text. The counts come from the full-text index:
+The first page of the site shows how far the words of each theme stand out in every text. The counts come from the full-text index:
 
 1. `node mcp/atlas/questions.js > questions.sql` writes the word lists as a table `atlas_questions`, one row per theme and language. Load it into the index database for the time of the count, and drop it afterwards.
 2. For each row: `SELECT rowid / 10000000000 t, COUNT(*) n FROM words WHERE words MATCH (SELECT match FROM atlas_questions WHERE rowid = ?) GROUP BY 1`. Save the answers as COUNTS.json, a list of `[theme, language, "text:count text:count ..."]`. All of it reads about 14 million rows.

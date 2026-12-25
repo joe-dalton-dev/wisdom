@@ -1,4 +1,4 @@
--- The "related words" links of the map on the first page (private site only). Filled by mcp/echoes.js, apart from the rest of the graph,
+-- The "related words" links of the map on the first page. Filled by mcp/echoes.js, apart from the rest of the graph,
 -- so that loading a book leaves them alone. The site works without these tables: it then draws only the links from the labels.
 DROP TABLE IF EXISTS echoes;
 DROP TABLE IF EXISTS echo_ties;

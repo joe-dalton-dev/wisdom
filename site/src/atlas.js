@@ -1,12 +1,13 @@
-// The map of ideas on the first page of the private site: every text as a dot, lit up by the words and the labels of one idea.
+// The map of ideas on the first page: every text as a dot, lit up by the words and the labels of one idea.
 // The map itself is stored ready to draw (atlas.sql). What can change with a new label or comment is counted at each visit.
 import { css, html } from "./html.js";
 import { CSS, SCRIPT_AT } from "./atlas-client.js";
+import { cleared } from "./texts.js";
 
 const FIRST = "Impermanence & cycles"; // the idea it opens with
 
-/** Whether the tables of the map and of the related words are loaded. */
-export const hasAtlas = async (db) => (await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table' AND name IN ('atlas', 'echo_ties')").first()).n === 2;
+/** Whether to draw the map: its tables are loaded, and it is known what visitors may see (that comes with the sign-up). */
+export const hasAtlas = async (s) => (!s.open || Boolean(s.opens && s.texts)) && (await s.db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type = 'table' AND name IN ('atlas', 'echo_ties')").first()).n === 2;
 
 export const atlas = (shelf) => html`<section id="atlas" data-shelf="${shelf}" data-idea="${FIRST}"><style>${css(CSS)}</style>
 <div class="head"><h2>Where <span id="atlas-total">thousands of</span> texts speak of <select id="atlas-idea" aria-label="Idea"><option>${FIRST}</option></select></h2>
@@ -20,15 +21,26 @@ export const atlas = (shelf) => html`<section id="atlas" data-shelf="${shelf}" d
 <p>Blue marks the labelled books, where AI read every passage and labelled what it is about. Brighter blue means a larger share of passages with that label.</p></div>
 <script src="${SCRIPT_AT}" defer></script></section>`;
 
-/** The data as JSON text. The stored part is passed on as it is, because reading it would cost more than sending it. */
-export async function atlasData(db) {
-  const [parts, sizes, labels, writers] = await db.batch([
-    db.prepare("SELECT body FROM atlas ORDER BY part"),
-    db.prepare("SELECT book, COUNT(*) n FROM passages GROUP BY book"),
-    db.prepare("SELECT p.book, f.label, COUNT(DISTINCT p.id) n FROM findings f JOIN passages p ON p.id = f.passage WHERE f.kind = 'theme' AND f.in_passing = 0 GROUP BY p.book, f.label"),
-    db.prepare("SELECT writer, theme, SUM(sem) sem, SUM(syn) syn FROM (SELECT writer, theme, n sem, 0 syn FROM ties WHERE theme <> '' UNION ALL SELECT writer, theme, 0, n FROM echo_ties) GROUP BY writer, theme"),
+/** The data as JSON text. Testers get the whole map. Visitors get it without the texts and books that no one can read after signing up;
+    what else asks for the sign-up is in `sign`. The early writers' comments are those this visitor may read. */
+export async function atlasData(s, visible) {
+  const all = async (sql, db = s.db) => (await db.prepare(sql).all()).results;
+  const opens = s.open ? { open: true, ...s.opens } : { open: false, books: null };
+  const [parts, sizes, labels, writers, texts] = await Promise.all([
+    all("SELECT body FROM atlas ORDER BY part"),
+    all(`SELECT p.book, COUNT(*) n FROM passages p JOIN books b ON b.id = p.book WHERE ${visible(opens)} GROUP BY p.book`),
+    all(`SELECT p.book, f.label, COUNT(DISTINCT p.id) n FROM findings f JOIN passages p ON p.id = f.passage JOIN books b ON b.id = p.book WHERE f.kind = 'theme' AND f.in_passing = 0 AND ${visible(opens)} GROUP BY p.book, f.label`),
+    all(`SELECT writer, theme, SUM(sem) sem, SUM(syn) syn FROM (SELECT book, published, writer, theme, n sem, 0 syn FROM ties WHERE theme <> '' UNION ALL SELECT book, published, writer, theme, 0, n FROM echo_ties) t
+      JOIN books b ON b.id = t.book WHERE ${visible(s)}${s.open && !s.books ? " AND t.published = 1" : ""} GROUP BY writer, theme`),
+    s.open ? all(`SELECT slug FROM texts WHERE ${cleared(opens)}`, s.texts) : null,
   ]);
-  const books = Object.fromEntries(sizes.results.map((b) => [b.book, { n: b.n, themes: {} }]));
-  for (const l of labels.results) books[l.book].themes[l.label] = l.n;
-  return `{"map":${parts.results.map((p) => p.body).join("")},"live":${JSON.stringify({ books, writers: writers.results.map((w) => [w.writer, w.theme, w.sem, w.syn]) })}}`;
+  const books = Object.fromEntries(sizes.map((b) => [b.book, { n: b.n, themes: {} }]));
+  for (const l of labels) books[l.book].themes[l.label] = l.n;
+  const live = { books, writers: writers.map((w) => [w.writer, w.theme, w.sem, w.syn]), sign: { texts: Boolean(s.lockedTexts), books: s.locked ?? [] } };
+  const stored = parts.map((p) => p.body).join("");
+  if (!texts) return `{"map":${stored},"live":${JSON.stringify(live)}}`; // passed on as it is, because reading it would cost more than sending it
+  const map = JSON.parse(stored), may = new Set(texts.map((t) => t.slug));
+  map.texts = map.texts.map((t) => (may.has(t[5]) ? t : null)); // the others keep their place, because the lists of the richest texts count on it
+  map.books = map.books.filter((b) => books[b.id]);
+  return JSON.stringify({ map, live });
 }

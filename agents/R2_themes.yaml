@@ -1,6 +1,6 @@
 # Agent card: R2 reader for themes and topics (two readers and a judge, see pipeline/panel.py). Change anything -> bump `version`.
 id: R2_themes
-version: 0.3.0
+version: 0.4.0
 level: 1
 base: _base.md@0.2.0
 unit: sentence
@@ -30,7 +30,7 @@ task: |
   - Tag a theme when the sentence rejects, questions or reverses it, not only when it affirms it.
   - Boundaries that careful annotators have disagreed on:
       - Revelation & scripture needs revealed truth, scripture or a messenger's authority as such. Being "sent",
-        a sign, a miracle or a prediction is not enough by itself.
+        a sign, a miracle or a prediction is not enough by itself (see Miracles, omens & prophecy).
       - Providence needs God steering events or people: God choosing, giving or drawing people counts.
         Doing the will of a sender is Authority & obedience.
       - Knowledge & ignorance needs insight or delusion about how things are. Not understanding a remark, not
@@ -51,6 +51,20 @@ task: |
         Three themes at most, and an example that is only named earns none.
       - Sin & transgression needs wrongdoing named as such, not a bad deed that is only told.
       - Truthfulness is honesty as a value; a lie that is judged goes to the topic Lying & deceit.
+      - Two themes also count when they are only told: Miracles, omens & prophecy, and Spirits, angels & demons. The
+        words of the target must themselves show the wonder, sign, omen or prediction, or the spirit acting or being
+        dealt with. Someone who is amazed, a verse that leads up to it, or a spirit named in passing earns none.
+      - Near pairs. Give both only when separate words of the target carry each; otherwise the one that fits best:
+          Contentment & moderation is having enough; Self-discipline is holding back; Desire & attachment is craving
+            as bondage; Envy & greed is resenting or wanting what others have, or wanting ever more goods.
+          Love of others is good will to anyone; Compassion & mercy needs someone who suffers or is in need.
+          Evil & temptation is the pull toward wrong or its source; Sin & transgression is the wrong itself.
+          Virtue & the highest good is what goodness is or is worth; Happiness & the good life is what makes a life
+            happy; Purpose of life is what a life is for; Self-cultivation is how one becomes better.
+          Soul, mind & body is what the soul is and how it stands to the body; Self & ego is what "I" am.
+          Knowledge & ignorance is a person deluded or seeing truly; Appearance & reality is the world not being what
+            it seems; Doubt & the limits of knowledge is whether it can be known; Reason & argument is how to think.
+          Wisdom is knowing how to live. Give it beside one of these four only when living well is also stated.
   - span: the few words of the target that carry the label, copied exactly.
   - proposal: only when the sentence clearly carries an idea that no listed theme covers. Give a short label,
     a one-line reason and the span. Otherwise all three proposal fields are empty strings.

@@ -30,7 +30,7 @@ from .verify import verify
 
 READERS = [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "medium")]
 STEPS = {"R2": "J2", "R3": "J3", "R5": "J5"}  # reader card -> judge card
-SYSTEM_TOKENS = {"R2": 14300, "R3": 6600, "R5": 2200}  # length of the cached instructions, from the John ledger
+SYSTEM_TOKENS = {"R2": 17600, "R3": 6600, "R5": 2200}  # length of the cached instructions, from the John ledger; R2 raised by its length for theme list 0.8.0
 PARTS = (1, 10, 50)  # requests in the first, the second and every later batch of a step
 CENTRAL = 2  # salience from which a label counts as a finding; 1 = in passing
 

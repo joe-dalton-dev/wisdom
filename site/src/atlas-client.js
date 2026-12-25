@@ -15,6 +15,7 @@ export const CSS = `#atlas{--bg:#14283d;--up:#1c3550;--edge:#34506d;--ink:#eef4f
 & input{margin:0;font:inherit;font-size:16px;min-height:44px;padding:0 12px;background:var(--up);color:var(--ink);border:1px solid var(--edge);border-radius:4px;width:250px}& input::placeholder{color:var(--soft);opacity:1}
 & .find{position:relative}& .find input{display:block}& .find ul{position:absolute;z-index:5;top:46px;left:0;width:min(420px,88vw);margin:0;padding:4px 0;list-style:none;background:#fff;color:#14283d;border-radius:4px;box-shadow:0 8px 30px #0008}
 & .find li{margin:0}& .find li button,& .find li p{width:100%;margin:0;padding:8px 14px}& .find li button:is(:hover,:focus){background:#e6edf3}& .find small{display:block;color:#3d5a78}
+&.safe{--syn:#d6c24e}&.safe :is(.sem,.ring,td i){border-radius:1px}
 & :focus-visible{outline:3px solid #ffd97a;outline-offset:2px}
 & .two-parts{display:grid;grid-template-columns:minmax(0,1fr) 400px;border-top:1px solid var(--edge)}
 & .two-parts>div{position:relative;min-width:0}& .area{position:relative;height:clamp(560px,calc(100vh - 60px),900px)}& canvas{display:block;width:100%;height:100%}
@@ -40,7 +41,12 @@ export const CSS = `#atlas{--bg:#14283d;--up:#1c3550;--edge:#34506d;--ink:#eef4f
 function client() {
   const own = new URL(".", document.currentScript.src).pathname; // "/" on a domain of its own, "/wisdom/" elsewhere
   const root = document.getElementById("atlas"), shelf = root.dataset.shelf, $ = (id) => root.querySelector(`#atlas-${id}`);
-  const SYN = ["#3a546f", "#4d5a6c", "#6d5c63", "#a35f4c", "#e57048", "#ffbd9c"], SEM = ["#24425f", "#2b5c8c", "#4a98e0", "#a5d3ff"], BRIGHT = ["#e57048", "#ffbd9c", "#a5d3ff"];
+  const SEM = ["#24425f", "#2b5c8c", "#4a98e0", "#a5d3ff"], KEEP = "atlas-colorblind";
+  // The colors for the words: orange, or for colorblind readers yellow, whose steps differ in lightness by about the same each time, so they
+  // hold in every kind of color blindness and in gray. Labelled books are squares then. `dark` are the colors that need dark letters.
+  const ORANGE = { word: "Orange", syn: ["#3a546f", "#4d5a6c", "#6d5c63", "#a35f4c", "#e57048", "#ffbd9c"], dark: ["#e57048", "#ffbd9c", "#a5d3ff"] };
+  const YELLOW = { word: "Yellow", syn: ["#33506e", "#4a6076", "#75786f", "#a39a66", "#d6c24e", "#fff3a0"], dark: ["#a39a66", "#d6c24e", "#fff3a0", "#4a98e0", "#a5d3ff"] };
+  let safe = false, { word: WORD, syn: SYN, dark: DARK } = ORANGE;
   const FREE = " (with a free account)";
   const LEVEL = ["None of its words", "Fewer of its words than average", "About as many of its words as average", "More of its words than average", "Far more of its words than average", "Among the texts richest in its words"];
   const SHORT = { bible: "Bible", christian: "Christian", asian: "Japan & Asia", "ancient-east": "Egypt & Mesopotamia", european: "European legends", modern: "Modern philosophy", "new-movements": "New movements", esoteric: "Esoteric", hindu: "Hindu, Jain, Sikh", pacific: "Pacific", gnostic: "Gnostic" };
@@ -49,6 +55,22 @@ function client() {
   const canvas = $("canvas"), g = canvas.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   // idea = place in themes; at = the tradition we are in; picked = {text} or {book}; eye = the middle of the picture and how far we are in
   let D, idea = 0, mode = "both", view = "map", at = null, picked = null, eye, W = 0, H = 0, hover = null, usual, moving;
+
+  function colors(on) {
+    safe = on;
+    ({ word: WORD, syn: SYN, dark: DARK } = on ? YELLOW : ORANGE);
+    root.classList.toggle("safe", on);
+    $("safe").setAttribute("aria-pressed", on);
+    $("word").textContent = WORD;
+    $("squares").hidden = !on;
+  }
+  // The choice stays in this browser. Without storage (some private windows) it lasts until the page is left.
+  try { colors(localStorage.getItem(KEEP) === "1"); } catch { colors(false); }
+  $("safe").onclick = () => {
+    colors(!safe);
+    try { localStorage.setItem(KEEP, safe ? "1" : "0"); } catch {}
+    if (D) show();
+  };
 
   fetch(`${own}atlas.json`).then((r) => { if (!r.ok) throw new Error(`atlas.json ${r.status}`); return r.json(); }).then((d) => { D = ready(d); start(); })
     .catch((e) => { console.error(e); $("side").innerHTML = "<p>The map did not load. Please reload the page.</p>"; });
@@ -159,6 +181,7 @@ function client() {
     return lines;
   }
   const disc = (x, y, r, fill) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); };
+  const square = (x, y, r, fill) => { g.beginPath(); g.rect(x - r * 0.86, y - r * 0.86, r * 1.72, r * 1.72); g.fillStyle = fill; g.fill(); };
   const line = (width, stroke) => { g.lineWidth = width; g.strokeStyle = stroke; g.stroke(); };
   function draw() {
     if (!D || !W) return;
@@ -169,7 +192,7 @@ function client() {
     for (const o of D.dots) {
       const x = sx(o.x), y = sy(o.y), r = Math.max(0.8, o.r * s * 0.94);
       if (x < -r || y < -r || x > W + r || y > H + r) continue;
-      disc(x, y, r, color(o));
+      (safe && o.book !== undefined ? square : disc)(x, y, r, color(o));
       if (o.book !== undefined && mode !== "syn") line(Math.max(1, r * 0.12), "#a5d3ff");
       if (o === picked || o === hover?.o) line(2.5, "#fff");
     }
@@ -202,10 +225,10 @@ function client() {
       if (r < 19 || x < 0 || y < 0 || x > W || y > H) continue;
       const size = Math.min(14, Math.max(10.5, r / 3));
       g.font = `400 ${size}px Jost,sans-serif`;
-      const all = wrap(o.title, r * 1.75), lines = all.slice(0, Math.max(1, Math.floor((r * 1.4) / size))), cut = lines.length < all.length;
-      if ((cut && r < 34) || lines.some((l) => g.measureText(l).width > r * 2.05)) continue; // half a name in a small dot says nothing
+      const boxed = safe && o.book !== undefined, all = wrap(o.title, r * (boxed ? 1.45 : 1.75)), lines = all.slice(0, Math.max(1, Math.floor((r * 1.4) / size))), cut = lines.length < all.length;
+      if ((cut && r < 34) || lines.some((l) => g.measureText(l).width > r * (boxed ? 1.66 : 2.05))) continue; // half a name in a small dot says nothing
       if (cut) lines[lines.length - 1] += "…";
-      g.fillStyle = BRIGHT.includes(color(o)) ? "#14283d" : "#eef4fa";
+      g.fillStyle = DARK.includes(color(o)) ? "#14283d" : "#eef4fa";
       lines.forEach((l, i) => g.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * 1.05 + size * 0.35));
     }
   }
@@ -299,7 +322,7 @@ function client() {
     const sem = mode !== "syn", syn = mode !== "sem", lands = D.here.map((d) => [D.grid[d][idea], d]).filter(([v]) => v).sort((a, b) => b[0] - a[0]).slice(0, 7), rich = D.richest[idea].filter(([i]) => !D.traditions[D.byPlace.get(i).d].away).slice(0, 6);
     const books = byShare(D.books.filter((b) => !D.traditions[b.d].away)).slice(0, 6), of = (w) => (sem ? w.sem[idea] : 0) + (syn ? w.syn[idea] : 0), writers = D.writers.filter(of).sort((a, b) => of(b) - of(a)).slice(0, 6), most = Math.max(1, ...writers.flatMap((w) => [sem ? w.sem[idea] : 0, syn ? w.syn[idea] : 0]));
     const pair = (w, kind, param) => (w[kind][idea] ? `<a class="pair" href="${own}writers?name=${encodeURIComponent(w.name)}&amp;${param}=${encodeURIComponent(theme.id)}" aria-label="${num(w[kind][idea])} comments by ${esc(w.name)}, ${kind === "sem" ? "on passages with the label" : "using its words"}">${fill((100 * w[kind][idea]) / most, kind)}<b>${num(w[kind][idea])}</b></a>` : "");
-    return `<h3>${esc(theme.name)}</h3><p>${esc(theme.about)} <a href="${own}ideas/${encodeURIComponent(theme.id)}">See the labelled passages</a></p>${syn ? `<p>Its words appear in ${num(D.found[idea])} of the ${num(D.read)} texts in English, Greek or Latin.</p>${lands.length ? `<h4>Where its words are most common</h4>${lands.map(([v, d]) => row(`data-d="${d}"`, D.traditions[d].name, times(v), 100 * Math.sqrt(v / lands[0][0]))).join("")}<p class="small">Compared with the whole collection.</p>` : ""}${rich.length ? `<h4>Texts richest in its words</h4>${rich.map(([i, v]) => row(`data-text="${i}"`, D.byPlace.get(i).title, times(v), 100 * Math.sqrt(v / rich[0][1]), "syn", D.byPlace.get(i).by)).join("")}` : ""}` : ""}${sem ? `<h4>Labelled books with the largest share</h4>${shares(books) || "<p>No labelled book carries it yet.</p>"}` : ""}${writers.length ? `<h4>Early writers and their comments</h4>${writers.map((w) => `<div class="row"><span>${esc(w.name)}</span>${sem ? pair(w, "sem", "theme") : ""}${syn ? pair(w, "syn", "words") : ""}</div>`).join("")}<p class="small">${sem ? "Blue: comments on passages with the label. " : ""}${syn ? "Orange: comments that use its words." : ""}</p>` : ""}`;
+    return `<h3>${esc(theme.name)}</h3><p>${esc(theme.about)} <a href="${own}ideas/${encodeURIComponent(theme.id)}">See the labelled passages</a></p>${syn ? `<p>Its words appear in ${num(D.found[idea])} of the ${num(D.read)} texts in English, Greek or Latin.</p>${lands.length ? `<h4>Where its words are most common</h4>${lands.map(([v, d]) => row(`data-d="${d}"`, D.traditions[d].name, times(v), 100 * Math.sqrt(v / lands[0][0]))).join("")}<p class="small">Compared with the whole collection.</p>` : ""}${rich.length ? `<h4>Texts richest in its words</h4>${rich.map(([i, v]) => row(`data-text="${i}"`, D.byPlace.get(i).title, times(v), 100 * Math.sqrt(v / rich[0][1]), "syn", D.byPlace.get(i).by)).join("")}` : ""}` : ""}${sem ? `<h4>Labelled books with the largest share</h4>${shares(books) || "<p>No labelled book carries it yet.</p>"}` : ""}${writers.length ? `<h4>Early writers and their comments</h4>${writers.map((w) => `<div class="row"><span>${esc(w.name)}</span>${sem ? pair(w, "sem", "theme") : ""}${syn ? pair(w, "syn", "words") : ""}</div>`).join("")}<p class="small">${sem ? "Blue: comments on passages with the label. " : ""}${syn ? `${WORD}: comments that use its words.` : ""}</p>` : ""}`;
   }
   function table() {
     let family = "";

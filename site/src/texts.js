@@ -54,19 +54,21 @@ export async function texts(s, layout) {
 export async function text(s, layout, slug) {
   const t = shown(s) && (await find(s, slug));
   if (!t) return null;
-  const [chapters, others] = await Promise.all([
+  const [chapters, others, inside] = await Promise.all([
     all(s, "SELECT n, key, title, passages FROM chapters WHERE text = ? ORDER BY n", t.id),
     all(s, `SELECT x.slug, x.title, x.author, x.language, l.partly, 1 original FROM links l JOIN texts x ON x.id = l.original WHERE l.translation = ?1 AND ${cleared(s, "x.")}
       UNION ALL SELECT x.slug, x.title, x.author, x.language, l.partly, 0 FROM links l JOIN texts x ON x.id = l.translation WHERE l.original = ?1 AND ${cleared(s, "x.")}`, t.id),
+    all(s, `SELECT x.slug, x.title book, x.author, c.n, c.key, c.title FROM within w JOIN texts x ON x.id = w.book JOIN chapters c ON c.text = x.id AND c.n = w.n WHERE w.original = ? AND x.withheld = '' AND ${cleared(s, "x.")} ORDER BY x.id, c.n`, t.id),
   ]);
   const list = (rows, head) => rows.length > 0 && html`<h2>${head}</h2><ul class="plain">${rows.map((x) => html`<li><a href="/wisdom/texts/${x.slug}">${x.title}</a> <span class="src">${[x.author, x.language, x.partly === 1 && "only part of it"].filter(Boolean).join(", ")}</span></li>`)}</ul>`;
   return layout(s, t.title, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts">All texts</a></p><h1 class="long">${t.title}</h1>${about(t)}${credit(t)}
 ${t.withheld ? html`<p class="note">${t.withheld}</p>` : html`<p class="src">${NOT_LABELLED}</p><p><a class="btn main" href="/wisdom/texts/${t.slug}/1/read">Start reading</a></p>`}
 ${list(others.filter((x) => x.original === 1), "The original")}${list(others.filter((x) => x.original === 0), "Translations")}
+${inside.length > 0 && html`<h2>Older English translations of this work</h2><p class="src">Each is a chapter of a larger book, and may follow another copy than this one.</p><ul class="plain">${inside.map((x) => html`<li><a href="/wisdom/texts/${x.slug}/${x.n}">${name(x)}</a> <span class="src">${x.book}${x.author && `, ${x.author}`}</span></li>`)}</ul>`}
 ${!t.withheld && html`<h2>${plural(chapters.length, "part")}</h2><ol class="plain parts">${chapters.map((c) => html`<li><a href="/wisdom/texts/${t.slug}/${c.n}">${name(c)}</a> <span class="src">${plural(c.passages, "passage")}</span></li>`)}</ol>`}</div>`);
 }
 
-const passage = (p, t) => (p.kind === "h" ? html`<h3 lang="${t.lang}" dir="${t.direction}">${p.body}</h3>` : p.kind === "s" ? html`<p class="src" lang="${t.lang}">${p.body}</p>` : html`<p class="${t.translation === 1 || t.lang === "en" ? "tr" : "or small"}" lang="${t.lang}" dir="${t.direction}">${p.body.split("\n").map((x, i) => html`${i > 0 && html`<br>`}${x}`)}</p>`);
+const passage = (p, t) => (p.kind === "h" ? html`<h3 lang="${t.lang}" dir="${t.direction}">${p.body}</h3>` : ["s", "n"].includes(p.kind) ? html`<p class="src${p.kind === "n" && " remark"}" lang="${t.lang}" dir="${t.direction}">${p.body}</p>` : html`<p class="${t.translation === 1 || t.lang === "en" ? "tr" : "or small"}" lang="${t.lang}" dir="${t.direction}">${p.body.split("\n").map((x, i) => html`${i > 0 && html`<br>`}${x}`)}</p>`);
 
 /** Rows of the page: passages with the same number stand side by side. A translation numbered more coarsely, such as prose beside
     lines of verse, stands beside the first line it covers. Rows without a number follow the one before. */
@@ -138,7 +140,7 @@ export async function part(s, layout, slug, n) {
   const to = (k) => `/wisdom/texts/${slug}/${c.n}?${pick && s.query.get("book") ? `book=${pick.slug}&` : ""}page=${k}`;
   const line = (ref, body) => html`<article class="verse"><span class="num">${ref}</span><div>${body}</div></article>`;
   return layout(s, `${t.title}, ${name(c)}`, "Read", html`<div class="wrap texts"><p><a href="/wisdom/texts/${slug}">${t.title}</a></p><h1 class="long">${name(c)}</h1><p class="src">${NOT_LABELLED} ${letters(t)}</p><p><a class="btn" href="/wisdom/texts/${slug}/${c.n}/read">Read it through</a></p>
-${read && player(sounds.filter((r) => r.text === read.id), name(c), read.translation ? read.title : `original ${read.language}`, !read.translation && OTHER_EDITION)}${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. The two are matched by the numbers in their editions.</p>`}
+${read && player(sounds.filter((r) => r.text === read.id), name(c), read.translation ? read.title : `original ${read.language}`, !read.translation && OTHER_EDITION)}${rows && html`<p class="src">${left.language}: ${(left.author || left.title).replace(/\.$/, "")}. ${right.language}: ${(right.author || right.title).replace(/\.$/, "")}. ${/^First Scrolls\b/.test(pick.author) || /^First Scrolls\b/.test(t.author) ? "The English was made for these passages." : "The two are matched by the numbers in their editions."}</p>`}
 ${others.length > 1 && html`<p class="src">Beside it: ${others.map((x, i) => html`${i > 0 && ", "}${x === pick ? html`<b>${x.author || x.title}</b>` : html`<a href="?book=${x.slug}">${x.author || x.title}</a>`}`)}</p>`}
 ${rows ? rows.map((r) => line(r.ref, html`<div class="cols"><div>${(original ? r.theirs : r.ours).map((p) => passage(p, left))}</div><div>${(original ? r.ours : r.theirs).map((p) => passage(p, right))}</div></div>`)) : ours.map((p, i) => line(p.ref !== ours[i - 1]?.ref ? p.ref : "", passage(p, t)))}
 ${steps("Pages", at, last, to)}<nav class="step" aria-label="Parts">${c.n > 1 && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n - 1}">Previous part</a>`}${c.n < t.chapters && html`<a class="btn" href="/wisdom/texts/${slug}/${c.n + 1}">Next part</a>`}</nav>${credit(t)}${rows && credit(pick)}</div>`);

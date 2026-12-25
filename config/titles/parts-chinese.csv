@@ -1,0 +1,690 @@
+id,key,title
+kanripo/Shang Yang/Book of Lord Shang 商君書,KR3c0004_001,"Book 1: Reforming the Law 更法, Cultivating the Wastelands 墾令, Agriculture and War 農戰, Eliminating the Strong 去强"
+kanripo/Shang Yang/Book of Lord Shang 商君書,KR3c0004_002,"Book 2: Discussing the People 說民, Calculating the Land 算地, Opening the Closed 開塞"
+kanripo/Shang Yang/Book of Lord Shang 商君書,KR3c0004_003,"Book 3: Unifying Words 壹言, Setting Up Laws 錯法, Methods of War 戰法, Establishing the Fundamentals 立本, Defending with Troops 兵守, Making Orders Strict 靳令, Refining the Standards 修權"
+kanripo/Shang Yang/Book of Lord Shang 商君書,KR3c0004_004,"Book 4: Attracting People 來民, Compendium of Penalties 刑約, Rewards and Punishments 賞刑, Charting Policies 畫策"
+kanripo/Shang Yang/Book of Lord Shang 商君書,KR3c0004_005,"Book 5: Within the Borders 境內, Weakening the People 弱民, External and Internal 外內, Ruler and Ministers 君臣, Interdicting and Encouraging 禁使, Attention to Law 慎法, Fixing Divisions 定分"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_000,The Qianlong Emperor’s remarks on reading Han Feizi 御製讀韓非子
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_001,"Book 1: First Audience with the King of Qin 初見秦, On Preserving Han 存韓, Difficulty in Speaking 難言, On Favored Ministers 愛臣, The Way of the Ruler 主道"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_002,"Book 2: Having Standards 有度, The Two Handles 二柄, Wielding Power 揚權, The Eight Villainies 八姦"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_003,Book 3: The Ten Faults 十過
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_004,"Book 4: Solitary Indignation 孤憤, The Difficulties of Persuasion 說難, Mr. He 和氏, Ministers Apt to Betray, Molest or Murder the Ruler 姦劫弑臣"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_005,"Book 5: Portents of Ruin 亡徵, Three Precautions 三守, Precautions Within the Palace 備內, Facing South 南面, Pretensions and Heresies 飾邪"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_006,Book 6: Explaining Laozi 解老
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_007,"Book 7: Illustrating Laozi 喻老, Forest of Persuasions, part 1 說林上"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_008,"Book 8: Forest of Persuasions, part 2 說林下, Observing Deeds 觀行, Safety and Danger 安危, The Way to Maintain the State 守道, Using Men 用人, Achievement and Fame 功名, The Great Body 大體"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_009,"Book 9: Inner Collection of Sayings, part 1: The Seven Techniques 內儲說上七術"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_010,"Book 10: Inner Collection of Sayings, part 2: The Six Subtleties 內儲說下六微"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_011,"Book 11: Outer Collection of Sayings, upper left 外儲說左上"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_012,"Book 12: Outer Collection of Sayings, lower left 外儲說左下"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_013,"Book 13: Outer Collection of Sayings, upper right 外儲說右上"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_014,"Book 14: Outer Collection of Sayings, lower right 外儲說右下"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_015,"Book 15: Criticisms, part 1 難一, Criticisms, part 2 難二"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_016,"Book 16: Criticisms, part 3 難三, Criticisms, part 4 難四"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_017,"Book 17: Critique of Power 難勢, Asking About Disputation 問辯, Asking Tian 問田, Deciding Between Two Theories of Law 定法, On Assumed Doubts 說疑, Absurd Encouragements 詭使"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_018,"Book 18: Six Contradictions 六反, Eight Theories 八說, Eight Canons 八經"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_019,"Book 19: The Five Vermin 五蠹, Eminence in Learning 顯學"
+kanripo/Han Fei/Han Feizi 韓非子,KR3c0005_020,"Book 20: Loyalty and Filial Piety 忠孝, The Lord of Men 人主, Making Orders Trim 飭令, Surmising the Mind 心度, Regulations and Distinctions 制分"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_000,The Qianlong Emperor’s remarks on reading Han Feizi 御製讀韓非子
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_001,"Book 1: First Audience with the King of Qin 初見秦, On Preserving Han 存韓, Difficulty in Speaking 難言, On Favored Ministers 愛臣, The Way of the Ruler 主道"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_002,"Book 2: Having Standards 有度, The Two Handles 二柄, Wielding Power 揚權, The Eight Villainies 八姦"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_003,Book 3: The Ten Faults 十過
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_004,"Book 4: Solitary Indignation 孤憤, The Difficulties of Persuasion 說難, Mr. He 和氏, Ministers Apt to Betray, Molest or Murder the Ruler 姦劫弑臣"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_005,"Book 5: Portents of Ruin 亡徵, Three Precautions 三守, Precautions Within the Palace 備內, Facing South 南面, Pretensions and Heresies 飾邪"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_006,Book 6: Explaining Laozi 解老
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_007,"Book 7: Illustrating Laozi 喻老, Forest of Persuasions, part 1 說林上"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_008,"Book 8: Forest of Persuasions, part 2 說林下, Observing Deeds 觀行, Safety and Danger 安危, The Way to Maintain the State 守道, Using Men 用人, Achievement and Fame 功名, The Great Body 大體"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_009,"Book 9: Inner Collection of Sayings, part 1: The Seven Techniques 內儲說上七術"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_010,"Book 10: Inner Collection of Sayings, part 2: The Six Subtleties 內儲說下六微"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_011,"Book 11: Outer Collection of Sayings, upper left 外儲說左上"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_012,"Book 12: Outer Collection of Sayings, lower left 外儲說左下"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_013,"Book 13: Outer Collection of Sayings, upper right 外儲說右上"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_014,"Book 14: Outer Collection of Sayings, lower right 外儲說右下"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_015,"Book 15: Criticisms, part 1 難一, Criticisms, part 2 難二"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_016,"Book 16: Criticisms, part 3 難三, Criticisms, part 4 難四"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_017,"Book 17: Critique of Power 難勢, Asking About Disputation 問辯, Asking Tian 問田, Deciding Between Two Theories of Law 定法, On Assumed Doubts 說疑, Absurd Encouragements 詭使"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_018,"Book 18: Six Contradictions 六反, Eight Theories 八說, Eight Canons 八經"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_019,"Book 19: The Five Vermin 五蠹, Eminence in Learning 顯學"
+kanripo/Han Fei/Han Feizi 韓非子 (with commentary),KR3c0005_020,"Book 20: Loyalty and Filial Piety 忠孝, The Lord of Men 人主, Making Orders Trim 飭令, Surmising the Mind 心度, Regulations and Distinctions 制分"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_000,Preface by Yang Liang 荀子注序
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_001,"Book 1: Encouraging Learning 勸學, Cultivating Oneself 脩身"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_002,"Book 2: Nothing Improper 不苟, Honor and Disgrace 榮辱"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_003,"Book 3: Against Physiognomy 非相, Against the Twelve Masters 非十二子, On Confucius 仲尼"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_004,Book 4: The Achievements of the Ru 儒效
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_005,Book 5: The Regulations of a King 王制
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_006,Book 6: Enriching the State 富國
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_007,Book 7: The True King and the Hegemon 王霸
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_008,Book 8: The Way to Be a Lord 君道
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_009,"Book 9: The Way to Be a Minister 臣道, Attracting Men of Worth 致士"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_010,Book 10: A Debate on Military Affairs 議兵
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_011,"Book 11: Strengthening the State 彊國, Discourse on Heaven 天論"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_012,Book 12: Correct Judgments 正論
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_013,Book 13: Discourse on Ritual 禮論
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_014,Book 14: Discourse on Music 樂論
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_015,Book 15: Undoing Fixation 解蔽
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_016,Book 16: Correct Naming 正名
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_017,"Book 17: Human Nature Is Bad 性惡, The Gentleman 君子"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_018,"Book 18: Working Songs 成相, Rhyme-Prose Poems 賦"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_019,Book 19: The Grand Digest 大略
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_020,"Book 20: The Right-Hand Vessel 宥坐, The Way to Be a Son 子道, Proper Models and Proper Conduct 法行, Duke Ai 哀公, Yao Asked 堯問"
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_021,Papers on the edition of 1068 國子監劄子
+kanripo/Xunzi/Xunzi 荀子,KR3a0002_022,Postface to the reprint of the Song edition 重刋宋台州本荀子跋
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_000,Preface by Yang Liang 荀子注序
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_001,"Book 1: Encouraging Learning 勸學, Cultivating Oneself 脩身"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_002,"Book 2: Nothing Improper 不苟, Honor and Disgrace 榮辱"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_003,"Book 3: Against Physiognomy 非相, Against the Twelve Masters 非十二子, On Confucius 仲尼"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_004,Book 4: The Achievements of the Ru 儒效
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_005,Book 5: The Regulations of a King 王制
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_006,Book 6: Enriching the State 富國
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_007,Book 7: The True King and the Hegemon 王霸
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_008,Book 8: The Way to Be a Lord 君道
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_009,"Book 9: The Way to Be a Minister 臣道, Attracting Men of Worth 致士"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_010,Book 10: A Debate on Military Affairs 議兵
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_011,"Book 11: Strengthening the State 彊國, Discourse on Heaven 天論"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_012,Book 12: Correct Judgments 正論
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_013,Book 13: Discourse on Ritual 禮論
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_014,Book 14: Discourse on Music 樂論
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_015,Book 15: Undoing Fixation 解蔽
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_016,Book 16: Correct Naming 正名
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_017,"Book 17: Human Nature Is Bad 性惡, The Gentleman 君子"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_018,"Book 18: Working Songs 成相, Rhyme-Prose Poems 賦"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_019,Book 19: The Grand Digest 大略
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_020,"Book 20: The Right-Hand Vessel 宥坐, The Way to Be a Son 子道, Proper Models and Proper Conduct 法行, Duke Ai 哀公, Yao Asked 堯問"
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_021,Papers on the edition of 1068 國子監劄子
+kanripo/Xunzi/Xunzi 荀子 (with commentary),KR3a0002_022,Postface to the reprint of the Song edition 重刋宋台州本荀子跋
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_000,Note by the editors of the imperial library 提要
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_001,Book 1: The Substance of the Way 道體
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_002,Book 2: The Pursuit of Learning 爲學
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_003,Book 3: The Extension of Knowledge 致知
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_004,Book 4: Preserving One’s Mind and Nourishing One’s Nature 存養
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_005,Book 5: Overcoming Oneself 克治
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_006,Book 6: The Way to Regulate the Family 家道
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_007,Book 7: Serving or Not Serving in Government 出處
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_008,Book 8: The Principles of Governing 治體
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_009,Book 9: Systems and Institutions 治法
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_010,Book 10: Methods of Handling Affairs 政事
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_011,Book 11: The Way to Teach 教學
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_012,Book 12: Correcting Mistakes and Taking Warning 警戒
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_013,Book 13: Telling Apart Heterodox Doctrines 辨別異端
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄,KR3a0042_014,Book 14: On the Sages and Worthies 總論聖賢
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_000,Note by the editors of the imperial library 提要
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_001,Book 1: The Substance of the Way 道體
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_002,Book 2: The Pursuit of Learning 爲學
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_003,Book 3: The Extension of Knowledge 致知
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_004,Book 4: Preserving One’s Mind and Nourishing One’s Nature 存養
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_005,Book 5: Overcoming Oneself 克治
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_006,Book 6: The Way to Regulate the Family 家道
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_007,Book 7: Serving or Not Serving in Government 出處
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_008,Book 8: The Principles of Governing 治體
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_009,Book 9: Systems and Institutions 治法
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_010,Book 10: Methods of Handling Affairs 政事
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_011,Book 11: The Way to Teach 教學
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_012,Book 12: Correcting Mistakes and Taking Warning 警戒
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_013,Book 13: Telling Apart Heterodox Doctrines 辨別異端
+kanripo/Zhu Xi/Reflections on Things at Hand 近思錄 (with commentary),KR3a0042_014,Book 14: On the Sages and Worthies 總論聖賢
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_000,Preface 淮南鴻烈解叙
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_001,"Book 1: Originating in the Way, part 1 原道訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_002,"Book 2: Originating in the Way, part 2 原道訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_003,"Book 3: Activating the Genuine, part 1 俶眞訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_004,"Book 4: Activating the Genuine, part 2 俶眞訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_005,"Book 5: Celestial Patterns, part 1 天文訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_006,"Book 6: Celestial Patterns, part 2 天文訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_007,"Book 7: Terrestrial Forms, part 1 地形訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_008,"Book 8: Terrestrial Forms, part 2 地形訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_009,"Book 9: Seasonal Rules, part 1 時則訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_010,"Book 10: Seasonal Rules, part 2 時則訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_011,Book 11: Surveying Obscurities 覽冥訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_012,Book 12: Quintessential Spirit 精神訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_013,Book 13: The Basic Warp 本經訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_014,"Book 14: The Ruler’s Techniques, part 1 主術訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_015,"Book 15: The Ruler’s Techniques, part 2 主術訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_016,Book 16: Profound Precepts 繆稱訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_017,Book 17: Integrating Customs 齊俗訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_018,Book 17: closing line 卷之十七
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_019,Book 18: Responses of the Way 道應訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_020,"Book 19: Boundless Discourses, part 1 氾論訓上"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_021,"Book 20: Boundless Discourses, part 2 氾論訓下"
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_022,Book 21: Sayings Explained 詮言訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_023,Book 22: An Overview of the Military 兵略訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_024,Book 23: A Mountain of Persuasions 說山訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_025,Book 24: A Forest of Persuasions 說林訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_026,Book 25: Among Others 人間訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_027,Book 26: Cultivating Effort 脩務訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_028,Book 27: The Exalted Lineage 泰族訓
+kanripo/Liu An/Huainanzi 淮南子,KR5f0018_029,Book 28: An Overview of the Essentials 要略
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_000,Preface 淮南鴻烈解叙
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_001,"Book 1: Originating in the Way, part 1 原道訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_002,"Book 2: Originating in the Way, part 2 原道訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_003,"Book 3: Activating the Genuine, part 1 俶眞訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_004,"Book 4: Activating the Genuine, part 2 俶眞訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_005,"Book 5: Celestial Patterns, part 1 天文訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_006,"Book 6: Celestial Patterns, part 2 天文訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_007,"Book 7: Terrestrial Forms, part 1 地形訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_008,"Book 8: Terrestrial Forms, part 2 地形訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_009,"Book 9: Seasonal Rules, part 1 時則訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_010,"Book 10: Seasonal Rules, part 2 時則訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_011,Book 11: Surveying Obscurities 覽冥訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_012,Book 12: Quintessential Spirit 精神訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_013,Book 13: The Basic Warp 本經訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_014,"Book 14: The Ruler’s Techniques, part 1 主術訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_015,"Book 15: The Ruler’s Techniques, part 2 主術訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_016,Book 16: Profound Precepts 繆稱訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_017,Book 17: Integrating Customs 齊俗訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_018,Book 17: closing line 卷之十七
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_019,Book 18: Responses of the Way 道應訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_020,"Book 19: Boundless Discourses, part 1 氾論訓上"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_021,"Book 20: Boundless Discourses, part 2 氾論訓下"
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_022,Book 21: Sayings Explained 詮言訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_023,Book 22: An Overview of the Military 兵略訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_024,Book 23: A Mountain of Persuasions 說山訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_025,Book 24: A Forest of Persuasions 說林訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_026,Book 25: Among Others 人間訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_027,Book 26: Cultivating Effort 脩務訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_028,Book 27: The Exalted Lineage 泰族訓
+kanripo/Liu An/Huainanzi 淮南子 (with commentary),KR5f0018_029,Book 28: An Overview of the Essentials 要略
+kanripo/Mozi/Mozi 墨子,KR5f0010_001,"Book 1: Befriending the Learned 親士, Self-Cultivation 脩身, On Dyeing 所染, Standards and Rules 法儀, Seven Causes of Anxiety 七患, Eschewing Faults 辭過, Threefold Argument 三辯"
+kanripo/Mozi/Mozi 墨子,KR5f0010_002,"Book 2: Exalting Worthiness, parts 1 to 3 尚賢"
+kanripo/Mozi/Mozi 墨子,KR5f0010_003,"Book 3: Exalting Unity, parts 1 to 3 尚同"
+kanripo/Mozi/Mozi 墨子,KR5f0010_004,"Book 4: Universal Love, parts 1 to 3 兼愛"
+kanripo/Mozi/Mozi 墨子,KR5f0010_005,"Book 5: Condemning Offensive War, parts 1 to 3 非攻"
+kanripo/Mozi/Mozi 墨子,KR5f0010_006,"Book 6: Moderation in Spending, parts 1 and 2 節用, Moderation in Funerals, part 3 節葬"
+kanripo/Mozi/Mozi 墨子,KR5f0010_007,"Book 7: The Will of Heaven, parts 1 to 3 天志"
+kanripo/Mozi/Mozi 墨子,KR5f0010_008,"Book 8: Explaining Ghosts, part 3 明鬼, Condemning Music, part 1 非樂"
+kanripo/Mozi/Mozi 墨子,KR5f0010_009,"Book 9: Condemning Fatalism, parts 1 to 3 非命, Condemning the Confucians, part 2 非儒"
+kanripo/Mozi/Mozi 墨子,KR5f0010_010,"Book 10: Canon, parts 1 and 2 經, Explanations of the Canon, parts 1 and 2 經說"
+kanripo/Mozi/Mozi 墨子,KR5f0010_011,"Book 11: The Greater Pick 大取, The Lesser Pick 小取, Geng Zhu 耕柱"
+kanripo/Mozi/Mozi 墨子,KR5f0010_012,"Book 12: Valuing Righteousness 貴義, Gong Meng 公孟"
+kanripo/Mozi/Mozi 墨子,KR5f0010_013,"Book 13: The Questions of Lu 魯問, Gongshu Ban 公輸"
+kanripo/Mozi/Mozi 墨子,KR5f0010_014,"Book 14: Preparing the Wall and Gates 備城門, against High Platforms 備高臨, Ladders 備梯, Flooding 備水, Sallies 備突, Tunnelling 備穴, and Massed Infantry 備蛾傅"
+kanripo/Mozi/Mozi 墨子,KR5f0010_015,"Book 15: Sacrificing Against the Coming of the Enemy 迎敵祠, Flags and Pennants 旗幟, Orders and Commands 號令, Miscellaneous Defenses 雜守"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_000,Preface and list of chapters 管子序
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_001,"Book 1: On Shepherding the People 牧民, On Conditions and Circumstances 形勢, On the Cultivation of Political Power 權脩, On Overseeing the Government 立政, On Military Taxes 乘馬"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_002,"Book 2: The Seven Standards 七法, On the Tableau Method 版法"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_003,"Book 3: The Dark Palace 幼官, The Dark Palace Charts 幼官圖, The Five Aids 五輔"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_004,"Book 4: The All-Embracing Unity 宙合, Cardinal Sayings 樞言"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_005,"Book 5: Eight Observations 八觀, On Laws and Prohibitions 法禁, On the Importance of Orders 重令"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_006,"Book 6: On Conforming to the Law 法法, Methods of Warfare 兵法"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_007,Book 7: The Great Book of Guidance 大匡
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_008,"Book 8: The Middle Book of Guidance 中匡, The Small Book of Guidance 小匡, The King’s Words 王言 (lost)"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_009,"Book 9: Conditions for a Hegemon 霸形, Conversations of the Lord Protector 霸言, Inquiry 問, Errors 謀失 (lost)"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_010,"Book 10: Admonitions 戒, On Maps 地圖, On Examining the Causes of Calamity 參患, On Controlling the Divisions 制分, The Prince and His Ministers, part 1 君臣上"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_011,"Book 11: The Prince and His Ministers, part 2 君臣下, On Reproving Oneself 小稱, Four Reproaches 四稱, Correct Words 正言 (lost)"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_012,Book 12: On Extravagance in Spending 侈靡
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_013,"Book 13: Art of the Mind, parts 1 and 2 心術, The Purified Mind 白心"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_014,"Book 14: On Water and Earth 水地, The Four Seasons 四時, The Five Phases 五行"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_015,"Book 15: On Bases of Power 勢, On Rectification 正, Nine Changes 九變, On Relying on Law 任法, On Making the Law Clear 明法, On Rectifying the Age 正世, On Maintaining the State in Good Order 治國"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_016,"Book 16: Inner Workings 內業, On the Feng and Shan Sacrifices 封禪, Short Questions 小問"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_017,"Book 17: Seven Ministers and Seven Princes 七臣七主, On Maintaining Restraint 禁藏"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_018,"Book 18: On Entering a Capital 入國, Nine Things to Be Preserved 九守, Questions of Duke Huan 桓公問, On Appraising the Terrain 度地"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_019,"Book 19: Categories of Land 地員, Duties of the Student 弟子職, and five lost chapters"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_020,Book 20: Explanation of “On Conditions and Circumstances” 形勢解
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_021,"Book 21: Explanations of the Nine Ways to Failure 立政九敗解, of the Tableau Method 版法解 and of Making the Law Clear 明法解, On Military Taxes 臣乘馬 and 乘馬數"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_022,"Book 22: Discourse on Various Matters 事語, On Mountains and Seas 海王, The State’s Store of Grain 國蓄, On Mountains and Statistics 山國軌, On Mountains and Methods 山權數, The Best Methods of Accounting 山至數"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_023,"Book 23: On Methods of Exploiting the Earth 地數, On Calculating Measures 揆度, On the Norms of the State 國准, Light and Heavy A 輕重甲"
+kanripo/Guan Zhong/Guanzi 管子,KR3c0001_024,"Book 24: Light and Heavy B 輕重乙, C 輕重丙 (lost), D 輕重丁, E 輕重戊, F 輕重己 and G 輕重庚 (lost)"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_000,Preface and list of chapters 管子序
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_001,"Book 1: On Shepherding the People 牧民, On Conditions and Circumstances 形勢, On the Cultivation of Political Power 權脩, On Overseeing the Government 立政, On Military Taxes 乘馬"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_002,"Book 2: The Seven Standards 七法, On the Tableau Method 版法"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_003,"Book 3: The Dark Palace 幼官, The Dark Palace Charts 幼官圖, The Five Aids 五輔"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_004,"Book 4: The All-Embracing Unity 宙合, Cardinal Sayings 樞言"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_005,"Book 5: Eight Observations 八觀, On Laws and Prohibitions 法禁, On the Importance of Orders 重令"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_006,"Book 6: On Conforming to the Law 法法, Methods of Warfare 兵法"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_007,Book 7: The Great Book of Guidance 大匡
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_008,"Book 8: The Middle Book of Guidance 中匡, The Small Book of Guidance 小匡, The King’s Words 王言 (lost)"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_009,"Book 9: Conditions for a Hegemon 霸形, Conversations of the Lord Protector 霸言, Inquiry 問, Errors 謀失 (lost)"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_010,"Book 10: Admonitions 戒, On Maps 地圖, On Examining the Causes of Calamity 參患, On Controlling the Divisions 制分, The Prince and His Ministers, part 1 君臣上"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_011,"Book 11: The Prince and His Ministers, part 2 君臣下, On Reproving Oneself 小稱, Four Reproaches 四稱, Correct Words 正言 (lost)"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_012,Book 12: On Extravagance in Spending 侈靡
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_013,"Book 13: Art of the Mind, parts 1 and 2 心術, The Purified Mind 白心"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_014,"Book 14: On Water and Earth 水地, The Four Seasons 四時, The Five Phases 五行"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_015,"Book 15: On Bases of Power 勢, On Rectification 正, Nine Changes 九變, On Relying on Law 任法, On Making the Law Clear 明法, On Rectifying the Age 正世, On Maintaining the State in Good Order 治國"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_016,"Book 16: Inner Workings 內業, On the Feng and Shan Sacrifices 封禪, Short Questions 小問"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_017,"Book 17: Seven Ministers and Seven Princes 七臣七主, On Maintaining Restraint 禁藏"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_018,"Book 18: On Entering a Capital 入國, Nine Things to Be Preserved 九守, Questions of Duke Huan 桓公問, On Appraising the Terrain 度地"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_019,"Book 19: Categories of Land 地員, Duties of the Student 弟子職, and five lost chapters"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_020,Book 20: Explanation of “On Conditions and Circumstances” 形勢解
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_021,"Book 21: Explanations of the Nine Ways to Failure 立政九敗解, of the Tableau Method 版法解 and of Making the Law Clear 明法解, On Military Taxes 臣乘馬 and 乘馬數"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_022,"Book 22: Discourse on Various Matters 事語, On Mountains and Seas 海王, The State’s Store of Grain 國蓄, On Mountains and Statistics 山國軌, On Mountains and Methods 山權數, The Best Methods of Accounting 山至數"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_023,"Book 23: On Methods of Exploiting the Earth 地數, On Calculating Measures 揆度, On the Norms of the State 國准, Light and Heavy A 輕重甲"
+kanripo/Guan Zhong/Guanzi 管子 (with commentary),KR3c0001_024,"Book 24: Light and Heavy B 輕重乙, C 輕重丙 (lost), D 輕重丁, E 輕重戊, F 輕重己 and G 輕重庚 (lost)"
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_000,Preface by Gao You and list of chapters 呂氏春秋序
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_001,Book 1: Almanac for the First Month of Spring 孟春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_002,Book 2: Almanac for the Second Month of Spring 仲春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_003,Book 3: Almanac for the Last Month of Spring 季春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_004,Book 4: Almanac for the First Month of Summer 孟夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_005,Book 5: Almanac for the Second Month of Summer 仲夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_006,Book 6: Almanac for the Last Month of Summer 季夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_007,Book 7: Almanac for the First Month of Autumn 孟秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_008,Book 8: Almanac for the Second Month of Autumn 仲秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_009,Book 9: Almanac for the Last Month of Autumn 季秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_010,Book 10: Almanac for the First Month of Winter 孟冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_011,Book 11: Almanac for the Second Month of Winter 仲冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_012,Book 12: Almanac for the Last Month of Winter 季冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_013,Book 13: Examination 1: There Is a Beginning 有始覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_014,Book 14: Examination 2: Filial Conduct 孝行覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_015,Book 15: Examination 3: Being Cautious When the State Is Large 慎大覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_016,Book 16: Examination 4: First to Recognize 先識覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_017,Book 17: Examination 5: Examining Divisions of Responsibility 審分覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_018,Book 18: Examination 6: On Carefully Considered Responses 審應覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_019,Book 19: Examination 7: Departing from the Conventional 離俗覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_020,Book 20: Examination 8: Relying on Rulers 恃君覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_021,Book 21: Discourse 1: The Opening of Spring 開春論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_022,Book 22: Discourse 2: On Being Cautious in Conduct 慎行論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_023,Book 23: Discourse 3: Valuing Honest Directness 貴直論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_024,Book 24: Discourse 4: Not Acting Indecorously 不苟論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_025,Book 25: Discourse 5: On Seeming to Accord 似順論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋,KR3j0009_026,Book 26: Discourse 6: Showing the Way of the Gentleman 士容論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_000,Preface by Gao You and list of chapters 呂氏春秋序
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_001,Book 1: Almanac for the First Month of Spring 孟春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_002,Book 2: Almanac for the Second Month of Spring 仲春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_003,Book 3: Almanac for the Last Month of Spring 季春紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_004,Book 4: Almanac for the First Month of Summer 孟夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_005,Book 5: Almanac for the Second Month of Summer 仲夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_006,Book 6: Almanac for the Last Month of Summer 季夏紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_007,Book 7: Almanac for the First Month of Autumn 孟秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_008,Book 8: Almanac for the Second Month of Autumn 仲秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_009,Book 9: Almanac for the Last Month of Autumn 季秋紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_010,Book 10: Almanac for the First Month of Winter 孟冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_011,Book 11: Almanac for the Second Month of Winter 仲冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_012,Book 12: Almanac for the Last Month of Winter 季冬紀
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_013,Book 13: Examination 1: There Is a Beginning 有始覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_014,Book 14: Examination 2: Filial Conduct 孝行覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_015,Book 15: Examination 3: Being Cautious When the State Is Large 慎大覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_016,Book 16: Examination 4: First to Recognize 先識覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_017,Book 17: Examination 5: Examining Divisions of Responsibility 審分覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_018,Book 18: Examination 6: On Carefully Considered Responses 審應覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_019,Book 19: Examination 7: Departing from the Conventional 離俗覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_020,Book 20: Examination 8: Relying on Rulers 恃君覽
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_021,Book 21: Discourse 1: The Opening of Spring 開春論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_022,Book 22: Discourse 2: On Being Cautious in Conduct 慎行論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_023,Book 23: Discourse 3: Valuing Honest Directness 貴直論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_024,Book 24: Discourse 4: Not Acting Indecorously 不苟論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_025,Book 25: Discourse 5: On Seeming to Accord 似順論
+kanripo/Lu Buwei/Lushi Chunqiu 呂氏春秋 (with commentary),KR3j0009_026,Book 26: Discourse 6: Showing the Way of the Gentleman 士容論
+kanripo/Sunzi/Art of War 孫子,KR3b0003_000,Note by the editors of the imperial library 提要
+kanripo/Sunzi/Art of War 孫子,KR3b0003_001,The thirteen chapters 十三篇
+kanripo/Wu Qi/Wuzi 吳子,KR3b0004_000,The six chapters 六篇
+kanripo/Sima Rangju/Sima Fa 司馬法,KR3b0005_000,The five chapters 五篇
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_000,List of chapters 目錄
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_001,Book 1: Civil Secret Teaching 文韜
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_002,Book 2: Martial Secret Teaching 武韜
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_003,Book 3: Dragon Secret Teaching 龍韜
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_004,Book 4: Tiger Secret Teaching 虎韜
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_005,Book 5: Leopard Secret Teaching 豹韜
+kanripo/Jiang Ziya/Six Secret Teachings 六韜,KR3b0002_006,Book 6: Canine Secret Teaching 犬韜
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_000,Note by the editors of the imperial library 提要
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_001,"Book 1: Heavenly Offices 天官, Military Discussions 兵談, Discussion of Regulations 制談, Combat Awesomeness 戰威, Tactical Balance of Power in Attacks 攻權"
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_002,"Book 2: Tactical Balance of Power in Defense 守權, Twelve Insults 十二陵, Martial Plans 武議, The General as a Law Official 將理, The Source of Offices 原官"
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_003,"Book 3: Governing the Foundation 治本, Tactical Balance of Power in Warfare 戰權, Orders for Severe Punishments 重刑令, Orders for the Squads of Five 伍制令, Orders for Segmenting and Blocking Off Terrain 分塞令"
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_004,"Book 4: Orders for Binding the Squads of Five 束伍令, Orders for Regulating the Troops 經卒令, Orders for Restraining the Troops 勒卒令, Orders for the General 將令, Orders for the Vanguard 踵軍令"
+kanripo/Wei Liao/Wei Liaozi 尉繚子,KR3b0006_005,"Book 5: Military Instructions, parts 1 and 2 兵敎, Army Orders, parts 1 and 2 兵令"
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_001,Book 1: Prefaces and cases 1 to 10 卷第一
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_002,Book 2: Cases 11 to 20 卷第二
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_003,Book 3: Cases 21 to 30 卷第三
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_004,Book 4: Cases 31 to 40 卷第四
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_005,Book 5: Cases 41 to 50 卷第五
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_006,Book 6: Cases 51 to 60 卷第六
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_007,Book 7: Cases 61 to 70 卷第七
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_008,Book 8: Cases 71 to 80 卷第八
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_009,Book 9: Cases 81 to 90 卷第九
+kanripo/Yuanwu Keqin/Blue Cliff Record 碧巖錄,KR6q0078_010,Book 10: Cases 91 to 100 and postfaces 卷第十
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.1,1.1 Basic Annals: Five Emperors 五帝本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.2,1.2 Basic Annals: Xia 夏本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.3,1.3 Basic Annals: Yin (Shang) 殷本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.4,1.4 Basic Annals: Zhou 周本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.5,1.5 Basic Annals: Qin 秦本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.6,1.6 Basic Annals: First Emperor of Qin 秦始皇本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.7,1.7 Basic Annals: Xiang Yu 項羽本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.8,1.8 Basic Annals: Emperor Gaozu 高祖本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.9,1.9 Basic Annals: Empress Dowager Lü 呂太后本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.10,1.10 Basic Annals: Emperor Wen 孝文本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_100.1.11,1.11 Basic Annals: Emperor Jing 孝景本紀
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_201,2.1 Generational Table of the Three Dynasties 三代世表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_202,2.2 Yearly Table of the Twelve Feudal Lords 十二諸侯年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_203,2.3 Yearly Table of the Six States 六國年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_204,2.4 Monthly Table of the Time Between Qin and Chu 秦楚之際月表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_205,2.5 Yearly Table of the Feudal Lords Since the Rise of Han 漢興以來諸侯王年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_206,2.6 Yearly Table of the Marquises Enfeoffed by Gaozu 高祖功臣侯者年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_207,2.7 Yearly Table of the Marquises from Hui to Jing 惠景閒侯者年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_208,2.8 Yearly Table of the Marquises Since Jianyuan 建元以來侯者年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_209,2.9 Yearly Table of the Sons of Kings Made Marquises Since Jianyuan 建元已來王子侯者年表
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_210,"2.10 Yearly Table of Generals, Ministers and High Officials Since the Rise of Han 漢興以來將相名臣年表"
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.1,3.1 Treatise: Rites 禮書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.2,3.2 Treatise: Music 樂書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.3,3.3 Treatise: Pitch Pipes 律書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.4,3.4 Treatise: Calendar 曆書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.5,3.5 Treatise: Heavenly Offices (Astronomy) 天官書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.6,3.6 Treatise: Feng and Shan Sacrifices 封禪書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.7,3.7 Treatise: Yellow River and Canals 河渠書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_300.3.8,3.8 Treatise: Balanced Standard (Economics) 平準書
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.1,4.1 Hereditary House: Taibo of Wu 吳太伯世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.2,4.2 Hereditary House: Grand Duke of Qi 齊太公世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.3,4.3 Hereditary House: Duke of Zhou in Lu 魯周公世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.4,4.4 Hereditary House: Duke of Shao in Yan 燕召公世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.5,4.5 Hereditary House: Guan and Cai 管蔡世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.6,4.6 Hereditary House: Chen and Qi 陳𣏌世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.7,4.7 Hereditary House: Kangshu of Wei 衛康叔世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.8,4.8 Hereditary House: Weizi of Song 宋微子世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.9,4.9 Hereditary House: Jin 晉世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.10,4.10 Hereditary House: Chu 楚世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.11,4.11 Hereditary House: Goujian King of Yue 越王句踐世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.12,4.12 Hereditary House: Zheng 鄭世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.13,4.13 Hereditary House: Zhao 趙世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.14,4.14 Hereditary House: Wei 魏世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.15,4.15 Hereditary House: Han 韓世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.16,4.16 Hereditary House: Tian Jingzhong Wan 田敬仲完世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.17,4.17 Hereditary House: Confucius 孔子世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.18,4.18 Hereditary House: Chen She 陳涉世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.19,4.19 Hereditary House: Families Related to the Emperors by Marriage 外戚世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.20,4.20 Hereditary House: King Yuan of Chu 楚元王世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.21,4.21 Hereditary House: Jing and Yan 荊燕世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.22,4.22 Hereditary House: King Daohui of Qi 齊悼惠王世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.23,4.23 Hereditary House: Chancellor Xiao He 蕭相國世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.24,4.24 Hereditary House: Chancellor Cao Can 曹相國世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.25,4.25 Hereditary House: Marquis of Liu (Zhang Liang) 留侯世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.26,4.26 Hereditary House: Chancellor Chen Ping 陳丞相世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.27,"4.27 Hereditary House: Zhou Bo, Marquis of Jiang 絳侯周勃世家"
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.28,4.28 Hereditary House: King Xiao of Liang 梁孝王世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.29,4.29 Hereditary House: The Five Clans 五宗世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_400.4.30,4.30 Hereditary House: The Three Kings 三王世家
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.1,5.1 Biographies: Bo Yi 伯夷列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.2,5.2 Biographies: Guan Zhong and Yan Ying 管晏列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.3,5.3 Biographies: Laozi and Han Fei 老子韓非列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.4,5.4 Biographies: Sima Rangju 司馬穰苴列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.5,5.5 Biographies: Sunzi and Wu Qi 孫子吳起列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.6,5.6 Biographies: Wu Zixu 伍子胥列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.7,5.7 Biographies: The Disciples of Confucius 仲尼弟子列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.8,5.8 Biographies: Lord Shang 商君列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.9,5.9 Biographies: Su Qin 蘇秦列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.10,5.10 Biographies: Zhang Yi 張儀列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.11,5.11 Biographies: Chuli Zi and Gan Mao 樗里子甘茂列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.12,5.12 Biographies: Marquis of Rang 穰侯列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.13,5.13 Biographies: Bai Qi and Wang Jian 白起王翦列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.14,5.14 Biographies: Mencius and Xun Qing 孟子荀卿列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.15,5.15 Biographies: Lord Mengchang 孟嘗君列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.16,5.16 Biographies: Lord Pingyuan and Yu Qing 平原君虞卿列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.17,5.17 Biographies: Prince of Wei (Lord Xinling) 魏公子列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.18,5.18 Biographies: Lord Chunshen 春申君列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.19,5.19 Biographies: Fan Ju and Cai Ze 范睢蔡澤列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.20,5.20 Biographies: Yue Yi 樂毅列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.21,5.21 Biographies: Lian Po and Lin Xiangru 廉頗藺相如列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.22,5.22 Biographies: Tian Dan 田單列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.23,5.23 Biographies: Lu Zhonglian and Zou Yang 魯仲連鄒陽列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.24,5.24 Biographies: Qu Yuan and Jia Yi 屈原賈生列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.25,5.25 Biographies: Lü Buwei 呂不韋列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.26,5.26 Biographies: The Assassins 刺客列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.27,5.27 Biographies: Li Si 李斯列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.28,5.28 Biographies: Meng Tian 蒙恬列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.29,5.29 Biographies: Zhang Er and Chen Yu 張耳陳餘列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.30,5.30 Biographies: Wei Bao and Peng Yue 魏豹彭越列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.31,5.31 Biographies: Qing Bu 黥布列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.32,5.32 Biographies: Marquis of Huaiyin (Han Xin) 淮陰侯列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.33,5.33 Biographies: Hann Xin and Lu Wan 韓信盧綰列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.34,5.34 Biographies: Tian Dan of Qi 田儋列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.35,"5.35 Biographies: Fan, Li, Teng and Guan 樊酈滕灌列傳"
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.36,5.36 Biographies: Chancellor Zhang Cang 張丞相列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.37,5.37 Biographies: Li Yiji and Lu Jia 酈生陸賈列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.38,"5.38 Biographies: Fu, Jin and the Marquis of Kuaicheng 傅靳蒯成列傳"
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.39,5.39 Biographies: Liu Jing and Shusun Tong 劉敬叔孫通列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.40,5.40 Biographies: Ji Bu and Luan Bu 季布欒布列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.41,5.41 Biographies: Yuan Ang and Chao Cuo 袁盎鼂錯列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.42,5.42 Biographies: Zhang Shizhi and Feng Tang 張釋之馮唐列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.43,5.43 Biographies: Lord Wanshi and Zhang Shu 萬石張叔列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.44,5.44 Biographies: Tian Shu 田叔列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.45,5.45 Biographies: Bian Que and Cang Gong (Physicians) 扁鵲倉公列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.46,"5.46 Biographies: Liu Pi, King of Wu 吳王濞列傳"
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.47,5.47 Biographies: Marquises of Weiqi and Wu’an 魏其武安侯列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.48,5.48 Biographies: Han Anguo 韓長孺列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.49,5.49 Biographies: General Li Guang 李將軍列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.50,5.50 Biographies: The Xiongnu 匈奴列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.51,5.51 Biographies: General Wei Qing and Huo Qubing 衛將軍驃騎列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.52,5.52 Biographies: Marquis of Pingjin and Zhufu Yan 平津侯主父列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.53,5.53 Biographies: Southern Yue 南越列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.54,5.54 Biographies: Eastern Yue 東越列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.55,5.55 Biographies: Chaoxian (Korea) 朝鮮列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.56,5.56 Biographies: The Southwestern Barbarians 西南夷列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.57,5.57 Biographies: Sima Xiangru 司馬相如列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.58,5.58 Biographies: Huainan and Hengshan 淮南衡山列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.59,5.59 Biographies: The Law-Abiding Officials 循吏列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.60,5.60 Biographies: Ji An and Zheng Dangshi 汲鄭列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.61,5.61 Biographies: The Confucian Scholars 儒林列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.62,5.62 Biographies: The Harsh Officials 酷吏列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.63,5.63 Biographies: Dayuan (Ferghana) 大宛列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.64,5.64 Biographies: The Wandering Knights 游俠列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.65,5.65 Biographies: The Emperors’ Favorites 佞幸列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.66,5.66 Biographies: The Wits and Humorists 滑稽列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.67,5.67 Biographies: The Diviners of Lucky Days 日者列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.68,5.68 Biographies: Diviners by Tortoise and Yarrow 龜策列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.69,5.69 Biographies: The Moneymakers 貨殖列傳
+kanripo/Sima Qian/Records of the Historian 史記,KR2a0001_500.5.70,5.70 Postface by the Grand Historian 太史公自序
+kanripo/Confucius and followers/Analects 論語,KR1h0004_001,1. Studying 學而
+kanripo/Confucius and followers/Analects 論語,KR1h0004_002,2. Governing 為政
+kanripo/Confucius and followers/Analects 論語,KR1h0004_003,3. Eight Rows of Dancers 八佾
+kanripo/Confucius and followers/Analects 論語,KR1h0004_004,4. Living in Goodness 里仁
+kanripo/Confucius and followers/Analects 論語,KR1h0004_005,5. Gongye Chang 公冶長
+kanripo/Confucius and followers/Analects 論語,KR1h0004_006,6. Yong 雍也
+kanripo/Confucius and followers/Analects 論語,KR1h0004_007,7. I Transmit 述而
+kanripo/Confucius and followers/Analects 論語,KR1h0004_008,8. Taibo 泰伯
+kanripo/Confucius and followers/Analects 論語,KR1h0004_009,9. The Master Rarely 子罕
+kanripo/Confucius and followers/Analects 論語,KR1h0004_010,10. In His Village 鄉黨
+kanripo/Confucius and followers/Analects 論語,KR1h0004_011,11. Those Who Came First 先進
+kanripo/Confucius and followers/Analects 論語,KR1h0004_012,12. Yan Yuan 顏淵
+kanripo/Confucius and followers/Analects 論語,KR1h0004_013,13. Zilu 子路
+kanripo/Confucius and followers/Analects 論語,KR1h0004_014,14. Xian Asked 憲問
+kanripo/Confucius and followers/Analects 論語,KR1h0004_015,15. Duke Ling of Wei 衛靈公
+kanripo/Confucius and followers/Analects 論語,KR1h0004_016,16. The Head of the Ji Family 季氏
+kanripo/Confucius and followers/Analects 論語,KR1h0004_017,17. Yang Huo 陽貨
+kanripo/Confucius and followers/Analects 論語,KR1h0004_018,18. Weizi 微子
+kanripo/Confucius and followers/Analects 論語,KR1h0004_019,19. Zizhang 子張
+kanripo/Confucius and followers/Analects 論語,KR1h0004_020,20. Yao Said 堯曰
+kanripo/Mencius/Mencius 孟子,KR1h0001_001,"King Hui of Liang, part 1 梁惠王上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_002,"King Hui of Liang, part 2 梁惠王下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_003,"Gongsun Chou, part 1 公孫丑上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_004,"Gongsun Chou, part 2 公孫丑下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_005,"Duke Wen of Teng, part 1 滕文公上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_006,"Duke Wen of Teng, part 2 滕文公下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_007,"Li Lou, part 1 離婁上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_008,"Li Lou, part 2 離婁下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_009,"Wan Zhang, part 1 萬章上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_010,"Wan Zhang, part 2 萬章下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_011,"Gaozi, part 1 告子上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_012,"Gaozi, part 2 告子下"
+kanripo/Mencius/Mencius 孟子,KR1h0001_013,"Exhausting the Mind, part 1 盡心上"
+kanripo/Mencius/Mencius 孟子,KR1h0001_014,"Exhausting the Mind, part 2 盡心下"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_001,"1. Summary of the Rules of Propriety, part 1 曲禮上"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_002,"2. Summary of the Rules of Propriety, part 2 曲禮下"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_003,"3. Tan Gong, part 1 檀弓上"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_004,"4. Tan Gong, part 2 檀弓下"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_005,5. Royal Regulations 王制
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_006,6. Proceedings of Government in the Months 月令
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_007,7. Questions of Zengzi 曾子問
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_008,8. King Wen as Son and Heir 文王世子
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_009,9. The Conveyance of Rites 禮運
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_010,10. Rites in the Formation of Character 禮器
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_011,11. The Single Victim at the Border Sacrifice 郊特牲
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_012,12. The Pattern of the Family 內則
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_013,13. The Jade-Bead Pendants 玉藻
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_014,14. Places in the Hall of Distinction 明堂位
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_015,15. Record of Smaller Matters in Mourning Dress 喪服小記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_016,16. The Great Treatise 大傳
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_017,17. Smaller Rules of Demeanour 少儀
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_018,18. Record on Education 學記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_019,19. Record on Music 樂記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_020,"20. Miscellaneous Records, part 1 雜記上"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_021,"21. Miscellaneous Records, part 2 雜記下"
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_022,22. Greater Record of Mourning Rites 喪大記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_023,23. Greater Record of Mourning Dress 喪服大記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_024,24. The Law of Sacrifices 祭法
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_025,25. The Meaning of Sacrifices 祭義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_026,26. Summary Account of Sacrifices 祭統
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_027,27. Explanations of the Classics 經解
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_028,28. Questions of Duke Ai 哀公問
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_029,29. Confucius at Home at Ease 仲尼燕居
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_030,30. Confucius at Home at Leisure 孔子閒居
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_031,31. Record of the Dykes 坊記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_032,32. Doctrine of the Mean 中庸
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_033,33. Record on Example 表記
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_034,34. The Black Robes 緇衣
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_035,35. Hurrying to Mourning Rites 奔喪
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_036,36. Questions About Mourning Rites 問喪
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_037,37. Questions About Mourning Dress 服問
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_038,38. Treatise on Subsidiary Points in Mourning 間傳
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_039,39. Questions About the Three Years’ Mourning 三年問
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_040,40. The Long Dress in One Piece 深衣
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_041,41. The Game of Pitch-Pot 投壺
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_042,42. Conduct of the Scholar 儒行
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_043,43. The Great Learning 大學
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_044,44. The Meaning of Capping 冠義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_045,45. The Meaning of Marriage 昏義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_046,46. The Meaning of the Drinking Festivity 鄉飲酒義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_047,47. The Meaning of Archery 射義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_048,48. The Meaning of the Banquet 燕義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_049,49. The Meaning of Missions 聘義
+kanripo/Confucian classics/Book of Rites 禮記,KR1d0052_050,50. The Four Principles of Mourning Dress 喪服四制
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_001,1. Canon of Yao 堯典
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_002,2. Canon of Shun 舜典
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_003,3. Counsels of Yu the Great 大禹謨
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_004,4. Counsels of Gao Yao 皋陶謨
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_005,5. Yi and Ji 益稷
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_006,6. Tribute of Yu 禹貢
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_007,7. Speech at Gan 甘誓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_008,8. Songs of the Five Sons 五子之歌
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_009,9. Punitive Expedition of Yin 胤征
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_010,10. Speech of Tang 湯誓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_011,11. Announcement of Zhong Hui 仲虺之誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_012,12. Announcement of Tang 湯誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_013,13. Instructions of Yi 伊訓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_014,"14. Tai Jia, part 1 太甲上"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_015,"15. Tai Jia, part 2 太甲中"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_016,"16. Tai Jia, part 3 太甲下"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_017,17. Common Possession of Pure Virtue 咸有一德
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_018,"18. Pan Geng, part 1 盤庚上"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_019,"19. Pan Geng, part 2 盤庚中"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_020,"20. Pan Geng, part 3 盤庚下"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_021,"21. Charge to Yue, part 1 說命上"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_022,"22. Charge to Yue, part 2 說命中"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_023,"23. Charge to Yue, part 3 說命下"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_024,24. Day of the Supplementary Sacrifice of Gao Zong 高宗肜日
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_025,25. Chief of the West’s Conquest of Li 西伯戡黎
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_026,26. Count of Wei 微子
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_027,"27. Great Declaration, part 1 泰誓上"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_028,"28. Great Declaration, part 2 泰誓中"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_029,"29. Great Declaration, part 3 泰誓下"
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_030,30. Speech at Mu 牧誓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_031,31. Successful Completion of the War 武成
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_032,32. Great Plan 洪範
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_033,33. Hounds of Lü 旅獒
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_034,34. Metal-Bound Coffer 金縢
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_035,35. Great Announcement 大誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_036,36. Charge to the Count of Wei 微子之命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_037,37. Announcement to Kang 康誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_038,38. Announcement About Drunkenness 酒誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_039,39. Timber of the Rottlera 梓材
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_040,40. Announcement of Shao 召誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_041,41. Announcement Concerning Luo 洛誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_042,42. Numerous Officers 多士
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_043,43. Against Luxurious Ease 無逸
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_044,44. Prince Shi 君奭
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_045,45. Charge to Zhong of Cai 蔡仲之命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_046,46. Numerous Regions 多方
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_047,47. Establishment of Government 立政
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_048,48. Officers of Zhou 周官
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_049,49. Jun Chen 君陳
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_050,50. Testamentary Charge 顧命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_051,51. Announcement of King Kang 康王之誥
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_052,52. Charge to the Duke of Bi 畢命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_053,53. Jun Ya 君牙
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_054,54. Charge to Jiong 冏命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_055,55. Lü on Punishments 呂刑
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_056,56. Charge to Marquis Wen 文侯之命
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_057,57. Speech at Bi 費誓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_058,58. Speech of the Duke of Qin 秦誓
+kanripo/Confucian classics/Book of Documents 尚書,KR1b0001_059,59. Stray Passages of the Book of Documents 尚書逸文
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_001,1. Airs of the States: South of Zhou 國風周南
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_002,2. Airs of the States: South of Shao 國風召南
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_003,3. Airs of the States: Bei 國風邶風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_004,4. Airs of the States: Yong 國風鄘風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_005,5. Airs of the States: Wei (衛) 國風衛風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_006,6. Airs of the States: The Royal Domain 國風王風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_007,7. Airs of the States: Zheng 國風鄭風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_008,8. Airs of the States: Qi 國風齊風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_009,9. Airs of the States: Wei (魏) 國風魏風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_010,10. Airs of the States: Tang 國風唐風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_011,11. Airs of the States: Qin 國風秦風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_012,12. Airs of the States: Chen 國風陳風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_013,13. Airs of the States: Kuai 國風檜風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_014,14. Airs of the States: Cao 國風曹風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_015,15. Airs of the States: Bin 國風豳風
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_016,16. Minor Odes: Deer Cry Decade 小雅鹿鳴之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_017,17. Minor Odes: Southern Barbel Decade 小雅南有嘉魚之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_018,18. Minor Odes: Wild Geese Decade 小雅鴻鴈之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_019,"19. Minor Odes, part 4 小雅"
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_020,"20. Minor Odes, part 5 小雅"
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_021,"21. Minor Odes, part 6 小雅"
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_022,22. Minor Odes: Fish and Waterweed Decade 小雅魚藻之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_023,"23. Major Odes, part 1 大雅"
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_024,"24. Major Odes, part 2 大雅"
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_025,25. Major Odes: Grand Decade 大雅蕩之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_026,26. Hymns of Zhou: Pure Temple Decade 周頌清廟之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_027,27. Hymns of Zhou: Ministers Decade 周頌臣工之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_028,28. Hymns of Zhou: Young Son Decade 周頌閔予小子之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_029,29. Hymns of Lu 魯頌駉之什
+kanripo/Confucian classics/Book of Odes 毛詩,KR1c0001_030,30. Hymns of Shang 商頌
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_001,1. Duke Yin 隱公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_002,2. Duke Huan 桓公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_003,3. Duke Zhuang 莊公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_004,4. Duke Min 閔公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_005,5. Duke Xi 僖公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_006,6. Duke Wen 文公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_007,7. Duke Xuan 宣公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_008,8. Duke Cheng 成公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_009,9. Duke Xiang 襄公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_010,10. Duke Zhao 昭公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_011,11. Duke Ding 定公
+kanripo/Confucian classics/Zuo Commentary 春秋左傳,KR1e0001_012,12. Duke Ai 哀公
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_001,1. Free and Easy Wandering 逍遙遊
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_002,2. Discussion on Making All Things Equal 齊物論
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_003,3. The Secret of Caring for Life 養生主
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_004,4. In the World of Men 人間世
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_005,5. The Sign of Virtue Complete 德充符
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_006,6. The Great and Venerable Teacher 大宗師
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_007,7. Fit for Emperors and Kings 應帝王
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_008,8. Webbed Toes 駢拇
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_009,9. Horses’ Hoofs 馬蹄
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_010,10. Rifling Trunks 胠篋
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_011,"11. Let It Be, Leave It Alone 在宥"
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_012,12. Heaven and Earth 天地
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_013,13. The Way of Heaven 天道
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_014,14. The Turning of Heaven 天運
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_015,15. Constrained in Will 刻意
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_016,16. Mending the Inborn Nature 繕性
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_017,17. Autumn Floods 秋水
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_018,18. Supreme Happiness 至樂
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_019,19. Mastering Life 達生
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_020,20. The Mountain Tree 山木
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_021,21. Tian Zifang 田子方
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_022,22. Knowledge Wandered North 知北遊
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_023,23. Gengsang Chu 庚桑楚
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_024,24. Xu Wugui 徐无鬼
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_025,25. Zeyang 則陽
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_026,26. External Things 外物
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_027,27. Imputed Words 寓言
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_028,28. Giving Away a Throne 讓王
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_029,29. Robber Zhi 盜跖
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_030,30. Discoursing on Swords 說劍
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_031,31. The Old Fisherman 漁父
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_032,32. Lie Yukou 列御寇
+kanripo/Zhuangzi/Zhuangzi 莊子,KR5c0126_033,33. The World 天下
+kanripo/Liezi/Liezi 列子,KR5c0124_001,1. Heaven’s Gifts 天瑞
+kanripo/Liezi/Liezi 列子,KR5c0124_002,2. The Yellow Emperor 黃帝
+kanripo/Liezi/Liezi 列子,KR5c0124_003,3. King Mu of Zhou 周穆王
+kanripo/Liezi/Liezi 列子,KR5c0124_004,4. Confucius 仲尼
+kanripo/Liezi/Liezi 列子,KR5c0124_005,5. The Questions of Tang 湯問
+kanripo/Liezi/Liezi 列子,KR5c0124_006,6. Endeavour and Destiny 力命
+kanripo/Liezi/Liezi 列子,KR5c0124_007,7. Yang Zhu 楊朱
+kanripo/Liezi/Liezi 列子,KR5c0124_008,8. Explaining Conjunctions 說符
+kanripo/Confucian classics/Classic of Filial Piety 孝經,,The whole text
+kanripo/Confucian classics/I Ching 周易,,The whole text
+kanripo/Laozi/Daodejing 老子,,The whole text
+kanripo/Huineng/Platform Sutra 六祖壇經,KR6q0083_001,"The whole text, with its list of chapters 六祖大師法寶壇經"
+kanripo/Wumen Huikai/Gateless Gate 無門關,KR6q0080_001,The whole text 禪宗無門關

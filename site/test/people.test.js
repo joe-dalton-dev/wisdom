@@ -500,6 +500,8 @@ test("on its own domain the site starts at the root, with sign-up, fonts and lin
   assert.equal(font.headers.get("content-type"), "font/woff2");
   assert.equal(new TextDecoder().decode((await font.arrayBuffer()).slice(0, 4)), "wOF2");
   assert.equal((await ask("/fonts/constructor.woff2")).status, 404);
+  assert.match(await (await ask("/read")).text(), /font-family:Transcription;[^}]*url\(\/fonts\/transcription-400-normal\.woff2\)/);
+  assert.equal((await worker.fetch(asked("https://elsewhere.example/wisdom/fonts/transcription-400-normal.woff2"), { ...env, MOVED: "on" }, { waitUntil() {} })).headers.get("content-type"), "font/woff2");
   const form = (path, body, cookie = "") => ask(path, { method: "POST", body: new URLSearchParams(body), headers: { origin: "https://scrolls.example", cookie } });
   await form("/join", { email: "a@example.com" });
   assert.match(mails[0].text, /https:\/\/scrolls\.example\/enter\?key=/);

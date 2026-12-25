@@ -72,6 +72,7 @@ INSERT INTO texts VALUES (10,'short','c/short','Short','','Greek','grc','ltr',0,
 INSERT INTO chapters VALUES (10,1,'','',1),(11,1,'','',1);
 INSERT INTO passages VALUES (100000100001,'','1','short original'),(110000100001,'','1','short English');
 INSERT INTO links VALUES (7,8,0),(10,11,0);
+INSERT INTO within VALUES (10,8,1),(10,9,1);
 INSERT INTO recordings VALUES (8,1,'Reader','PD','','https://example.com/r','https://ebible.org/poem.mp3',61,1,''),(7,2,'Two','PD','','https://example.com/two','https://archive.org/b.mp3',120,2,'Lines 5 to 9'),(7,2,'One','PD','','https://example.com/one','https://archive.org/a.mp3',60,1,'Lines 1 to 4'),(10,1,'Whole','PD','','https://example.com/w','https://archive.org/w.mp3',60,1,'Books 1 to 3');
 INSERT INTO places VALUES ('stoic','letters',7,2,2),('stoic','couplets',9,1,1);`;
 
@@ -471,6 +472,22 @@ test("a text is listed, searched and opened, and a book's funding page leads to 
   assert.match(await page("/funding/stoic/letters", ...signedIn), /href="\/wisdom\/texts\/poem\/2">Read the text/);
 });
 
+test("our notes on a translation of ours look like notes, and the page says how the two belong together", async () => {
+  const signedIn = ["private", { access: { aud: "x" } }];
+  assert.match(await page("/texts/short/1", ...signedIn), /matched by the numbers in their editions/);
+  await TEXTS.batch([TEXTS.prepare("UPDATE texts SET author = 'First Scrolls (AI-made, not checked by a person)' WHERE id = 11"), TEXTS.prepare("INSERT INTO passages VALUES (110000100002,'n','1','Note: a <doubtful> place')")]);
+  try {
+    for (const path of ["/texts/short/1", "/texts/short-english/1"]) {
+      const t = await page(path, ...signedIn);
+      assert.match(t, /<p class="src remark" lang="en" dir="ltr">Note: a &lt;doubtful&gt; place<\/p>/, path);
+      assert.match(t, /The English was made for these passages\./, path);
+      assert.doesNotMatch(t, /matched by the numbers/, path);
+    }
+  } finally {
+    await TEXTS.batch([TEXTS.prepare("UPDATE texts SET author = '' WHERE id = 11"), TEXTS.prepare("DELETE FROM passages WHERE id = 110000100002")]);
+  }
+});
+
 test("an original stands beside its translation, matched by number", async () => {
   for (const p of ["/texts/poem/1", "/texts/poem-english/1"]) {
     const t = await page(p, ...signedIn);
@@ -530,6 +547,8 @@ test("the Impressum shows what is set, with an address only if there is one, als
   assert.match(await (await get("/credits")).text(), /joedalton\.us\/impressum/);
   for (const mode of ["public", "soon"]) assert.match(await (await ask(mode, {}, "/privacy")).text(), /A &amp; B[\s\S]*hello@example\.org[\s\S]*Deleting your account/);
   assert.match(await (await ask("public", {}, "/credits")).text(), /href="\/wisdom\/privacy"/);
+  const told = await (await worker.fetch(asked("https://example.com/wisdom/privacy"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", MAIL_FROM: "mail@example.org" }, {})).text();
+  assert.match(told, /Writing to us<\/h2><p>Mail to <a href="mailto:mail@example\.org">[\s\S]*Gmail[\s\S]*Anthropic/);
   assert.equal((await get("/privacy")).status, 404);
   assert.equal((await get("/impressum", "private")).status, 403);
 });
@@ -625,9 +644,27 @@ test("the pitch says that funders have no say in the findings", async () => {
   for (const path of ["", "/get-involved", "/funding/stoic/letters"]) assert.match(await page(path), /Funders get credit, but no say in the findings\./, path);
 });
 
-test("the page on agents gives the address and says that it is not open yet", async () => {
+test("a text names the chapter of a larger book that translates it, but never in a book whose words are withheld", async () => {
+  const t = await page("/texts/short", "private", { access: { aud: "x" } });
+  assert.match(t, /Older English translations of this work[\s\S]*href="\/wisdom\/texts\/poem-english\/1">Part 1<\/a>/);
+  assert.doesNotMatch(t, /SECRET Closed/);
+});
+
+test("the menu leads to who is behind the site", async () => {
+  assert.match(await page("/john/1"), /<nav aria-label="Main">[\s\S]*?<a href="\/wisdom\/about">About<\/a>/);
+  assert.match(await page("/about"), /<a href="\/wisdom\/about" aria-current="page">About<\/a>/);
+});
+
+test("the photo on the about page is a plain picture without hidden data", async () => {
+  assert.match(await page("/about"), /<img src="\/wisdom\/joe-dalton-1\.jpg" alt="Joe Dalton"/);
+  const r = await get("/joe-dalton-1.jpg"), bytes = Buffer.from(await r.arrayBuffer());
+  assert.equal(r.headers.get("content-type"), "image/jpeg");
+  for (const hidden of ["Exif", "http://ns.adobe.com", "GPS"]) assert.equal(bytes.includes(hidden), false, hidden);
+});
+
+test("the page on agents gives the address, and is open", async () => {
   const t = await page("/agents");
-  assert.match(t, /not open to readers yet/);
+  assert.doesNotMatch(t, /not open to readers yet/);
   assert.match(t, /<code>https:\/\/agents\.firstscrolls\.com\/mcp<\/code>/);
   for (const name of ["Claude", "ChatGPT", "Gemini", "VS Code"]) assert.match(t, new RegExp(`<summary>${name}</summary>`));
   assert.match(await page("/credits"), /href="\/wisdom\/agents"/);
@@ -640,8 +677,9 @@ test("Get involved shows the ways to help that work today, and the old address l
   assert.match(bare, /<h2>Fund a book<\/h2><p>Donations are not open yet/);
   assert.match(bare, /wisdom\/discussions">Write to us on GitHub/);
   assert.doesNotMatch(bare, /mailto:/); // no address is set on this copy of the site
-  const mail = await (await worker.fetch(asked("https://example.com/wisdom/get-involved"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", IMPRINT_EMAIL: "hello@example.org" }, {})).text();
+  const mail = await (await worker.fetch(asked("https://example.com/wisdom/get-involved"), { DB, TEXTS, SITE_MODE: "public", IMPRINT_NAME: "A", IMPRINT_EMAIL: "private@example.org", MAIL_FROM: "hello@example.org" }, {})).text();
   assert.match(mail, /href="mailto:hello@example\.org\?subject=I%20can%20check%20translations"/);
+  assert.doesNotMatch(mail, /private@/); // that one is for the Impressum
   const old = await get("/funding?open=stoic");
   assert.equal(old.status, 301);
   assert.equal(old.headers.get("location"), "https://example.com/wisdom/get-involved?open=stoic");

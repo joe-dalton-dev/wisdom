@@ -65,6 +65,8 @@ A signed-up reader can connect an AI app at `/wisdom/connect` (`src/connect.js`)
 
 `/wisdom/impressum` shows `IMPRINT_NAME`, `IMPRINT_EMAIL` and `IMPRINT_ADDRESS` (optional; `\n` starts a new line). They are set on the deployed Worker, not here. Without a name the footer links to the main website's pages. `/wisdom/privacy` (`src/privacy.js`) says what the site knows about visitors: change it whenever that changes.
 
+Visitors who offer help or report a mistake write to `MAIL_FROM`, the address the site also sends from, and never to the one in the Impressum. Without it those buttons lead to GitHub Discussions.
+
 ### A domain of its own
 
 On the host named in `ROOT_HOST` the site starts at `/`; on any other at `/wisdom`. The pages always write `/wisdom/...`, and `index.js` takes it off. With `MOVED` set to `on`, the open site sends every other host there, so that it has one address.
@@ -114,7 +116,13 @@ Every text of the collection can be read on the private site before anyone label
 2. `python3 -m pipeline.texts build` reads every file of the index and writes `data/texts/texts.sqlite` and `report.json` (words per text beside the index's count, what was left out and why, errors). About three minutes on four cores.
 3. `python3 -m pipeline.texts dump` writes load files for everything, or `dump --changed ID ID` for some texts. Load them in order. A load of everything writes about 8.6 million rows; the paid plan includes 50 million a month and 5 GB in all.
 
+Each part gets a name people can read. `pipeline/part_names.py` takes the chapter's own heading where the source has one, and otherwise a number with what it counts ("Book 2, Chapter 5"). Names that no rule can find, such as the English and Chinese chapter names of the Kanripo works, are in `config/titles/parts-*.csv` (`id,key,title`, listed under `part_titles:`). Our English for those is not checked. A part's `n` and `key` stay as they are, because addresses, recordings and pairs use them. The build must leave no part without a name, apart from the Egyptian texts. Check with `select text, key from chapters where title = ''`.
+
 When a book gets its labels and pages of its own, add it under `already:`.
+
+`within` lists translations that are one chapter of a larger book, such as Sinuhe in Records of the Past (`config/within.csv`). `titles:` gives English titles to texts whose source names them in another language.
+
+Letters most devices lack (Egyptian ꜣ ꜥ, ḏ with a mark on the next i, Sanskrit ṛ) come from a font of our own in `fonts.js`, 57 KB, cut from Gentium Book Plus (SIL Open Font License). A browser fetches it only for pages in those languages or with such letters. Languages: the `:is(:lang(...))` line in `style.css`.
 
 ## The reader
 

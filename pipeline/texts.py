@@ -19,7 +19,7 @@ import re
 import sqlite3
 import sys
 
-from . import corpus, recordings
+from . import corpus, part_names, recordings
 from .corpus import slug
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -54,6 +54,16 @@ class Unit:
 
     def __init__(self, path, text, kind=""):
         self.path, self.text, self.kind = tuple(path), text, kind
+
+
+class Titles(dict):
+    """The names of chapters by path, in `kinds` what the last level of a path is, such as book or chapter,
+    if the file tells it, and in `pages` the names of pages that were cut into chapters of their own."""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.kinds = {}
+        self.pages = {}
 
 
 def squeeze(s: str) -> str:
@@ -111,10 +121,11 @@ def tei(path: pathlib.Path):
     name = lambda e: etree.QName(e).localname if isinstance(e.tag, str) else ""  # noqa: E731
     levels = {(e.get("subtype") or e.get("type") or "").lower() for e in root.iter() if name(e).startswith("div") and e.get("n")}
     lined = sum(1 for e in root.iter() if name(e) == "l" and e.get("n")) > 3
-    left, units, titles = collections.Counter(), [], {}
+    left, units, titles = collections.Counter(), [], Titles()
     parts: list[str] = []
     marks: dict[str, str] = {}
     buf: list[str] = []
+    kinds: list[str] = []  # what each of `parts` is: book, chapter
     line = [None]  # number of the verse line we are in
     count = [0]
     quoted = '"' in "".join(root.itertext())[:200000] or "“" in "".join(root.itertext())[:200000]
@@ -126,6 +137,9 @@ def tei(path: pathlib.Path):
         t = squeeze("".join(buf))
         buf.clear()
         if t:
+            what = tuple(kinds) + tuple(u for u in ("book", "chapter", "section", "card") if u in marks)
+            for i, k in enumerate(what, 1):
+                titles.kinds.setdefault(here()[:i], k)
             units.append(Unit(here() + ((line[0],) if line[0] and not kind else ()), t, kind))
 
     def walk(e):
@@ -147,11 +161,13 @@ def tei(path: pathlib.Path):
             sub = (e.get("subtype") or e.get("type") or "").lower()
             if sub in _LEVELS and e.get("n") and not e.get("n").startswith("urn:"):
                 parts.append(e.get("n").split("=")[-1] if "=" in e.get("n") else e.get("n"))
+                kinds.append(sub)
                 pushed = True
                 count[0] = 0
                 marks.clear()
             elif e.get("title"):  # ThML
                 parts.append(e.get("title"))
+                kinds.append("title")
                 pushed = True
         elif n == "milestone":
             u = (e.get("unit") or "").lower()
@@ -203,6 +219,7 @@ def tei(path: pathlib.Path):
                         units[-1].kind = "l"
         if pushed:
             parts.pop()
+            kinds.pop()
             marks.clear()
 
     sys.setrecursionlimit(20000)
@@ -389,7 +406,7 @@ def prose(lines: list[str], path: tuple, join: bool = False) -> list[Unit]:
 def paged(text: str, drop_latin: bool = False):
     """Files with a header and one '@@@ PAGE id | title | address | kind' line a chapter (sacred-texts.com and our own downloads)."""
     head, *pages = re.split(r"^@@@ PAGE ", text, flags=re.M)
-    left, units, titles = collections.Counter(), [], {}
+    left, units, titles = collections.Counter(), [], Titles()
     book = re.sub(r"^# ", "", head.split("\n", 1)[0]).strip()
     seen = collections.Counter()
     for p in pages:
@@ -433,12 +450,16 @@ def paged(text: str, drop_latin: bool = False):
                 us = keep
             units += us
         if (key,) not in {u.path[:1] for u in units[-1:]} and any(p[0].startswith(f"{key}~") for p in titles):
+            titles.pages[(key,)] = title[len(book):].lstrip(" :-") if title.startswith(book) else title
             continue
         t = title[len(book):].lstrip(" :-") if title.startswith(book) and len(title) > len(book) + 2 else title
         t = re.sub(r"^(.+?): \1", r"\1", t)
         if t == key.split("~")[0]:  # no title but a code: take the heading nearest the text
             heads = [u.text for u in itertools.takewhile(lambda u: u.kind == "h", (u for u in units if u.path[0] == key))]
             t = heads[-1] if heads else t if re.search(r"\s|[^\x00-\x7f]", t) else ""
+        top = next((u for u in units if u.path[0] == key), None)  # or a short first line, such as 16a. The Healing Of The Morrigan
+        if not t and top and 3 < len(top.text) < 90 and re.search(r"[A-Za-z]{3}", top.text) and not re.search(r"[.,;:?!]$|\n|copyright", top.text, re.I):
+            titles.pages[(key,)] = top.text
         titles[(key,)] = t
     return units, titles, left
 
@@ -792,6 +813,10 @@ def one(args):
         if row["id"].startswith("bib/"):
             bible(units, titles)
         chapters, rows, level = assemble(units, titles, force)
+        kinds = getattr(titles, "kinds", {})
+        paths = {".".join(p): p for p in kinds}
+        names = part_names.all_names(row["id"], chapters, titles, kinds, row.get("part_titles"), lambda k: paths.get(k) or tuple(k.split(".")))
+        chapters = [(n, key, name, count) for (n, key, _, count), name in zip(chapters, names)]
         return row["id"], chapters, rows, dict(left), "", level
     except Exception as e:  # noqa: BLE001 - one bad file must not stop thousands; it is reported
         return row["id"], [], [], {}, f"{type(e).__name__}: {e}", 0
@@ -893,11 +918,12 @@ def dump(db: sqlite3.Connection, out: pathlib.Path, limit: int, only: set[int] |
         write(SCHEMA.read_text(encoding="utf-8"))
     for i in ids:
         if only is not None:
-            write(f"DELETE FROM passages WHERE id BETWEEN {i * TEXT} AND {(i + 1) * TEXT - 1};\nDELETE FROM chapters WHERE text = {i};\nDELETE FROM links WHERE translation = {i} OR original = {i};\nDELETE FROM places WHERE text = {i};")
+            write(f"DELETE FROM passages WHERE id BETWEEN {i * TEXT} AND {(i + 1) * TEXT - 1};\nDELETE FROM chapters WHERE text = {i};\nDELETE FROM links WHERE translation = {i} OR original = {i};\nDELETE FROM within WHERE book = {i} OR original = {i};\nDELETE FROM places WHERE text = {i};")
         insert("chapters", db.execute("SELECT * FROM chapters WHERE text = ?", (i,)))
         insert("passages", db.execute("SELECT * FROM passages WHERE id BETWEEN ? AND ?", (i * TEXT, (i + 1) * TEXT - 1)))
     insert("texts", (r for r in db.execute("SELECT * FROM texts ORDER BY id") if only is None or r[0] in only))
     insert("links", (r for r in db.execute("SELECT * FROM links") if only is None or r[0] in only or r[1] in only))
+    insert("within", (r for r in db.execute("SELECT * FROM within") if only is None or r[0] in only or r[1] in only))
     insert("places", (r for r in db.execute("SELECT * FROM places") if only is None or r[2] in only))
     insert("recordings", (r for r in db.execute("SELECT * FROM recordings") if only is None or r[0] in only))
     insert("about", db.execute("SELECT * FROM about"))
@@ -948,6 +974,11 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
     for f in cfg.get("titles") or []:  # English titles for texts whose source names them in another language: id,title
         with open(f, encoding="utf-8", newline="") as h:
             names |= {x["id"]: (*names[x["id"]][:2], x["title"]) for x in csv.DictReader(h) if x["id"] in names}
+    for f in cfg.get("part_titles") or []:  # names of parts given by hand: id,key,title
+        with open(f, encoding="utf-8", newline="") as h:
+            for x in csv.DictReader(h):
+                if x["id"] in meta:
+                    meta[x["id"]].setdefault("part_titles", {})[x["key"]] = x["title"]
     pairs = originals(rows, meta) + [(o, t, 0) for o, ts in (cfg.get("beside") or {}).items() for t in ts if o in meta and t in meta]
     first = {t: o for o, t, _ in reversed(pairs) if meta[o]["file"].endswith(".xml") and meta[t]["file"].endswith(".xml")}
     longest = lambda ids_: sorted(ids_, key=lambda i: -float(meta[i]["words"] or 0))  # noqa: E731  # keeps every core busy to the end
@@ -984,6 +1015,12 @@ def build(cfg: dict, only: str | None = None, jobs: int = 4) -> dict:
                 store(*got)
     have = {i for (i,) in db.execute("SELECT id FROM texts")}
     db.executemany("INSERT OR IGNORE INTO links VALUES (?,?,?)", ((ids[o], ids[t], partly) for o, t, partly in pairs if ids[o] in have and ids[t] in have))
+    if cfg.get("within"):  # original,book,key: translations that are one chapter of a larger book
+        with open(cfg["within"], encoding="utf-8", newline="") as h:
+            for x in csv.DictReader(h):
+                n = db.execute("SELECT n FROM chapters WHERE text = ? AND key = ?", (ids.get(x["book"]), x["key"])).fetchone()
+                if n and ids.get(x["original"]) in have:
+                    db.execute("INSERT INTO within VALUES (?,?,?)", (ids[x["original"]], ids[x["book"]], *n))
     read_aloud(db, cfg.get("recordings") or {}, ids)
     db.execute("INSERT INTO about VALUES ('left_out', ?)", (json.dumps(collections.Counter(why.values()).most_common(), ensure_ascii=False),))
     db.commit()

@@ -2,9 +2,13 @@
 @font-face{font-family:Jost;font-weight:300;font-display:swap;src:url(/fonts/jost-latin-300-normal.woff2) format("woff2")}
 @font-face{font-family:Jost;font-weight:400;font-display:swap;src:url(/fonts/jost-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Jost;font-weight:500;font-display:swap;src:url(/fonts/jost-latin-500-normal.woff2) format("woff2")}
-:root{color-scheme:light;--ink:#1F3A57;--soft:#3D5A78;--line:rgba(31,58,87,.25);--hit:#ffd97a;--serif:"Gentium Book Plus","Palatino Linotype",Palatino,Georgia,serif}
+@font-face{font-family:Transcription;font-display:swap;src:url(/wisdom/fonts/transcription-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Rare letters";font-display:swap;src:url(/wisdom/fonts/transcription-400-normal.woff2) format("woff2");unicode-range:U+180-24F,U+2B0-2C5,U+2CA-2D7,U+300-36F,U+1E00-1EFF,U+205D,U+2E22-2E23,U+2E2E,U+A720-A7FE}
+@font-face{font-family:"Rare letters";font-display:swap;src:url(/wisdom/fonts/hieroglyphs-ring-400-normal.woff2) format("woff2");unicode-range:U+13286-13287}
+:root{color-scheme:light;--ink:#1F3A57;--soft:#3D5A78;--line:rgba(31,58,87,.25);--hit:#ffd97a;--serif:"Gentium Book Plus","Palatino Linotype",Palatino,Georgia,"Rare letters",serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#E6EDF3;color:var(--ink);font:400 17px/1.6 Jost,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#E6EDF3;color:var(--ink);font:400 17px/1.6 Jost,"Rare letters","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+:is(:lang(egy-Latn),:lang(sa-Latn),:lang(pi-Latn),:lang(akk)){font-family:Transcription,"Rare letters",Georgia,serif!important}
 a{color:var(--ink)}
 :focus-visible{outline:3px solid #a3541a;outline-offset:2px}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:2}
@@ -19,7 +23,7 @@ a{color:var(--ink)}
 h1,h2{font-weight:300;line-height:1.15;margin:0 0 14px}h1{font-size:clamp(34px,4.4vw,56px)}h2{font-size:clamp(25px,2.8vw,34px)}
 h3{font-weight:500;font-size:19px;margin:0 0 6px}
 .lead{font-size:20px;max-width:60ch;margin:0 0 24px}.mission{font-size:19px;max-width:62ch;margin:0 0 24px}.mission p{margin:0 0 14px}.mission b{font-weight:500}
-.src{font-size:15px;color:var(--soft);margin:6px 0 14px}
+.src{font-size:15px;color:var(--soft);margin:6px 0 14px}.remark{max-width:70ch}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;border:1px solid var(--ink);border-radius:2px;text-decoration:none;font-weight:500;margin:0 8px 8px 0}
 .btn.main{background:var(--ink);color:#fff}
 .hero{position:relative;background:linear-gradient(#B4C6D6,#E6EDF3)}.hero>svg{position:absolute;inset:auto 0 0;width:100%;height:70%}
@@ -113,6 +117,8 @@ footer{font-size:15px;color:var(--soft)}footer h2{font-size:20px;font-weight:500
 @media(prefers-reduced-motion:reduce){.ray{transition:none}}
 /* Funding (src/funding.js) */
 .read+h2{margin-top:40px}
+.story{display:grid;grid-template-columns:minmax(0,70ch) 240px;gap:0 48px;align-items:start;margin-top:32px}.story img{grid-column:2;width:100%;height:auto;border-radius:2px}.story .read{grid-column:1;grid-row:1}.story h2{margin-top:0}
+@media(max-width:800px){.story{display:block;margin-top:20px}.story img{width:200px;margin-bottom:24px}}
 .s-done{background:var(--ink);color:#fff}.s-running{background:#B4C6D6}
 .rule{max-width:900px;margin:26px 0 0}.rule h3{font-size:24px;font-weight:300;margin:0 0 8px}.rule p{margin:0;font-size:18px}.rule p+p{margin-top:12px}
 .lists{margin:30px 0 24px;border-bottom:1px solid var(--line)}.list{margin:0;border-top:1px solid var(--line)}

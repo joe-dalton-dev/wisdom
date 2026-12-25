@@ -1,7 +1,7 @@
 // What the reader sends to the browser: its stylesheet and its only script. They are kept as text here so that the site stays one
 // file to deploy. Neither may hold a backtick or a dollar sign before a brace.
 export const CSS = String.raw`
-:root{color-scheme:light;--ink:#1F3A57;--soft:#4b657f;--page:#fff;--bar:#E6EDF3;--line:rgba(31,58,87,.2);--hit:#ffe9ae;--red:#a33f16;--fs:20px;--lh:1.62;--pad:max(22px,calc((100vw - 38rem)/2));--serif:"Gentium Book Plus","Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif",Georgia,serif;--ui:Jost,"Segoe UI",system-ui,sans-serif;--face:var(--serif)}
+:root{color-scheme:light;--ink:#1F3A57;--soft:#4b657f;--page:#fff;--bar:#E6EDF3;--line:rgba(31,58,87,.2);--hit:#ffe9ae;--red:#a33f16;--fs:20px;--lh:1.62;--pad:max(22px,calc((100vw - 38rem)/2));--serif:"Gentium Book Plus","Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif",Georgia,"Rare letters",serif;--ui:Jost,"Rare letters","Segoe UI",system-ui,sans-serif;--face:var(--serif)}
 html:has(#colour-paper:checked){--ink:#33261a;--soft:#6d5a45;--page:#f6ecd6;--bar:#ead9b8;--line:rgba(51,38,26,.22);--hit:#efd38f;--red:#a02318}
 html:has(#colour-night:checked){color-scheme:dark;--ink:#d5dde6;--soft:#93a5b8;--page:#0f1a26;--bar:#182635;--line:rgba(213,221,230,.18);--hit:#33465a;--red:#f0a078}
 html:has(#size-1:checked){--fs:17px}html:has(#size-3:checked){--fs:23px}html:has(#size-4:checked){--fs:27px}html:has(#size-5:checked){--fs:33px}

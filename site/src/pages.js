@@ -7,7 +7,7 @@ import { from, player } from "./listen.js";
 import { LANGUAGE } from "./language.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
-import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
+import { WRITER, chapterMap, echoes, load, once, ties, verseMap, web, whole } from "./map.js";
 
 const PER_PAGE = 50;
 const SHOWN = 3; // notes of one source shown on a verse before "Show more"
@@ -199,7 +199,10 @@ export async function home(s) {
   const p = await first(s, `SELECT p.*, x.label, b.short, b.language, b.direction, b.missing_note FROM featured x JOIN passages p ON p.id = x.passage JOIN books b ON b.id = p.book WHERE ${on} AND ${visible(s)} ORDER BY b.position LIMIT 1`);
   const [t] = p ? oursFirst(await all(s, "SELECT t.text, r.* FROM translations t JOIN translators r ON r.id = t.translator WHERE t.passage = ? ORDER BY r.position", p.id)) : [];
   const f = p && (await first(s, "SELECT * FROM findings WHERE passage = ? AND label = ? AND in_passing = 0", p.id, p.label));
-  const map = web(await ties(s.db, { visible: visible(s), visibleSource: visibleSource(s), on }));
+  // The private site draws the whole graph, with the links from related words beside those from the labels.
+  const which = { visible: visible(s), visibleSource: visibleSource(s), on };
+  const [tied, words] = await Promise.all([ties(s.db, which), s.open ? null : echoes(s.db, which)]);
+  const map = (words && whole(tied, words)) || web(tied);
   const themes = await strongest(s, STRONGEST, on);
   const labelled = await all(s, `SELECT b.id, b.short, b.shelf, MIN(p.chapter) chapter FROM books b JOIN passages p ON p.book = b.id WHERE p.labels IN ('draft', 'final') AND ${visible(s)} GROUP BY b.id ORDER BY b.position`);
   const books = labelled.filter((b) => !shelf || b.shelf === shelf);
@@ -581,14 +584,17 @@ ${quoted.length > 0 && html`<h2>Quoted later</h2><p>Aquinas’s Catena Aurea dra
 const A_PAGE = 60;
 // The notes whose WRITER is ?1, found by index: from collections that quote them, and from their own works. The + keeps SQLite from reading every note without a voice.
 const BY = "SELECT x.id FROM notes x WHERE x.voice = ?1 UNION ALL SELECT x.id FROM sources a JOIN notes x ON x.source = a.id WHERE a.author = ?1 AND +x.voice = ''";
-/** Everything here by one writer, in their own works and in collections: ?name=, ?theme= for verses with that theme, and ?page=. */
+/** Everything here by one writer, in their own works and in collections: ?name=, ?theme= for verses with that theme, or ?words= for comments
+ *  that use a word related to it (private site only), and ?page=. */
 export async function writer(s) {
-  const name = s.query.get("name") ?? "", theme = s.query.get("theme") ?? "", page = Math.max(1, parseInt(s.query.get("page"), 10) || 1);
+  const name = s.query.get("name") ?? "", words = s.query.get("words") ?? "", theme = words || (s.query.get("theme") ?? ""), page = Math.max(1, parseInt(s.query.get("page"), 10) || 1);
   if (!name) return null; // an empty name would match every note without a voice
+  if (words && (s.open || !(await first(s, "SELECT 1 FROM sqlite_master WHERE name = 'echoes'")))) return null;
+  const tells = words ? "EXISTS (SELECT 1 FROM echoes e WHERE e.theme = ?2 AND e.note = n.id)" : "EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ?2 AND f.kind = 'theme' AND f.in_passing = 0)";
   const [ids, label] = await Promise.all([
     all(s, `SELECT n.id FROM note_passages np JOIN notes n ON n.id = np.note JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
       WHERE n.id IN (${BY}) AND ${visible(s)} AND ${visibleSource(s)} AND ${once(visibleSource(s))}
-        AND (?2 = '' OR EXISTS (SELECT 1 FROM findings f WHERE f.passage = p.id AND f.label = ?2 AND f.kind = 'theme' AND f.in_passing = 0))
+        AND (?2 = '' OR ${tells})
       GROUP BY n.id ORDER BY MIN(b.position), MIN(p.position), MIN(s.position), MIN(n.position)`, name, theme),
     theme && first(s, "SELECT name FROM labels WHERE id = ?", theme),
   ]);
@@ -598,12 +604,16 @@ export async function writer(s) {
     FROM notes n JOIN note_passages np ON np.note = n.id JOIN sources s ON s.id = n.source JOIN passages p ON p.id = np.passage JOIN books b ON b.id = p.book
     WHERE n.id IN (SELECT value FROM json_each(?1)) AND ${once(visibleSource(s))} ORDER BY p.position`, JSON.stringify(here));
   const by = Map.groupBy(rows, (r) => r.id);
+  // The words around the related one, so that it can be judged at a glance. "from" is where they start in the comment.
+  const said = new Map(words && (await all(s, `SELECT e.note, e.field, e.start, e.length, MAX(0, e.start - 120) "from", substr(CASE e.field WHEN 'text' THEN n.text WHEN 'original' THEN n.original ELSE n.title END, MAX(0, e.start - 120) + 1, ${CUT}) part
+    FROM echoes e JOIN notes n ON n.id = e.note WHERE e.theme = ?2 AND e.note IN (SELECT value FROM json_each(?1))`, JSON.stringify(here), words)).map((e) => [e.note, e]));
+  const around = (e) => html`${e.from > 0 && "… "}${marked(e.part, e.start - e.from, e.length)}${e.part.length === CUT && " …"}`;
   const lived = rows.find((r) => r.voice_lived)?.voice_lived || rows.find((r) => !r.voice)?.lived;
-  const to = (n) => `?name=${encodeURIComponent(name)}${theme && `&theme=${encodeURIComponent(theme)}`}${n > 1 ? `&page=${n}` : ""}`;
+  const to = (n) => `?name=${encodeURIComponent(name)}${theme && `&${words ? "words" : "theme"}=${encodeURIComponent(theme)}`}${n > 1 ? `&page=${n}` : ""}`;
   const last = Math.ceil(ids.length / A_PAGE);
-  const card = (ns) => { const n = ns[0]; return html`<article class="quote"><h3>${list(ns.map((x) => link(x.passage, `${x.short} ${x.ref}`)))}</h3><p${!n.text && css(` lang="${n.language}"`)}>${opening(n.text || n.original)}</p><p class="src"><a href="/wisdom/notes/${n.id}">Read it in full</a>, from ${n.voice ? `${n.author}, ${n.work}` : n.work}${!n.text && ", not translated yet"}</p></article>`; };
-  return layout(s, name, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${name}</h1><p class="lead">${lived && `${lived[0].toUpperCase()}${lived.slice(1)}. `}${plural(ids.length, "comment")}${label && html` on passages that carry <a href="/wisdom/ideas/${theme}">${label.name}</a>`}.</p>
-${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">The theme was found in the passage. The comment itself may be about something else.</p>`}
+  const card = (ns) => { const n = ns[0]; return html`<article class="quote"><h3>${list(ns.map((x) => link(x.passage, `${x.short} ${x.ref}`)))}</h3><p${(said.get(n.id)?.field === "original" || !n.text) && css(` lang="${n.language}"`)}>${said.has(n.id) ? around(said.get(n.id)) : opening(n.text || n.original)}</p><p class="src"><a href="/wisdom/notes/${n.id}">Read it in full</a>, from ${n.voice ? `${n.author}, ${n.work}` : n.work}${!n.text && ", not translated yet"}</p></article>`; };
+  return layout(s, name, "Sources", html`<div class="wrap"><p><a href="/wisdom/sources">All sources</a></p><h1>${name}</h1><p class="lead">${lived && `${lived[0].toUpperCase()}${lived.slice(1)}. `}${plural(ids.length, "comment")}${label && html` ${words ? "using a word related to" : "on passages that carry"} <a href="/wisdom/ideas/${theme}">${label.name}</a>`}.</p>
+${label && html`<p><a class="btn" href="?name=${encodeURIComponent(name)}">Show everything by ${name}</a></p><p class="src">${words ? "The marked word is related to the theme. The comment itself may be about something else." : "The theme was found in the passage. The comment itself may be about something else."}</p>`}
 ${last > 1 && html`<p class="src">Page ${page} of ${last}</p>`}${here.map((id) => card(by.get(id)))}
 ${last > 1 && html`<nav class="step" aria-label="Pages">${page > 1 && html`<a class="btn" href="${to(page - 1)}">Previous page</a>`}${page < last && html`<a class="btn" href="${to(page + 1)}">Next page</a>`}</nav>`}</div>`);
 }

@@ -158,6 +158,14 @@ Books with the same `part_of:` (such as New Testament) share one bar in the char
 
 Some originals (Greek Origen, Latin Augustine) are CC BY-SA: once public, anything adapted from them must be shared under the same licence.
 
+## The whole graph on the first page
+
+The private site draws every writer and every theme, with the links from the theme labels (table `ties`) in blue and those from related words in orange. The public site keeps the smaller map. The orange links are in two tables of their own, `echoes` and `echo_ties` (`site/echoes.sql`), which `pipeline.site` and `pipeline.changes` leave alone. Make them again after loading commentary or changing the lists of words in `mcp/src/related.js`, and load the file into the database `wisdom`:
+
+    node mcp/echoes.js live.sqlite > echoes.sql
+
+Without these tables the private site shows the smaller map too.
+
 ## Money raised for a book
 
 The table `raised` holds what has been given for a book that is not paid for yet, in cents. Only real amounts belong there. Enter them in the live database; the build leaves the table empty and `pipeline.changes` never touches its rows:

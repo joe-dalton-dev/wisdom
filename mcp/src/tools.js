@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BLOCKED, MARK } from "../../site/src/europe.js";
 import { ask } from "./fold.js";
 import { TEXT } from "./indexer.js";
+import { keyOf, languagesOf, question, RELATED } from "./related.js";
 
 const SITE = "https://firstscrolls.com";
 const COMMON = 500_000; // passages with the words of a question; sorting more than that keeps the index busy for seconds, and it answers one question at a time
@@ -116,16 +117,9 @@ export const TOOLS = {
     },
     async run(env, a) {
       const b = a.book && (await book(env, a.book)), match = wanted(a.query);
-      const comments = a.in === "commentary";
-      const units = comments
-        ? await rows(env.DB, `SELECT 'source:' || s.id id FROM sources s JOIN books b ON b.id = s.book WHERE (?1 = '' OR s.book = ?1) AND ${openBooks(env)}`, b ? b.id : "")
-        : (b ? [b] : await rows(env.DB, `SELECT id FROM books b WHERE ${openBooks(env)}`)).map((x) => ({ id: `book:${x.id}` }));
-      const within = await stretches(env, units.map((u) => u.id));
-      // The best entries are picked before `entries` is read, or a common word reads the whole table. A passage has a few entries: the original and each translation.
-      const hits = within && await rows(env.SEARCH, `SELECT e.item, MIN(g.rank) best FROM (SELECT rowid, rank FROM graph WHERE graph MATCH ?1 AND (${within}) ORDER BY rank LIMIT ?2) g JOIN entries e ON e.id = g.rowid
-        WHERE ${await cleared(env)} GROUP BY e.item ORDER BY best LIMIT ?3`, match, a.limit * (env.COUNTRY ? 24 : 8), a.limit) || [];
-      if (comments) return { results: await notes(env, hits.map((h) => h.item), a.query, 900), note: hits.length ? "Commentary gives the writer's own view, not findings of ours." : "Nothing found." };
-      const results = await passages(env, hits.map((h) => h.item));
+      const comments = a.in === "commentary", hits = await inGraph(env, match, b, comments, a.limit);
+      if (comments) return { results: await notes(env, hits, a.query, 900), note: hits.length ? "Commentary gives the writer's own view, not findings of ours." : "Nothing found." };
+      const results = await passages(env, hits);
       return { results, credits: await credits(env, [...new Set(results.map((r) => r.book))]), note: results.length ? NOTICE : "Nothing found. Try fewer words, or search_texts for the rest of the collection." };
     },
   },
@@ -149,7 +143,8 @@ export const TOOLS = {
       const results = await passages(env, hits.map((h) => h.id));
       return some({
         theme: { id: l.id, name: l.name, definition: l.definition }, by_book: counts, not_looked_for_in: [...missed].filter(([, names]) => names.includes(l.name)).map(([id]) => id),
-        total, next_offset: a.offset + a.limit < total ? a.offset + a.limit : undefined, results, credits: await credits(env, [...new Set(results.map((r) => r.book))]), note: NOTICE,
+        total, next_offset: a.offset + a.limit < total ? a.offset + a.limit : undefined, results, credits: await credits(env, [...new Set(results.map((r) => r.book))]),
+        related_words: RELATED[l.id] ? "search_related_words finds passages that use words related to this theme, also in the texts without labels." : undefined, note: NOTICE,
       });
     },
   },
@@ -220,30 +215,36 @@ export const TOOLS = {
     },
     async run(env, a) {
       const match = wanted(a.query);
-      // Who may be read is asked here, every time, never taken from the index.
-      const open = await rows(env.TEXTS, `SELECT id FROM texts WHERE ${openTexts(env)} AND (?1 = '' OR language = ?1 COLLATE NOCASE) AND (?2 = '%%' OR title LIKE ?2 ESCAPE '\\' OR author LIKE ?2 ESCAPE '\\') AND (?3 = '' OR slug = ?3)`, a.language ?? "", like(a.title_or_author ?? ""), a.text ?? "");
-      if (!open.length) throw new Mistake("No text fits that language, title or name. find_texts shows what there is.");
-      const one = open.length === 1, id = open[0].id;
-      if ((await rows(env.SEARCH, "SELECT COUNT(*) n FROM (SELECT 1 FROM words WHERE words MATCH ? LIMIT ?)", match, env.COMMON ?? COMMON))[0].n >= (env.COMMON ?? COMMON)) throw new Mistake("These words are in too many passages to sort. Add a rarer word.");
-      const hits = one // ranked after the text is picked out: ORDER BY rank would sort the whole index first
-        ? await rows(env.SEARCH, "SELECT id FROM (SELECT rowid id, bm25(words) best FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ? LIMIT 100000) ORDER BY best LIMIT ?", match, id * TEXT, (id + 1) * TEXT - 1, a.limit)
-        : await rows(env.SEARCH, `SELECT rowid id FROM words WHERE words MATCH ? AND rowid / ${TEXT} IN (SELECT value FROM json_each(?)) ORDER BY rank LIMIT 200`, match, list(open.map((t) => t.id)));
-      const of = (h) => Math.floor(h.id / TEXT), seen = new Map(), chosen = [];
-      for (const h of hits) { // at most three from one text, so that one long work doesn't fill the list
-        const n = (seen.get(of(h)) ?? 0) + 1;
-        seen.set(of(h), n);
-        if ((one || n <= 3) && chosen.length < a.limit) chosen.push(h);
+      const results = await inTexts(env, match, a);
+      return { results, rights: rightsOf(results), note: results.length ? "read_text with text, part and from_passage shows a result in its context." : "Nothing found. Try fewer words, another language, or search_labelled_books for the New Testament and the Stoics." };
+    },
+  },
+  search_related_words: {
+    title: "Search a theme by related words",
+    description: "Passages that use words related to a theme, such as brave or fortitude for Courage. It reaches the thousands of texts that carry no theme labels, and passages of the labelled books that the labels may have missed. A match only means that the word is there, not that the passage is about the theme: for that use passages_on_theme.",
+    input: {
+      theme: z.string().trim().min(1).max(80).describe("Id or name from list_themes, such as T0101 or Courage; also love"),
+      in: z.enum(["all_texts", "labelled_books"]).default("all_texts").describe("The texts without labels, or the labelled books"),
+      language: z.string().trim().max(40).default("English").describe("For all_texts: English, Greek or Latin; for some themes also Hebrew, Arabic, Persian, Sanskrit, Pali, Classical Chinese, German or French"),
+      title_or_author: z.string().trim().max(40).optional().describe("For all_texts: only texts with this in the title or author"),
+      book: z.string().max(60).optional().describe("For labelled_books: id of the only book to search"), limit: limit(30, 10),
+    },
+    async run(env, a) {
+      const l = /^love$/i.test(a.theme) ? { id: "love", name: "Love" } : await theme(env, a.theme);
+      if (!RELATED[l.id]) throw new Mistake(`There is no list of related words for "${l.name}". Use search_texts with words of your own.`);
+      const labelled = a.in === "labelled_books", key = keyOf(a.language);
+      if (!labelled && !RELATED[l.id][key]) throw new Mistake(`No related words for "${l.name}" in ${a.language}. There are some in ${languagesOf(l.id).join(", ")}.`);
+      const keys = labelled ? ["en", "grc", "la"] : [key], match = ask(question(l.id, keys)); // the labelled books are in Greek and Latin, with English beside them
+      const about = { theme: some({ id: l.id === "love" ? "" : l.id, name: l.name, definition: l.definition }), matched_by: "a related word, not a theme label", related_words: keys.map((k) => RELATED[l.id][k]).filter(Boolean).join(", ") };
+      const note = `The list of words was made by AI and is not checked by a scholar. * stands for any ending. ${l.id === "love" ? "" : "passages_on_theme gives the passages labelled with the theme."}`.trim();
+      if (!labelled) {
+        const results = await inTexts(env, match, a);
+        return { ...about, results, rights: rightsOf(results), note };
       }
-      const [ps, ts, cs] = await Promise.all([
-        rows(env.TEXTS, "SELECT * FROM passages WHERE id IN (SELECT value FROM json_each(?))", list(chosen.map((h) => h.id))),
-        rows(env.TEXTS, `SELECT * FROM texts WHERE id IN (SELECT value FROM json_each(?)) AND ${openTexts(env)}`, list([...new Set(chosen.map(of))])),
-        rows(env.TEXTS, "SELECT c.* FROM json_each(?) j JOIN chapters c ON c.text = j.value ->> 0 AND c.n = j.value ->> 1", list([...new Set(chosen.map((h) => `${of(h)},${part(h.id)}`))].map((x) => x.split(",").map(Number)))),
-      ]);
-      const results = chosen.flatMap((h) => {
-        const p = ps.find((x) => x.id === h.id), t = ts.find((x) => x.id === of(h)), c = cs.find((x) => x.text === of(h) && x.n === part(h.id));
-        return p && t ? [some({ text: t.slug, title: t.title, author: t.author, language: t.language, part: part(h.id), part_title: c && (c.title || c.key), reference: p.ref, passage: h.id % CHAPTER, words: cut(p.body, 900), credit: t.credit, rights: t.rights, known_problem: t.problem, page: `${SITE}/texts/${t.slug}/${part(h.id)}` })] : [];
-      });
-      return { results, rights: Object.fromEntries([...new Set(results.map((r) => r.rights))].map((r) => [r, RIGHTS[r]])), note: results.length ? "read_text with text, part and from_passage shows a result in its context." : "Nothing found. Try fewer words, another language, or search_labelled_books for the New Testament and the Stoics." };
+      const b = a.book && (await book(env, a.book)), hits = await inGraph(env, match, b, false, a.limit);
+      const has = new Set((await rows(env.DB, "SELECT passage FROM findings WHERE label = ? AND in_passing = 0 AND passage IN (SELECT value FROM json_each(?))", l.id, list(hits))).map((f) => f.passage));
+      const results = (await passages(env, hits)).map((p) => (l.id === "love" ? p : { ...p, also_labelled_with_this_theme: has.has(p.id) }));
+      return { ...about, results, credits: await credits(env, [...new Set(results.map((r) => r.book))]), note: `${note} ${NOTICE}` };
     },
   },
   read_text: {
@@ -292,6 +293,46 @@ function wanted(question) {
   if (!match) throw new Mistake("The query holds no word to look for.");
   return match;
 }
+
+/** Labelled passages, or notes, with these words, best first: their ids. */
+async function inGraph(env, match, b, comments, most) {
+  const units = comments
+    ? await rows(env.DB, `SELECT 'source:' || s.id id FROM sources s JOIN books b ON b.id = s.book WHERE (?1 = '' OR s.book = ?1) AND ${openBooks(env)}`, b ? b.id : "")
+    : (b ? [b] : await rows(env.DB, `SELECT id FROM books b WHERE ${openBooks(env)}`)).map((x) => ({ id: `book:${x.id}` }));
+  const within = await stretches(env, units.map((u) => u.id));
+  // The best entries are picked before `entries` is read, or a common word reads the whole table. A passage has a few entries: the original and each translation.
+  const hits = within && await rows(env.SEARCH, `SELECT e.item, MIN(g.rank) best FROM (SELECT rowid, rank FROM graph WHERE graph MATCH ?1 AND (${within}) ORDER BY rank LIMIT ?2) g JOIN entries e ON e.id = g.rowid
+    WHERE ${await cleared(env)} GROUP BY e.item ORDER BY best LIMIT ?3`, match, most * (env.COUNTRY ? 24 : 8), most) || [];
+  return hits.map((h) => h.item);
+}
+
+/** Passages of the texts without labels with these words, best first. */
+async function inTexts(env, match, a) {
+  // Who may be read is asked here, every time, never taken from the index.
+  const open = await rows(env.TEXTS, `SELECT id FROM texts WHERE ${openTexts(env)} AND (?1 = '' OR language = ?1 COLLATE NOCASE) AND (?2 = '%%' OR title LIKE ?2 ESCAPE '\\' OR author LIKE ?2 ESCAPE '\\') AND (?3 = '' OR slug = ?3)`, a.language ?? "", like(a.title_or_author ?? ""), a.text ?? "");
+  if (!open.length) throw new Mistake("No text fits that language, title or name. find_texts shows what there is.");
+  const one = open.length === 1, id = open[0].id;
+  if ((await rows(env.SEARCH, "SELECT COUNT(*) n FROM (SELECT 1 FROM words WHERE words MATCH ? LIMIT ?)", match, env.COMMON ?? COMMON))[0].n >= (env.COMMON ?? COMMON)) throw new Mistake("These words are in too many passages to sort. Add a rarer word.");
+  const hits = one // ranked after the text is picked out: ORDER BY rank would sort the whole index first
+    ? await rows(env.SEARCH, "SELECT id FROM (SELECT rowid id, bm25(words) best FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ? LIMIT 100000) ORDER BY best LIMIT ?", match, id * TEXT, (id + 1) * TEXT - 1, a.limit)
+    : await rows(env.SEARCH, `SELECT rowid id FROM words WHERE words MATCH ? AND rowid / ${TEXT} IN (SELECT value FROM json_each(?)) ORDER BY rank LIMIT 200`, match, list(open.map((t) => t.id)));
+  const of = (h) => Math.floor(h.id / TEXT), seen = new Map(), chosen = [];
+  for (const h of hits) { // at most three from one text, so that one long work doesn't fill the list
+    const n = (seen.get(of(h)) ?? 0) + 1;
+    seen.set(of(h), n);
+    if ((one || n <= 3) && chosen.length < a.limit) chosen.push(h);
+  }
+  const [ps, ts, cs] = await Promise.all([
+    rows(env.TEXTS, "SELECT * FROM passages WHERE id IN (SELECT value FROM json_each(?))", list(chosen.map((h) => h.id))),
+    rows(env.TEXTS, `SELECT * FROM texts WHERE id IN (SELECT value FROM json_each(?)) AND ${openTexts(env)}`, list([...new Set(chosen.map(of))])),
+    rows(env.TEXTS, "SELECT c.* FROM json_each(?) j JOIN chapters c ON c.text = j.value ->> 0 AND c.n = j.value ->> 1", list([...new Set(chosen.map((h) => `${of(h)},${part(h.id)}`))].map((x) => x.split(",").map(Number)))),
+  ]);
+  return chosen.flatMap((h) => {
+    const p = ps.find((x) => x.id === h.id), t = ts.find((x) => x.id === of(h)), c = cs.find((x) => x.text === of(h) && x.n === part(h.id));
+    return p && t ? [some({ text: t.slug, title: t.title, author: t.author, language: t.language, part: part(h.id), part_title: c && (c.title || c.key), reference: p.ref, passage: h.id % CHAPTER, words: cut(p.body, 900), credit: t.credit, rights: t.rights, known_problem: t.problem, page: `${SITE}/texts/${t.slug}/${part(h.id)}` })] : [];
+  });
+}
+const rightsOf = (results) => Object.fromEntries([...new Set(results.map((r) => r.rights))].map((r) => [r, RIGHTS[r]]));
 
 /** The rows of `graph` that belong to these units, as a condition. The indexer numbers the entries of a unit in one go, so each unit is one stretch. */
 async function stretches(env, units) {

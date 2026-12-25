@@ -10,13 +10,13 @@ Lets an AI agent search and read the graph and the texts. Its tools only read; t
 | `src/index.js` | The private address. Answers 403 unless Cloudflare Access signed the person in |
 | `src/readers.js` | The address for readers: signing in (OAuth), and the Europe block |
 | `src/server.js` | The MCP server both use |
-| `src/tools.js` | The nine tools, and what each kind of visitor may read. `search_texts` turns away words that stand in 500,000 passages or more, because sorting those holds up everyone else |
+| `src/tools.js` | The nine tools, and what each kind of visitor may read. `search_texts` turns away words that stand in 550,000 passages or more, because sorting those holds up everyone else |
 | `src/limit.js` | The most calls one person may make: 30 a minute, 500 a day (UTC), and 50,000 a day for all readers together. Also how many rows of the databases may be read a day, and how often apps may connect and renew, because no spending limit covers those |
 | `src/indexer.js` | A second Worker, without an address, that keeps the full-text index up to date every hour |
 | `src/related.js` | Words related to each theme, for `search_related_words`. Made by AI, not checked by a scholar. Its results are always kept apart from the labels |
 | `src/endings.js` | Takes endings off English words (loved, loves), and leaves other words alone (author, authority) |
 | `src/fold.js` | Accents, vowel points and Chinese signs in the index and in a question |
-| `search.sql` | The index: database `wisdom-search`. It holds no copy of the words. Also the table `calls` for the limits, with a hash in place of each person |
+| `search.sql` | The index: database `wisdom-search-2`. It holds no copy of the words. Also the table `calls` for the limits, with a hash in place of each person |
 
 `npm install`, then `npm test`.
 
@@ -48,7 +48,7 @@ Texts with a reason in `withheld`, or `rights = 'no'`, are never indexed and nev
 
 ## The index
 
-Each hour the indexer compares what it has with the two source databases and replaces a book or text whose number of passages, words or parts changed. A correction that keeps all of these is not noticed: delete the text's row in `texts` of `wisdom-search` **and** its words (`DELETE FROM words WHERE rowid BETWEEN id * 10000000000 AND (id + 1) * 10000000000 - 1`). `SELECT * FROM run` shows the last run. After a change to `fold.js` or `endings.js` the whole index has to be built again, in a new database, before the search uses the new code. `LAST_TEXT` stops it at a text number, to try it on a part.
+Each hour the indexer compares what it has with the two source databases and replaces a book or text whose number of passages, words or parts changed. A correction that keeps all of these is not noticed: delete the text's row in `texts` of `wisdom-search-2` **and** its words (`DELETE FROM words WHERE rowid BETWEEN id * 10000000000 AND (id + 1) * 10000000000 - 1`). `SELECT * FROM run` shows the last run. After a change to `fold.js` or `endings.js` the whole index has to be built again, in a new database, before the search uses the new code. `LAST_TEXT` stops it at a text number, to try it on a part.
 
 ## Claude's connector directory
 

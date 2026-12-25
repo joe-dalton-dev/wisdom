@@ -6,7 +6,7 @@ import { TEXT } from "./indexer.js";
 import { keyOf, languagesOf, question, RELATED } from "./related.js";
 
 const SITE = "https://firstscrolls.com";
-const COMMON = 500_000; // passages with the words of a question; sorting more than that keeps the index busy for seconds, and it answers one question at a time
+const COMMON = 550_000; // passages with the words of a question ("god" is in 503,000); sorting more than that keeps the index busy for seconds, and it answers one question at a time
 const CHAPTER = 1e5; // passages.id = text * TEXT + chapter * CHAPTER + place
 const LONG = 24_000; // letters of text in one answer
 const RIGHTS = {

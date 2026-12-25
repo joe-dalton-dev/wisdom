@@ -8,7 +8,7 @@ corpus_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/corpus-h
 greek_root: ./data/sources
 out_dir: ./data/nt
 vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
-publish_with: [config/john.yaml, config/stoics.yaml]   # the vault is rebuilt whole, so every other book must be in the same build
+publish_with: [config/john.yaml, config/stoics.yaml, config/enuma.yaml]   # the vault is rebuilt whole, so every other book must be in the same build
 trial_file: ./data/john/panel/trial.json               # the method passed its trial on John
 # dense, per book, is for the estimate only: how much more there is to label per verse than in John.
 

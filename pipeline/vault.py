@@ -104,13 +104,13 @@ class Vault:
         if r["norms"]:
             rows = [[n["modality"], {"general": "for everyone", "occasion": "this moment only"}.get(n.get("scope"), ""), n["action"],
                      n["addressee"], n["condition"], n["level"], n["span"]] for n in r["norms"]]
-            b.append("## Rules and advice\n\n" + table(["Kind", "Meant", "Action", "Who", "If", "Confidence", "Greek words"], rows))
+            b.append("## Rules and advice\n\n" + table(["Kind", "Meant", "Action", "Who", "If", "Confidence", "Original words"], rows))
         if r.get("passing"):
             b.append("## In passing\n\nSaid in the verse, but not what it is about. Not counted as findings.\n\n" + table(
-                ["Label", "Confidence", "Greek words behind it"],
+                ["Label", "Confidence", "Original words behind it"],
                 [[link(t["kind"].capitalize(), t["label"]), t["level"], t["span"]] for t in r["passing"]]))
         if r.get("social"):
-            b.append("## Groups of people named\n\n" + table(["Group", "Role", "Confidence", "Greek words"], [
+            b.append("## Groups of people named\n\n" + table(["Group", "Role", "Confidence", "Original words"], [
                 [s["category"].replace("_", " "), s["role"], s["level"], s["span"]] for s in r["social"]]))
         if r.get("reasons"):
             what = {"R2": "themes and topics", "R3": "rules", "R5": "kind of speech"}
@@ -134,7 +134,7 @@ class Vault:
         if r["proposal"]:
             b.append(f"Suggested new label: {r['proposal']}")
         if r.get("words"):
-            b.append("> [!note]- Greek words\n" + "\n".join(
+            b.append("> [!note]- Original words\n" + "\n".join(
                 "> " + x for x in table(["Word", "Dictionary form", "Part of speech"],
                                         [[w["word"], w["lemma"], POS.get(w["pos"], w["pos"])] for w in r["words"]]).splitlines()))
         if late:
@@ -176,7 +176,7 @@ class Vault:
                 u = sorted(uses[t["id"]], key=lambda x: (-x[0]["salience"], LEVELS.index(x[0]["level"]), x[2]["id"]))
                 grp = self.domains[t[gkey]] if gkey == "domain" else t[gkey]
                 body = [f"# {t['label']}", t["definition"], f"**Includes:** {t['include']}", f"**Does not include:** {t['exclude']}"]
-                body.append("## Verses\n\n" + (table(["Verse", "Weight", "Confidence", "Greek words", "ASV"], [
+                body.append("## Verses\n\n" + (table(["Verse", "Weight", "Confidence", "Original words", "ASV"], [
                     [self.vlink(b, r), WORD.get(x["salience"], ""), x["level"], x["span"], r.get("asv", "")] for x, b, r in u])
                     if u else "None yet."))
                 self.files[f"{folder}/{safe(t['label'])}.md"] = note(

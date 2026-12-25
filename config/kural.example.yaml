@@ -7,7 +7,7 @@
 edition_root: "C:/Users/joseph dalton/Documents/ClaudeMemory/SacredTexts/tirukkural"
 out_dir: ./data/kural
 vault_dir: "C:/Users/joseph dalton/Documents/Wisdom Vault"
-publish_with: [config/john.yaml, config/stoics.yaml, config/nt.yaml]   # the vault is rebuilt whole
+publish_with: [config/john.yaml, config/stoics.yaml, config/nt.yaml, config/enuma.yaml]   # the vault is rebuilt whole
 trial_file: ./data/john/panel/trial.json      # the method passed its trial on John (Greek; no trial on Tamil yet)
 dense: 1.5                                    # estimate only: how much more there is to label than in John
 

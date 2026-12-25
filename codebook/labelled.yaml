@@ -40,3 +40,4 @@ books:
   3john: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   jude: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   revelation: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  enuma: {themes: 0.5.0, method: panel-3, date: 2026-12-25}

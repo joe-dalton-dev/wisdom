@@ -7,7 +7,7 @@ FOLDER holds windows.json (windows as in pipeline/split.py) and key.csv, written
   must    labels the passage has to get. + joins several, / means one of these is enough
   wrong   labels that would be a mistake there, separated by spaces
 Answers go to FOLDER/run-<hash of the instructions>, so a changed rule starts a new run. Safe to stop and repeat.
---score only compares again and asks nothing.
+--score only compares again and asks nothing. --only james nature tries just the windows with these words in their id.
 """
 from __future__ import annotations
 
@@ -88,6 +88,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("folder", type=pathlib.Path)
     p.add_argument("--score", action="store_true")
+    p.add_argument("--only", nargs="+", metavar="ID", help="only the windows whose id holds one of these")
     a = p.parse_args()
     cb = Codebook()
     wins = json.loads((a.folder / "windows.json").read_text(encoding="utf-8"))
@@ -97,6 +98,9 @@ def main() -> None:
     unknown = {x for k in key.values() for x in (k["must"].replace("+", " ").replace("/", " ") + " " + k["wrong"]).split()} - set(cb.theme_ids)
     if unknown or set(key) != {t["id"] for w in wins for t in w["targets"]}:
         raise SystemExit(f"key.csv does not fit the passages or the theme list: {sorted(unknown)}")
+    if a.only:
+        wins = [w for w in wins if any(x in w["id"] for x in a.only)]
+        key = {t["id"]: key[t["id"]] for w in wins for t in w["targets"]}
     readers = [(m, Agent("R2", cb, model=m, effort=e)) for m, e in panel.READERS]
     judge = Agent("J2", cb)
     d = a.folder / f"run-{sha256([x.fixed_hash for x in (*(r for _, r in readers), judge)])[:8]}"

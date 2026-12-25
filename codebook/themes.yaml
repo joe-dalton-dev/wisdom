@@ -304,7 +304,7 @@ themes:
     label: "Evil & temptation"
     definition: "Where evil comes from, and what draws people into it."
     include: "The origin or nature of evil; being tempted, lured or tested toward wrong; how a person slides into wrongdoing; bad company or the tempter as a pull; resisting temptation."
-    exclude: "A wrong act as breaking a law, or lists of sins (T0504); the punishment (T0505); why the innocent suffer (T0904); craving as such, when no wrong is named (T0202)."
+    exclude: "The sin itself, or lists of sins (T0504); whether people are good or bad by nature (T0109); the punishment (T0505); why the innocent suffer (T0904); craving as such, when no wrong is named (T0202)."
     terms: [yetzer ha-ra, peirasmos, Māra]
   - id: T0410
     domain: D04
@@ -339,7 +339,7 @@ themes:
     label: "Sin & transgression"
     definition: "Breaking divine or cosmic law."
     include: "Sin, transgression, evil deeds, guilt, lists of sins."
-    exclude: "The punishment that follows (T0505); turning back (T0506); where evil comes from, or being drawn into it (T0409)."
+    exclude: "The punishment that follows (T0505); turning back (T0506); being drawn toward wrong, when no wrong is said to be done (T0409)."
     terms: [ḥeṭ, pāpa, hamartia]
   - id: T0505
     domain: D05

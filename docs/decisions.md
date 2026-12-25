@@ -176,3 +176,11 @@ Recorded together here on 2026-12-24:
 - For every analysis, look for earlier scholars or critics who did the same work, and compare.
 - Every book gets the same page: the original, our own close translation and a published one side by side, then notes, findings, commentary and maps. Pages fill themselves from the database.
 - The project is not commercial.
+
+## 2026-12-25 · Fourteen themes for philosophy and shared ideas (maintainer)
+
+- Theme list 0.8.0, now 101 themes. Added: Contentment & moderation, Virtue & the highest good, Human nature, Envy & greed, Soul, mind & body, Pleasure & pain, Spirits, angels & demons, Miracles, omens & prophecy, Evil & temptation, Love of others, Happiness & the good life, Reason & argument, Doubt & the limits of knowledge, Appearance & reality. An exception to the 20-sentence, 3-book, 2-tradition rule, and to 10 promotions per cycle: the list had grown out of the first books and was thin on the main questions of philosophy.
+- Eight older themes gave up a part of their ground to the new ones, for example love of neighbor from Compassion & mercy. `versions.yaml` lists them. Every book labelled before is marked for a look; none is read again without a separate yes.
+- Told miracles and told encounters with spirits count, although other narrated events do not. Otherwise nobody would find them under these two themes.
+- Tried before settling on 105 passages in Greek, Chinese, Sanskrit and Tamil (`tools/try_themes.py`), with the expected themes written down beforehand by the same AI model that wrote the rules, so it is a check of the rules, not of the truth: 76 of 77 expected themes found, 1 of 55 likely mistakes made. The rule between Evil & temptation, Sin & transgression and Human nature was then made clearer.
+- New ideas wait again under `ideas:`. Secrecy & hidden knowledge and Heroes & the quest are there.

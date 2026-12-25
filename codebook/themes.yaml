@@ -1,7 +1,7 @@
 # Theme registry v0.1.0 (DRAFT). This 72-theme draft is the starting list (decided 2026-11-22);
 # the learning loop adds themes later. IDs are fixed once P0-11 is done.
 # Definitions and include/exclude rules drafted for review (P0-11); 3+3 examples come later.
-version: 0.5.0
+version: 0.7.0
 status: draft
 
 domains:
@@ -59,7 +59,7 @@ themes:
     label: "Honor"
     definition: "Living up to one's name, word and standing."
     include: "Reputation, shame and disgrace, the warrior's code, keeping face, dying rather than being dishonored."
-    exclude: "Keeping promises in general (T0103) or formal oaths (T1205); rank as a social fact (T0602)."
+    exclude: "Keeping promises in general (T0103) or formal oaths (T1205); rank as a social fact (T0602); why praise, fame or the crowd's view should not guide us (T0208)."
     terms: [meiyo, timē]
   - id: T0201
     domain: D02
@@ -110,6 +110,13 @@ themes:
     include: "Rejoicing commanded, promised or explained; joy in suffering, in God or in another's good; joy that is complete or that no one takes away."
     exclude: "A narrated event in which someone is merely glad (no theme); untroubled calm (T0206); praise addressed to God (T0304)."
     terms: [chara, simḥah, ānanda]
+  - id: T0208
+    domain: D02
+    label: "Others' opinion"
+    definition: "How far what other people think should guide or move us."
+    include: "Following the crowd; praise, blame and fame as worthless or unreliable; wanting to be seen or admired; keeping one's own judgment against the majority."
+    exclude: "Living up to one's name as a good (T0106); hypocrisy as dishonesty (T0103); status and wealth in general as neither good nor bad (T0407); hatred or persecution by others (T0904)."
+    terms: [doxa, fama, opinio vulgi]
   - id: T0301
     domain: D03
     label: "Ultimate reality"
@@ -318,7 +325,7 @@ themes:
     label: "The outsider"
     definition: "The stranger, foreigner, unbeliever or enemy."
     include: "How a text regards those outside the group: kindness to the stranger, hostility, impurity of outsiders."
-    exclude: "Hospitality as a duty (T1203); war (T0603)."
+    exclude: "Hospitality as a duty (T1203); war (T0603); all people as one community, with no outsiders (T1206)."
     terms: [ger, mleccha, barbaros]
   - id: T0607
     domain: D06
@@ -395,7 +402,7 @@ themes:
     label: "Impermanence & cycles"
     definition: "All things change, pass and return."
     include: "Impermanence, cycles of nature, the passing of all things."
-    exclude: "Personal death (T0901); world ages (T0905)."
+    exclude: "Personal death (T0901); world ages (T0905); how one spends one's time (T1010)."
     terms: [anicca, wuchang]
   - id: T0804
     domain: D08
@@ -423,7 +430,7 @@ themes:
     label: "Mortality"
     definition: "Awareness that one will die."
     include: "Reflection on death, the brevity of life, preparing to die."
-    exclude: "What follows death (T0902); funeral rules (topic P11)."
+    exclude: "What follows death (T0902); funeral rules (topic P11); time spent well or wasted, when death is not the point (T1010)."
     terms: [memento mori]
   - id: T0902
     domain: D09
@@ -451,7 +458,7 @@ themes:
     label: "Time & the ages"
     definition: "World ages, endings and renewal."
     include: "Yugas, apocalypse, the last days, golden ages, cosmic cycles of time."
-    exclude: "Personal afterlife (T0902); impermanence in general (T0803); the kingdom of God (T0309)."
+    exclude: "Personal afterlife (T0902); impermanence in general (T0803); the kingdom of God (T0309); a person's own use of time (T1010)."
     terms: [yuga, eschaton]
   - id: T0906
     domain: D09
@@ -530,6 +537,13 @@ themes:
     include: "Weighing one's own strength against the other side's; the right time or ground; thinking through or taking counsel before acting; finishing what is begun; plans, spies and stratagems in war or government."
     exclude: "A plan or trick that is only narrated (no theme); whether war or force is right (T0603); a ruler's virtues and duties (T0601); prudence about life in general (T1001); God's plan (T0306)."
     terms: [upāya, mou, stratēgia]
+  - id: T1010
+    domain: D10
+    label: "Use of time"
+    definition: "Time as something to spend well or waste."
+    include: "Wasting or guarding one's time; empty busyness and true leisure; putting off living; the present as the only time one has; life made long or short by how it is used."
+    exclude: "That one will die, when the use of time is not the point (T0901); all things passing (T0803); world ages (T0905); the right moment for a plan (T1009); fixed holy times (topic P31)."
+    terms: [otium, kairos]
   - id: T1101
     domain: D11
     label: "Renunciation"
@@ -577,7 +591,7 @@ themes:
     label: "Fellowship"
     definition: "Belonging to a body of believers."
     include: "The saṅgha, ummah or church; communal life; unity of the faithful."
-    exclude: "Friendship between individuals (T1204); the outsider (T0606)."
+    exclude: "Friendship between individuals (T1204); the outsider (T0606); the bond of all people, whatever they believe (T1206)."
     terms: [saṅgha, ummah, ekklēsia]
   - id: T1202
     domain: D12
@@ -607,3 +621,10 @@ themes:
     include: "Covenants between God and people, treaties, sworn bonds and their breaking."
     exclude: "Oaths in court (topic P28); vows to God (topic P45) when the binding bond is not the point."
     terms: [berit, ʿahd]
+  - id: T1206
+    domain: D12
+    label: "Human fellowship"
+    definition: "All people belong together, by nature or by common origin."
+    include: "Humanity as one family, body or city; the world citizen; people made for each other's sake; working for the common good because all are kin."
+    exclude: "The community of believers (T1201); kindness to someone when no common bond is named (T0401); how foreigners are regarded (T0606); the order of the universe as such (T0802)."
+    terms: [koinōnia, kosmopolitēs, societas generis humani]

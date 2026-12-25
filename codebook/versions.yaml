@@ -36,7 +36,16 @@ versions:
     adds: [T0408, T0707, T1008, T1009]
     changes:
       - {id: T0907, how: narrower, what: "A second theme that also fits is kept beside it."}
+  - version: 0.6.0
+    date: 2026-12-24
+    note: "One theme for the Meditations: all people belong together."
+    adds: [T1206]
+  - version: 0.7.0
+    date: 2026-12-24
+    note: "Two themes from Seneca, before the Meditations."
+    adds: [T0208, T1010]
 
 # Suggested, not decided. An idea leaves this list when it joins themes.yaml with a new version, or is turned down.
 # The list was settled on 2026-12-24, so that each book is labelled once: new ideas wait here.
-ideas: []
+ideas:
+  - {label: "Voluntary death", from: "On Providence: suggested 11 times by the readers"}

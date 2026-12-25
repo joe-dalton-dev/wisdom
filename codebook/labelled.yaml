@@ -10,6 +10,10 @@ methods:
 books:
   john: {themes: 0.1.1, method: panel-1, date: 2026-12-22, partly: [T0307]}
   enchiridion: {themes: 0.2.0, method: panel-2, date: 2026-12-22}
+  providence: {themes: 0.5.0, method: panel-3, date: 2026-12-24}
+  shortness: {themes: 0.6.0, method: panel-3, date: 2026-12-24, partly: [T1010]}
+  happylife: {themes: 0.6.0, method: panel-3, date: 2026-12-24, partly: [T0208]}
+  meditations: {themes: 0.7.0, method: panel-3, date: 2026-12-24}
   matthew: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   mark: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   luke: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
@@ -36,3 +40,4 @@ books:
   3john: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   jude: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
   revelation: {themes: 0.3.0, method: panel-2, date: 2026-12-23, partly: [T0309, T0310]}
+  enuma: {themes: 0.5.0, method: panel-3, date: 2026-12-25}

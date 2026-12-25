@@ -65,7 +65,8 @@ def corrections(cfg: dict, book: dict) -> dict[str, list[dict]]:
     like the labels, and decided.jsonl is never edited, so the first answer stays on record.
 
     {"unit_id", "kind": "themes" or "topics", "remove": id or "", "add": {"id", "salience", "span", "level"} or null,
-     "settles": [suggested labels this answers], "by", "date", "why"}"""
+     "settles": [suggested labels this answers], "by", "date", "why"}
+    A rule can only be dropped: "kind": "norms" with its quoted words in "remove"."""
     out: dict[str, list[dict]] = {}
     for c in _jsonl(pathlib.Path(cfg["out_dir"]) / "panel" / book["id"] / "corrections.jsonl"):
         out.setdefault(c["unit_id"], []).append(c)
@@ -77,6 +78,13 @@ def correct(x: dict, text: str, changes: list[dict], known: dict) -> dict:
     x = {**x, "corrections": changes}
     for c in changes:
         kind, add, gone, where = c["kind"], c.get("add"), c.get("remove"), f"correction for {c['unit_id']}"
+        if kind == "norms":
+            left = [n for n in x.get(kind, []) if n["span"] != gone]
+            if add or len(left) == len(x.get(kind, [])):
+                raise ValueError(f"{where}: a rule can only be dropped, and '{gone}' must be one of this verse")
+            x |= {kind: left, "open": [k for k in x.get("open", []) if k != "R3"],
+                  "reasons": {k: v for k, v in x.get("reasons", {}).items() if k != "R3"}}
+            continue
         have = [t["id"] for t in x.get(kind, [])]
         if gone and gone not in have:
             raise ValueError(f"{where}: {gone} is not on this verse")
@@ -120,7 +128,7 @@ def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
              "mentions": [{**m, "name": canon(m["referent"], aliases), "social_category": "", "role": ""} for m in p.get("mentions", [])],
              "reasons": x.get("reasons", {}), "open": x.get("open", []), "agreed": x.get("agreed", []),
              "corrections": [{**c, "added": info[c["add"]["id"]][0] if c.get("add") else "",
-                              "removed": info.get(c.get("remove"), ("",))[0]} for c in x.get("corrections", [])],
+                              "removed": f"the rule “{c['remove']}”" if c["kind"] == "norms" else info.get(c.get("remove"), ("",))[0]} for c in x.get("corrections", [])],
              "model": "two readers and a judge" if x else "", "card": ""}
         for kind in ("themes", "topics"):
             full = [{"id": t["id"], "label": info[t["id"]][0], "group": info[t["id"]][1], "kind": kind, "salience": t["salience"],

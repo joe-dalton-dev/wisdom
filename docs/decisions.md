@@ -118,7 +118,21 @@ Approved for the next book on; John keeps its labels. In `R2_themes` and `J2_the
 - Words broken at a line end are joined, and misprints ("eum" for "cum") are listed per passage in the config and put right after the cutting, so no passage gets a new number. The Latin was compared with the Latin Library copy; only clear misprints were changed, not the readings where editors differ.
 - On Providence was labelled before this. Its labels stay; quotes in them that hold a misprint are repaired the same way.
 
+## 2026-12-24 · Human fellowship, before the Meditations (maintainer)
+
+- T1206 Human fellowship (codebook 0.6.0): all people belong together. Marcus returns to it often (Haines' index of 1916 lists over 20 places), and Fellowship (T1201) covers only believers. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- On Providence was read with 0.5.0 and is not run again; it is marked for a check like the older books.
+
 ## 2026-12-24 · One request first, then small batches
 
 - On the Happy Life cost $9.86 against an estimate of $5.41: all 64 requests of the theme judge ran at the same moment, so each paid to store the same instructions. Batches only find stored instructions "on a best-effort basis" (Anthropic's documentation).
 - `panel` now sends one request first, then 10, then 50 at a time, and keeps the instructions for an hour (2x the input price to store instead of 1.25x; the ledger counts it). It stops when most requests of a batch paid to store them again. The answers so far are kept, and the same command goes on.
+
+## 2026-12-24 · Two themes from Seneca, before the Meditations (maintainer)
+
+- T1010 Use of time and T0208 Others' opinion (codebook 0.7.0). In 83 of the 249 passages of On the Shortness of Life a reader proposed a label about time; Haines' index of 1916 lists 21 places on fame and praise in the Meditations. An exception to the 20-sentence, 3-book, 2-tradition rule.
+- Seneca's essays were read before this. They get the two themes only where a reader had proposed the idea, through `corrections.jsonl`, without a model run.
+
+## 2026-12-24 · A rule can be dropped after the run
+
+- `corrections.jsonl` also takes `"kind": "norms"`, with the quoted words of the rule in `"remove"`. First use: Meditations 8.42, where the judge kept a rule and gave no reason for it.

@@ -20,7 +20,7 @@ import yaml
 
 from . import commentary, corpus, readings, recordings
 from .assemble import ROOT, Codebook
-from .verify import _norm
+from .verify import _norm, tamil_span
 from .versions import Versions
 
 SCHEMA = ROOT / "site" / "schema.sql"
@@ -107,6 +107,8 @@ def locate(span: str, text: str) -> tuple[int, int] | tuple[None, None]:
             while unicodedata.category(text[b - 1])[0] not in "LMN":
                 b -= 1  # closing punctuation is not part of the words
             return _u16(text[:a]), _u16(text[a:b])
+    if (own := span if span in text else tamil_span(span, text)) and re.search("[\u0b80-\u0bff]", own) and (a := text.find(own)) >= 0:
+        return _u16(text[:a]), _u16(own)  # Tamil runs words together, so the span may begin or end inside a printed word
     return None, None
 
 

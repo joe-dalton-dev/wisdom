@@ -19,6 +19,7 @@ books:
     credit: "Tamil text: github.com/tk120404/thirukkural, Apache 2.0; its printed edition is not stated."
     speaker: Tiruvalluvar
     no_speaker_from: 109                      # Book III, on love: the characters speak, and the text does not name them
+    unnamed: "A lover or a friend in the poem, not named"   # what the notes say in place of a speaker there
     tradition: tam
     lang: tam
     format: couplets

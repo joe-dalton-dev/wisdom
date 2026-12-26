@@ -129,6 +129,7 @@ def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
              "speaker": canon(p.get("speaker", ""), aliases), "addressee": canon(p.get("addressee", ""), aliases),
              "speaker_votes": f"{p['votes']} of {p['of']}" if p.get("speaker") and p["votes"] else "",
              "speaker_others": [o for o in p.get("others", [])], "speaker_inferred": bool(p.get("from_web")),
+             "unnamed": book.get("unnamed", "") if u["chapter"] >= book.get("no_speaker_from", 10 ** 6) else "",
              "speaker_level": "none" if not p.get("speaker") else "high" if p["votes"] == p["of"] else "medium",
              "speech_act": x.get("speech_act", ""), "force": x.get("force", ""), "social": x.get("social", []),
              "norms": x.get("norms", []), "passing": [], "proposal": "; ".join(dict.fromkeys(x.get("proposals", []))),

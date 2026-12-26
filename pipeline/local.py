@@ -142,12 +142,21 @@ def publish(cfg, books):
     print(f"{root}:", vault.write(root, vault.Vault(cfg, cb, pairs, meas).build()))
 
 
+def chapters(text: str) -> range:
+    """"5" or "1-10", as a range of chapters."""
+    first, _, last = text.partition("-")
+    found = range(int(first), int(last or first) + 1)
+    if not found:
+        raise ValueError(text)
+    return found
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m pipeline.local", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["doctor", "split", "reference", "compare", "errors", "run", "trial", "panel", "sample", "status", "publish", "estimate", "twins"])
     ap.add_argument("--config", default="config/john.yaml")
     ap.add_argument("--book", action="append")
-    ap.add_argument("--chapter", type=int, help="run, panel: only this chapter")
+    ap.add_argument("--chapter", type=chapters, help="run, panel: only this chapter, or a range such as 1-10")
     ap.add_argument("--agent", action="append", choices=list(AGENTS))
     ap.add_argument("--model", action="append", help="doctor, compare: only these models")
     ap.add_argument("--text", choices=list(LANES), help="compare: only Greek alone ('') or only Greek + English (en)")
@@ -201,7 +210,7 @@ def main(argv=None):
         r = Runner(cfg)
         jobs = r.plan(agents, books, a.limit, model=pick["model"], lane=pick.get("text") or "")
         if a.chapter:
-            jobs = [j for j in jobs if j["window"]["chapter"] == a.chapter]
+            jobs = [j for j in jobs if j["window"]["chapter"] in a.chapter]
         print(f"{pick['model']}: {len(jobs)} windows to do")
         print(r.run_sync(jobs, a.max_usd, workers=1))
     elif a.command == "trial":

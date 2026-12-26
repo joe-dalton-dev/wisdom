@@ -6,7 +6,7 @@ import { shelf, subgenres } from "./collection.js";
 import { fund as fundPage, funding as fundingPage, PLEDGE } from "./funding.js";
 import { part, text, texts as allTexts } from "./texts.js";
 import { from, player } from "./listen.js";
-import { LANGUAGE } from "./language.js";
+import { LANGUAGE, chapterName } from "./language.js";
 import { icons, logo } from "./logo.js";
 import { SCRIPT_AT } from "./reader-client.js";
 import { WRITER, chapterMap, load, once, ties, verseMap, web } from "./map.js";
@@ -342,7 +342,7 @@ export async function chapter(s, book, n) {
   const split = whole && trs.some((t) => t.id === whole.id);
   const step = html`<nav class="step" aria-label="Chapters">${+n > 1 && html`<a class="btn" href="/wisdom/${book}/${+n - 1}">Chapter ${+n - 1}</a>`}${+n < last.n && html`<a class="btn" href="/wisdom/${book}/${+n + 1}">Chapter ${+n + 1}</a>`}</nav>`;
   const drawn = chapterMap(data, b, +n, verses);
-  return layout(s, `${b.short} ${+n}`, "Read", html`<div class="wrap"><h1>${b.short} ${+n}</h1>
+  return layout(s, chapterName(b.short, b.unit, +n), "Read", html`<div class="wrap"><h1>${chapterName(b.short, b.unit, +n)}</h1>
 <p><a class="btn main" href="/wisdom/read/${book}/${+n}">Read it through</a></p><p class="src">${b.edition}.</p>${trs.length > 0 && html`<p class="src">English: ${oursFirst(trs).map((t) => html`${t.name} ${badge(t)} `)}</p>`}${[...Map.groupBy(sound, (r) => r.translator).values()].map((r) => player(r, `${b.short} ${+n}`, spoken(r[0].name), trs.some(own) && "It is not our own translation, so its words differ from ours."))}
 ${whole && !split && html`<section class="panel whole"><h2>In English</h2>${paragraphs(whole.whole)}<p class="src">${whole.name}</p>${badge(whole)}</section><h2>The original, passage by passage</h2>`}${split && html`<p class="src">${whole.name}: ${MATCHED}</p><details class="whole"><summary>The whole chapter as printed</summary>${paragraphs(whole.whole)}</details>`}${drawn && html`<p><a href="#map">See who wrote about this chapter, and what it is about</a></p>`}
 ${verses.map((v) => html`<article class="verse"><a class="num" href="${at(v)}" aria-label="${b.short} ${v.ref}">${b.unit === "verse" ? v.verse : v.ref}</a><div><div class="cols"><div>${original({ ...v, ...b }, null, "or small")}</div>${!(english.get(v.id) ?? []).some(own) && wordFor.has(v.id) && html`<div><p class="tr">${wordFor.get(v.id)}</p><p class="src">Word for word</p></div>`}${(english.get(v.id) ?? []).map((t) => html`<div><p class="tr">${t.text}</p>${(trs.length > 1 || wordFor.size > 0) && html`<p class="src">${t.name}</p>`}${t.note && html`<p class="src">${t.note}</p>`}</div>`)}</div>${parts.has(v.id) && html`<p class="src"><a href="${at(v)}">${parts.get(v.id)}</a></p>`}
@@ -369,7 +369,7 @@ export async function passage(s, book, c, v) {
   const card = (f) => html`<li><a href="?finding=${f.id}"${f === pick && css(' aria-current="true"')}><b>${f.name}</b><small>${[KIND[f.kind], ["mention", "rule", "social"].includes(f.kind) ? f.detail : "", level(f.confidence)].filter(Boolean).join(", ")}</small></a></li>`;
   const main = found.filter((f) => !f.in_passing);
   const passing = found.filter((f) => f.in_passing);
-  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><div class="ends"><a href="/wisdom/${book}/${p.chapter}">${p.short} ${p.chapter}</a><nav aria-label="Before and after">${near.map((x) => html`<a class="btn" href="${at(x)}" rel="${x.position < p.position ? "prev" : "next"}">${x.position < p.position && html`<span aria-hidden="true">←</span>`}${p.short} ${x.ref}${x.position > p.position && html`<span aria-hidden="true">→</span>`}</a>`)}</nav></div><h1>${p.short} ${p.ref}</h1>${sound.length > 0 && html`<p class="src"><a href="/wisdom/${book}/${p.chapter}#listen">Listen to ${p.short} ${p.chapter} in English</a></p>`}${texts(p, reading, trs, whole, pick, beside.glosses[0])}
+  return layout(s, `${p.short} ${p.ref}`, "Read", html`<div class="wrap"><div class="ends"><a href="/wisdom/${book}/${p.chapter}">${chapterName(p.short, p.unit, p.chapter)}</a><nav aria-label="Before and after">${near.map((x) => html`<a class="btn" href="${at(x)}" rel="${x.position < p.position ? "prev" : "next"}">${x.position < p.position && html`<span aria-hidden="true">←</span>`}${p.short} ${x.ref}${x.position > p.position && html`<span aria-hidden="true">→</span>`}</a>`)}</nav></div><h1>${p.short} ${p.ref}</h1>${sound.length > 0 && html`<p class="src"><a href="/wisdom/${book}/${p.chapter}#listen">Listen to ${p.short} ${p.chapter} in English</a></p>`}${texts(p, reading, trs, whole, pick, beside.glosses[0])}
 <div class="two wide"><div>${p.speaker && html`<p>Speaker: ${p.speaker}${level(p.speaker_confidence) && `, ${level(p.speaker_confidence)}`}${p.addressee && `. Speaking to: ${p.addressee}`}</p>`}
 ${p.note && html`<p class="note">${p.note}</p>`}
 ${more.jump}</div>
@@ -377,7 +377,7 @@ ${more.jump}</div>
 ${pick && pick.start == null && pick.words && html`<p class="note">The words for this finding could not be placed in the text: ${pick.words}</p>`}
 <ul class="finds">${main.map(card)}</ul>${pick?.label && html`<p><a href="/wisdom/ideas/${pick.label}">Follow “${pick.name}” through the books</a></p>`}
 ${passing.length > 0 && html`<h3>Said in passing</h3><ul class="finds">${passing.map(card)}</ul>`}
-${checks.length > 0 && html`<h3>Needs another look for</h3><ul class="plain">${checks.map((x) => html`<li>${x.name} <span class="src">${WHY[x.how]} ${x.version}</span></li>`)}</ul><p class="src">Our <a href="/wisdom/progress/tags">list of themes has changed</a> since this ${p.unit} was labelled.</p>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
+${checks.length > 0 && html`<h3>Needs another look</h3><p class="src">Our <a href="/wisdom/progress/tags">list of themes has changed</a> since this ${p.unit} was labelled.</p><details><summary>${plural(checks.length, "theme")} to look for again</summary><ul class="plain">${checks.map((x) => html`<li>${x.name} <span class="src">${WHY[x.how]} ${x.version}</span></li>`)}</ul></details>`}${p.labels === "final" && html`<h3>What confidence means</h3>${CONFIDENCE}`}</div></div></div>${map}${more.body}`);
 }
 
 export async function ideas(s) {

@@ -32,6 +32,7 @@ export const CSS = `#atlas{--bg:#14283d;--up:#1c3550;--edge:#34506d;--ink:#eef4f
 & .grid{overflow:auto;max-height:clamp(560px,calc(100vh - 60px),900px);border-top:1px solid var(--edge)}
 & table{width:auto;border-collapse:separate;border-spacing:2px;margin:0 auto;padding:0 12px 30px}& th,& td{border:0}
 & thead th{position:sticky;top:0;background:var(--bg);z-index:2;height:215px;vertical-align:bottom;padding:0 0 8px}& thead button{writing-mode:vertical-rl;transform:rotate(180deg);line-height:1.1;max-height:200px;padding:2px 0}
+& thead td{position:sticky;top:0;left:0;z-index:3;background:var(--bg);cursor:auto}& thead td:hover{outline:0}& thead :is(th,td){box-shadow:2px 0 var(--bg)}
 & tbody th{position:sticky;left:0;background:var(--bg);font-weight:400;white-space:nowrap;padding:0 10px 0 4px;z-index:1}& tbody th button{padding:3px 0}& .on th button{font-weight:500;color:#ffd97a}& .fam th{color:var(--soft);padding-top:14px;font-size:15px}
 & td{width:34px;height:27px;padding:0;text-align:center;cursor:pointer;border-radius:2px}& td:hover{outline:2px solid #fff}& td i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--sem);border:2px solid #fff;vertical-align:middle}
 & .notes{padding:16px max(5vw,16px) 34px;font-size:15px}& .notes p{max-width:110ch}

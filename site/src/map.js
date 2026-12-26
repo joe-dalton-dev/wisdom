@@ -1,6 +1,7 @@
 // The maps of writers, verses and themes: SVG drawn on the server, with plain links and no script.
 // A writer is tied to a theme only through a verse: "wrote about a verse that carries it".
 import { css, html } from "./html.js";
+import { chapterName } from "./language.js";
 
 const BLUE = "#2c5f94", RUST = "#b4561c", INK = "#1F3A57", SOFT = "#3D5A78", HIT = "#ffd97a";
 const MOST = 14; // writers, and themes, drawn on the web; the rest are counted under it
@@ -174,7 +175,7 @@ function strip({ ws, ts, notes, verses, short, chapter, here, book, unit }) {
   const step = verses.length > 60 ? 10 : 5, last = verses.at(-1).verse;
   const axis = verses.filter((v) => v.verse === 1 || v.verse === last || (v.verse % step === 0 && last - v.verse >= step / 2)).map((v) => text(x.get(v.id), y + 6, v.ref, { at: "middle", size: 14, fill: SOFT }));
   const col = here && x.has(here) && [rect(x.get(here) - cw / 2, 24, cw, y - 34, HIT), text(x.get(here), 16, `${short} ${verses.find((v) => v.id === here).ref}`, { at: "middle", bold: true })];
-  return html`<details class="strip"><summary>See where these ${ws.length > 0 && "writers and "}themes appear across ${short} ${chapter}</summary><p class="src">Each column is a ${unit}. ${ws.length > 0 && "Bigger dots mean more comments."}${here && ` The yellow column is this ${unit}.`}</p><div class="scroll" tabindex="0" role="region" aria-label="Map of ${short} ${chapter}">${svg("map", 1104, y + 14, `${short} ${chapter}, ${unit} by ${unit}`, [col, people, found, axis])}</div></details>`;
+  return html`<details class="strip"><summary>See where these ${ws.length > 0 && "writers and "}themes appear across ${chapterName(short, unit, chapter)}</summary><p class="src">Each column is a ${unit}. ${ws.length > 0 && "Bigger dots mean more comments."}${here && ` The yellow column is this ${unit}.`}</p><div class="scroll" tabindex="0" role="region" aria-label="Map of ${chapterName(short, unit, chapter)}">${svg("map", 1104, y + 14, `${chapterName(short, unit, chapter)}, ${unit} by ${unit}`, [col, people, found, axis])}</div></details>`;
 }
 
 const elsewhere = (ts) => html`<div class="tall">${ts.filter((t) => t.near.length).map((t) => html`<p class="chips">Also on ${t.name}: ${t.near.map((p) => html`<a href="/wisdom/${p.book}/${p.chapter}/${p.verse}">${p.ref}</a>`)}</p>`)}</div>`;
@@ -202,7 +203,7 @@ export function chapterMap({ notes, themes }, book, chapter, verses) {
   if (!ws.length && !themes.length) return null;
   const groups = groupThemes(themes).sort((a, b) => b.on.length - a.on.length || a.name.localeCompare(b.name));
   const ts = groups.slice(0, 5).map((t) => ({ ...t, weight: t.on.length, near: t.on.slice(0, NEAR), say: plural(t.on.length, book.unit) }));
-  const all = { ws, ts, word: book.unit, centre: `${book.short} ${chapter}`, heads: ["Writer and comments", "This chapter", "Its most common themes", `${book.unit === "verse" ? "Verses" : "Passages"} with that theme`], link: (w) => writerPath(w) };
+  const all = { ws, ts, word: book.unit, centre: book.unit === "couplet" ? `Chapter ${chapter}` : `${book.short} ${chapter}`, heads: ["Writer and comments", "This chapter", "Its most common themes", `${book.unit === "verse" ? "Verses" : "Passages"} with that theme`], link: (w) => writerPath(w) };
   return html`<section class="maps" id="map"><h2>${ws.length ? "Who wrote about this chapter, and what it is about" : "What this chapter is about"}</h2><p class="src">Choose ${ws.length > 0 && "a writer, "}a theme or a ${book.unit} to open it.</p>
 <div class="sheet">${drawThreads({ ...all, wide: true })}${drawThreads({ ...all, wide: false })}</div>
 ${strip({ ws, ts: groups, notes, verses, short: book.short, chapter, here: null, book: book.id, unit: book.unit })}${ws.length > 0 && note(book.unit)}</section>`;

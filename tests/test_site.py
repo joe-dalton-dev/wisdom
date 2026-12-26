@@ -32,6 +32,8 @@ class LocateTest(unittest.TestCase):
     def test_counts_like_javascript(self):
         self.assertEqual(site.locate("ihiqqū-ma", "mûšunu ihiqqū-ma\ngipāra"), (7, 9))
         self.assertEqual(site.locate("λόγος", "𝄞 λόγος"), (3, 5))
+        self.assertEqual(site.locate("தவம்", "தானம் தவம்இரண்டும் தங்கா"), (6, 4))  # Tamil runs words together
+        self.assertEqual(site.locate("அறம் பூண்டார் பெருமை", "ஈண்டுஅறம் பூண்டார்\nபெருமை"), (5, 20))
 
 
 class BuildTest(unittest.TestCase):

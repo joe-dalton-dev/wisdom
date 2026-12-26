@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { after, before, test } from "node:test";
 import { getPlatformProxy } from "wrangler";
+import { chapterName } from "../src/language.js";
 
 registerHooks({
   load: (url, ctx, next) => (url.endsWith(".css") ? { format: "module", shortCircuit: true, source: `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))}` } : next(url, ctx)),
@@ -349,7 +350,7 @@ test("the funding pages work out every cost from the database, down to a single 
 
 test("a passage says which themes came after it was labelled, and the list says which books are behind", async () => {
   const t = await page("/gen/1/1");
-  assert.match(t, /Needs another look for.*?Joy <span class="src">theme added in version 0\.2\.0/s);
+  assert.match(t, /Needs another look.*?Joy <span class="src">theme added in version 0\.2\.0/s);
   assert.doesNotMatch(t, /rule changed/); // it already carries that theme
   assert.doesNotMatch(await page("/ench/1/1"), /Needs another look/);
   assert.doesNotMatch(await page("/gen/1/2"), /Needs another look/); // not labelled at all
@@ -434,6 +435,11 @@ test("a text whose rights are not cleared never shows its words", async () => {
     assert.doesNotMatch(t, /NEVER shown/);
   }
   assert.match(await page("/funding/stoic/couplets", ...signedIn), /About the copy we hold/);
+});
+
+test("a chapter whose couplets are counted through the whole book is not named like a couplet", () => {
+  assert.equal(chapterName("Tirukkural", "couplet", 1), "Tirukkural, chapter 1");
+  assert.equal(chapterName("John", "verse", 1), "John 1");
 });
 
 test("the logo and the icons are served, also before the opening", async () => {

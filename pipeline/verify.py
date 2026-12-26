@@ -56,6 +56,65 @@ def greek_span(span: str, text: str) -> str:
     return " ".join(words[hits[0]:hits[0] + len(pats)]).strip(".,;·") if len(hits) == 1 else ""
 
 
+_TAMIL_SIGNS = dict(zip("\u0bbe\u0bbf\u0bc0\u0bc1\u0bc2\u0bc6\u0bc7\u0bc8\u0bca\u0bcb\u0bcc", "ஆஇஈஉஊஎஏஐஒஓஔ"))
+
+
+def _tamil_sounds(text: str) -> list[tuple[str, int]]:
+    """Consonants and vowels one by one, each with its place in the text: னடி and ன் அடி are both ன, அ, ட, இ.
+    Latin letters are kept as they are."""
+    out = []
+    for i, c in enumerate(text):
+        if "\u0b95" <= c <= "\u0bb9":
+            out += [(c, i), ("அ", i)]  # a consonant without a sign carries the vowel a
+        elif c == "\u0bcd":
+            out = out[:-1]
+        elif c in _TAMIL_SIGNS:
+            out = (out if out and out[-1][0].isascii() else out[:-1]) + [(_TAMIL_SIGNS[c], i)]
+        elif "\u0b80" <= c <= "\u0bff":
+            out.append((c, i))
+        elif c.isascii() and c.isalpha():
+            if i and "\u0b95" <= text[i - 1] <= "\u0bb9":
+                out = out[:-1]
+            out.append((c.lower(), i))
+    return out
+
+
+def tamil_span(span: str, text: str) -> str:
+    """The text's own words for a Tamil span that differs from it only in where the words are divided; '' if none fit.
+
+    Tamil runs words together and its verse divides them by metre. A reader prints நீடுவாழ்வார் for நீடுவாழ் வார், takes அடி
+    out of இலானடி, or writes the short u that a following vowel swallows (மகற்கு for மகற்காற்றும்). Every other sound must be
+    there, in order. A few Latin letters in the span may stand for as many sounds, if exactly one place fits. Fewer than
+    four Tamil sounds have to match as printed."""
+    text, span = unicodedata.normalize("NFC", text), unicodedata.normalize("NFC", span)
+    if any(re.search(r"[^\W\d_]", w) and not re.search("[\u0b80-\u0bff]", w) for w in span.split()):
+        return ""  # a whole word in other letters is not a slip of the pen
+    have = _tamil_sounds(text)
+    # a word's last short u is swallowed when the next word begins with a vowel
+    span = re.sub(r"\u0bc1(?=[\s,.;]+[\u0b85-\u0b94])", "\u0bcd", span.strip(" .,;"))
+    flat = "".join(c for c, _ in have)
+    for form in [span] + ([span[:-1] + "\u0bcd"] if span.endswith("\u0bc1") else []):
+        want = "".join(c for c, _ in _tamil_sounds(form))
+        if len(re.sub("[a-z]", "", want)) < 4:
+            continue
+        hits = list(re.finditer(re.sub("[a-z]+", lambda m: f".{{1,{len(m[0])}}}", want), flat))
+        if not hits or (len(hits) > 1 and want != re.sub("[a-z]", "", want)):
+            continue
+        first, last = have[hits[0].start()][1], have[hits[0].end() - 1][1]
+        while first and "\u0bbe" <= text[first] <= "\u0bcd":  # never begin with a sign that belongs to the letter before
+            first -= 1
+        while last + 1 < len(text) and "\u0bbe" <= text[last + 1] <= "\u0bcd":
+            last += 1
+        return text[first:last + 1]
+    return ""
+
+
+def own_words(holder: dict, field: str, text: str) -> None:
+    """Put the text's own Tamil words in place of a span that only divides them differently."""
+    if holder.get(field) and not span_ok(holder[field], text):
+        holder[field] = tamil_span(holder[field], text) or holder[field]
+
+
 def parse_reply(text: str):
     text = text.strip()
     if text.startswith("```"):
@@ -141,9 +200,11 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 for lab in labels:
                     if not isinstance(lab.get("salience"), int) or not 1 <= lab["salience"] <= 3:
                         problems.append(f"salience out of range: {lab.get('salience')!r}")
+                    own_words(lab, "span", text)
                     check_span(lab.get("span"), kind[:-1])
             prop = rec.get("proposal") or {}
             if prop.get("label"):
+                own_words(prop, "span", text)
                 check_span(prop.get("span"), "proposal")
         elif kind == "S3":
             # The same norm listed twice (same modality and action): keep one rather than count it twice.
@@ -161,7 +222,7 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 n["topic"] = check_enum(n.get("topic"), "$TOPIC_IDS_OR_NONE", "topic")
                 for f in ("span", "condition", "sanction"):
                     if n.get(f) and not span_ok(n[f], text):
-                        n[f] = greek_span(n[f], text) or n[f]
+                        n[f] = greek_span(n[f], text) or tamil_span(n[f], text) or n[f]
                 check_span(n.get("span"), "norm")
                 if agent_short in ("R3", "J3") and n.get("scope") not in ("general", "occasion"):
                     problems.append(f"scope {n.get('scope')!r} not allowed")
@@ -174,7 +235,7 @@ def verify(agent_short: str, window: dict, reply_text: str, enums: dict) -> dict
                 m["category"] = check_enum(m.get("category"), "$SOCIAL_CATEGORY", "category")
                 m["role"] = check_enum(m.get("role"), "$ROLE", "role")
                 if not span_ok(m.get("span") or "", text):
-                    m["span"] = greek_span(m["span"], text) or m["span"]
+                    m["span"] = greek_span(m["span"], text) or tamil_span(m["span"], text) or m["span"]
                 check_span(m.get("span"), "social")
         elif kind == "S4":
             for m in rec.get("mentions", []):

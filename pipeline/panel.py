@@ -207,8 +207,8 @@ def run(cfg: dict, books: list[str], a, trial: bool) -> dict:
     d, names = panel_dir(cfg), _label_names(Codebook())
     r = Runner({**cfg, "out_dir": str(d), "ledger": str(d / "ledger.sqlite"), "spend_ledgers": []})
     a.mode, a.wait = "batch", True
-    # --chapter: only that chapter, to check it before the rest. Its answers are kept, so the whole book does not pay for it again.
-    wins = {b: [w for w in windows(cfg, b, trial) if a.chapter in (None, w["chapter"])] for b in books}
+    # --chapter: only those chapters, to check them before the rest. Its answers are kept, so the whole book does not pay for it again.
+    wins = {b: [w for w in windows(cfg, b, trial) if a.chapter is None or w["chapter"] in a.chapter] for b in books}
 
     def wf(agent: str, book: str) -> dict:
         rows = _jsonl(d / book / f"disputes_{agent}.jsonl") if agent.startswith("J") else (

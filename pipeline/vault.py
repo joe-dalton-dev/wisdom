@@ -122,7 +122,7 @@ class Vault:
                                                                       c["added"] and f"added {c['added']}") if x) + f". {c['why']}"
                 for c in r["corrections"]))
         if "speaker_votes" in r and (r["speaker"] or r["speech_act"]):
-            who = (link("People", r["speaker"]) + (f" to {link('People', r['addressee'])}" if r["addressee"] else "")) if r["speaker"] else "The narrator"
+            who = (link("People", r["speaker"]) + (f" to {link('People', r['addressee'])}" if r["addressee"] else "")) if r["speaker"] else r.get("unnamed") or "The narrator"
             votes = f" In {r['speaker_votes']} English Bibles compared, this is the speaker" if r["speaker_votes"] else ""
             others = f"; others have {', '.join(r['speaker_others'])}" if votes and r["speaker_others"] else ""
             b.append(f"## Voice\n\n{who}{', ' + r['speech_act'].replace('_', ' ') if r['speech_act'] else ''}." + (votes + others + "." if votes else ""))

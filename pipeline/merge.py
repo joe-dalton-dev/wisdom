@@ -66,7 +66,8 @@ def corrections(cfg: dict, book: dict) -> dict[str, list[dict]]:
 
     {"unit_id", "kind": "themes" or "topics", "remove": id or "", "add": {"id", "salience", "span", "level"} or null,
      "settles": [suggested labels this answers], "by", "date", "why"}
-    A rule can only be dropped: "kind": "norms" with its quoted words in "remove"."""
+    A rule can only be dropped: "kind": "norms" with its quoted words in "remove". So can a
+    group tag: "kind": "social" with its category."""
     out: dict[str, list[dict]] = {}
     for c in _jsonl(pathlib.Path(cfg["out_dir"]) / "panel" / book["id"] / "corrections.jsonl"):
         out.setdefault(c["unit_id"], []).append(c)
@@ -84,6 +85,12 @@ def correct(x: dict, text: str, changes: list[dict], known: dict) -> dict:
                 raise ValueError(f"{where}: a rule can only be dropped, and '{gone}' must be one of this verse")
             x |= {kind: left, "open": [k for k in x.get("open", []) if k != "R3"],
                   "reasons": {k: v for k, v in x.get("reasons", {}).items() if k != "R3"}}
+            continue
+        if kind == "social":
+            left = [m for m in x.get(kind, []) if m["category"] != gone]
+            if add or len(left) == len(x.get(kind, [])):
+                raise ValueError(f"{where}: a group tag can only be dropped, and '{gone}' must be one of this verse")
+            x[kind] = left
             continue
         have = [t["id"] for t in x.get(kind, [])]
         if gone and gone not in have:
@@ -122,13 +129,16 @@ def from_panel(cfg: dict, book: dict, decided: list[dict]) -> list[dict]:
              "speaker": canon(p.get("speaker", ""), aliases), "addressee": canon(p.get("addressee", ""), aliases),
              "speaker_votes": f"{p['votes']} of {p['of']}" if p.get("speaker") and p["votes"] else "",
              "speaker_others": [o for o in p.get("others", [])], "speaker_inferred": bool(p.get("from_web")),
+             "unnamed": book.get("unnamed", "") if u["chapter"] >= book.get("no_speaker_from", 10 ** 6) else "",
              "speaker_level": "none" if not p.get("speaker") else "high" if p["votes"] == p["of"] else "medium",
              "speech_act": x.get("speech_act", ""), "force": x.get("force", ""), "social": x.get("social", []),
              "norms": x.get("norms", []), "passing": [], "proposal": "; ".join(dict.fromkeys(x.get("proposals", []))),
              "mentions": [{**m, "name": canon(m["referent"], aliases), "social_category": "", "role": ""} for m in p.get("mentions", [])],
              "reasons": x.get("reasons", {}), "open": x.get("open", []), "agreed": x.get("agreed", []),
              "corrections": [{**c, "added": info[c["add"]["id"]][0] if c.get("add") else "",
-                              "removed": f"the rule “{c['remove']}”" if c["kind"] == "norms" else info.get(c.get("remove"), ("",))[0]} for c in x.get("corrections", [])],
+                              "removed": f"the rule “{c['remove']}”" if c["kind"] == "norms"
+                              else f"the group {c['remove'].replace('_', ' ')}" if c["kind"] == "social"
+                              else info.get(c.get("remove"), ("",))[0]} for c in x.get("corrections", [])],
              "model": "two readers and a judge" if x else "", "card": ""}
         for kind in ("themes", "topics"):
             full = [{"id": t["id"], "label": info[t["id"]][0], "group": info[t["id"]][1], "kind": kind, "salience": t["salience"],
